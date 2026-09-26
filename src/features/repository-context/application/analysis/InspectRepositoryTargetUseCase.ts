@@ -10,6 +10,11 @@ import type {
 import { classifyArtifactRole, RepositoryTargetResolver } from './RepositoryTargetResolver';
 import { extractRelatedTestEvidences } from '../CandidateEvidenceExtractors';
 import { toRepositoryRelativePosixPath } from '../../../../shared/path/pathNormalization';
+import {
+  compareCandidatesDeterministically,
+  compareEvidenceDeterministically,
+  compareRelationsDeterministically,
+} from './analysisOrdering';
 
 function buildRelationDto(
   type: string,
@@ -88,17 +93,17 @@ async function collectTestRelations(
   }
 }
 
-function toRelatedCandidate(rel: CanonicalRelationDto, rank: number): CanonicalCandidateDto {
+function toRelatedCandidate(rel: CanonicalRelationDto): CanonicalCandidateDto {
   const relPath = rel.direction === 'outgoing' ? rel.targetPath : rel.sourcePath;
   const isTest = rel.relationType === 'tests';
   return {
     id: relPath,
     path: relPath,
     relativePath: relPath,
-    score: 80 - rank * 2,
-    discoveryScore: 80 - rank * 2,
-    relevanceScore: 80 - rank * 2,
-    rank,
+    score: 80,
+    discoveryScore: 80,
+    relevanceScore: 80,
+    rank: 1,
     role: classifyArtifactRole(relPath),
     projectionRole: isTest ? 'SUPPORTING' : 'PRIMARY',
     source: 'deterministic',
@@ -106,6 +111,33 @@ function toRelatedCandidate(rel: CanonicalRelationDto, rank: number): CanonicalC
     matchedTerms: [],
     evidence: rel.evidence ?? [],
   };
+}
+
+function assembleInspectionResult(
+  target: ResolvedTargetDto,
+  outgoing: readonly CanonicalRelationDto[],
+  incoming: readonly CanonicalRelationDto[],
+  tests: readonly CanonicalRelationDto[]
+): { relations: CanonicalRelationDto[]; evidence: CanonicalEvidenceDto[]; related: CanonicalCandidateDto[] } {
+  const allRelations = [...outgoing, ...incoming, ...tests].sort(compareRelationsDeterministically);
+  const evidence = allRelations.flatMap((r) => r.evidence ?? []).sort(compareEvidenceDeterministically);
+  const related = allRelations
+    .map(toRelatedCandidate)
+    .sort(compareCandidatesDeterministically)
+    .map((c, i) => ({ ...c, rank: i + 1, score: Math.max(10, 80 - i * 2), relevanceScore: Math.max(10, 80 - i * 2) }));
+  return { relations: allRelations, evidence, related };
+}
+
+async function collectLiveRelations(
+  target: ResolvedTargetDto,
+  ports: RepositoryAnalysisPorts
+): Promise<{ relations: CanonicalRelationDto[]; evidence: CanonicalEvidenceDto[]; related: CanonicalCandidateDto[] }> {
+  const [outgoing, incoming, tests] = await Promise.all([
+    collectOutgoingLiveRelations(target, ports),
+    collectIncomingLiveRelations(target, ports),
+    collectTestRelations(target, ports),
+  ]);
+  return assembleInspectionResult(target, outgoing, incoming, tests);
 }
 
 export class InspectRepositoryTargetUseCase {
@@ -117,18 +149,11 @@ export class InspectRepositoryTargetUseCase {
       input.target,
       this.ports.project,
       this.ports.filesPort,
-      this.ports.ripgrep
+      this.ports.ripgrep,
+      input.file
     );
 
-    const [outgoing, incoming, tests] = await Promise.all([
-      collectOutgoingLiveRelations(target, this.ports),
-      collectIncomingLiveRelations(target, this.ports),
-      collectTestRelations(target, this.ports),
-    ]);
-
-    const allRelations = [...outgoing, ...incoming, ...tests];
-    const evidence = allRelations.flatMap((r) => r.evidence ?? []);
-    const related = allRelations.map((r, i) => toRelatedCandidate(r, i + 1));
+    const { relations, evidence, related } = await collectLiveRelations(target, this.ports);
 
     return {
       schemaVersion: 1,
@@ -139,7 +164,7 @@ export class InspectRepositoryTargetUseCase {
       },
       result: {
         target,
-        relations: Object.freeze(allRelations),
+        relations: Object.freeze(relations),
         evidence: Object.freeze(evidence),
         related: Object.freeze(related),
       },

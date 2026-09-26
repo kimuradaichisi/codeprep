@@ -18,47 +18,54 @@ export interface AnalysisCommandArgs {
 
 const KNOWN_OPTION_FLAGS = new Set([
   '--format', '--workspace', '-w', '--output', '-o', '--type',
-  '--target', '-t', '--direction', '--depth', '--limit',
+  '--target', '-t', '--direction', '--depth', '--limit', '--file',
 ]);
 
-function parseAnalysisTarget(argv: readonly string[]): { targetType: AnalysisTargetType; target: string } {
-  let targetType: AnalysisTargetType = 'file';
-  let target = '';
-
+function extractPositionalArgs(argv: readonly string[]): string[] {
   const positional: string[] = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (!a) continue;
     if (KNOWN_OPTION_FLAGS.has(a)) {
-      i++; // オプション値をスキップ
+      i++;
       continue;
     }
     if (a.startsWith('-')) continue;
     positional.push(a);
   }
+  return positional;
+}
 
-  if (positional[0] === 'file' || positional[0] === 'symbol') {
-    targetType = positional[0];
-    target = positional[1] ?? '';
-  } else if (positional[0]) {
-    target = positional[0];
-  }
-
+function parseTargetOptions(argv: readonly string[]): { explicitType?: AnalysisTargetType; explicitTarget?: string; file?: string } {
+  let explicitType: AnalysisTargetType | undefined;
+  let explicitTarget: string | undefined;
+  let file: string | undefined;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--type' && argv[i + 1]) targetType = argv[i + 1] === 'symbol' ? 'symbol' : 'file';
-    if ((a === '--target' || a === '-t') && argv[i + 1]) target = argv[i + 1] ?? '';
+    if (a === '--type' && argv[i + 1]) explicitType = argv[i + 1] === 'symbol' ? 'symbol' : 'file';
+    if ((a === '--target' || a === '-t') && argv[i + 1]) explicitTarget = argv[i + 1];
+    if (a === '--file' && argv[i + 1]) file = argv[i + 1];
   }
+  return { explicitType, explicitTarget, file };
+}
+
+function parseAnalysisTarget(argv: readonly string[]): { targetType: AnalysisTargetType; target: string; file?: string } {
+  const positional = extractPositionalArgs(argv);
+  const { explicitType, explicitTarget, file } = parseTargetOptions(argv);
+  const posType = (positional[0] === 'file' || positional[0] === 'symbol') ? positional[0] : undefined;
+  const targetType = explicitType ?? posType ?? 'file';
+  const posTarget = posType ? positional[1] : positional[0];
+  const target = explicitTarget ?? posTarget ?? '';
 
   if (!target) {
     throw new CliError({
-      message: 'Target identifier is required (e.g., `codeprep inspect file <path>`).',
+      message: 'Target identifier is required (e.g., `codeprep inspect <target> [--type file|symbol]`).',
       errorCode: 'INVALID_ARGUMENTS',
       exitCode: CLI_EXIT_CODES.INVALID_ARGUMENTS,
       suggestedAction: 'Run `codeprep commands --json` for usage instructions.',
     });
   }
-  return { targetType, target };
+  return { targetType, target, file };
 }
 
 function handleAnalysisError(err: unknown): never {
@@ -80,12 +87,12 @@ export async function runInspectCommand(
   args: AnalysisCommandArgs,
   containerFactory: (ws: string) => RepositoryContextContainer = createCliContainer
 ): Promise<unknown> {
-  const { targetType, target } = parseAnalysisTarget(args.argv);
+  const { targetType, target, file } = parseAnalysisTarget(args.argv);
   const ws = args.workspace ?? process.cwd();
   logCliProgress(`Inspecting ${targetType}: "${target}" in ${ws}`, args.quiet);
   const container = containerFactory(ws);
   try {
-    const result = await container.inspectUseCase.execute({ targetType, target, workspace: ws });
+    const result = await container.inspectUseCase.execute({ targetType, target, file, workspace: ws });
     const outputText = JSON.stringify(result, null, 2);
     writeCliResult(outputText, { output: args.output, quiet: args.quiet });
     return result;
@@ -115,13 +122,13 @@ export async function runRelatedCommand(
   args: AnalysisCommandArgs,
   containerFactory: (ws: string) => RepositoryContextContainer = createCliContainer
 ): Promise<unknown> {
-  const { targetType, target } = parseAnalysisTarget(args.argv);
+  const { targetType, target, file } = parseAnalysisTarget(args.argv);
   const { direction, depth, limit } = parseRelatedOptions(args.argv);
   const ws = args.workspace ?? process.cwd();
   logCliProgress(`Finding related for ${targetType}: "${target}" in ${ws}`, args.quiet);
   const container = containerFactory(ws);
   try {
-    const result = await container.relatedUseCase.execute({ targetType, target, direction, depth, limit, workspace: ws });
+    const result = await container.relatedUseCase.execute({ targetType, target, file, direction, depth, limit, workspace: ws });
     const outputText = JSON.stringify(result, null, 2);
     writeCliResult(outputText, { output: args.output, quiet: args.quiet });
     return result;
@@ -142,13 +149,13 @@ export async function runImpactCommand(
   args: AnalysisCommandArgs,
   containerFactory: (ws: string) => RepositoryContextContainer = createCliContainer
 ): Promise<unknown> {
-  const { targetType, target } = parseAnalysisTarget(args.argv);
+  const { targetType, target, file } = parseAnalysisTarget(args.argv);
   const { limit } = parseImpactOptions(args.argv);
   const ws = args.workspace ?? process.cwd();
   logCliProgress(`Analyzing impact for ${targetType}: "${target}" in ${ws}`, args.quiet);
   const container = containerFactory(ws);
   try {
-    const result = await container.impactUseCase.execute({ targetType, target, limit, workspace: ws });
+    const result = await container.impactUseCase.execute({ targetType, target, file, limit, workspace: ws });
     const outputText = JSON.stringify(result, null, 2);
     writeCliResult(outputText, { output: args.output, quiet: args.quiet });
     return result;

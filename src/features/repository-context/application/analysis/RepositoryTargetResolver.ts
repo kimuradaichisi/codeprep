@@ -113,6 +113,23 @@ function extractDeclarationsFromMatch(match: RipgrepMatch, target: string, rootP
   return scored;
 }
 
+function selectDeclarationInFile(
+  candidates: readonly ScoredDeclaration[],
+  target: string,
+  filePath: string
+): ScoredDeclaration {
+  const inScope = candidates.filter((c) => c.path === filePath);
+  if (inScope.length === 0) {
+    throw new TargetResolutionError(
+      'TARGET_NOT_FOUND',
+      `Symbol '${target}' declaration not found in file: ${filePath}`,
+      'Verify the symbol name and declaring file.'
+    );
+  }
+  const sorted = [...inScope].sort((a, b) => b.score - a.score || a.line - b.line);
+  return sorted[0]!;
+}
+
 function selectBestDeclaration(
   candidates: readonly ScoredDeclaration[],
   target: string
@@ -125,7 +142,7 @@ function selectBestDeclaration(
     );
   }
 
-  const sorted = [...candidates].sort((a, b) => b.score - a.score);
+  const sorted = [...candidates].sort((a, b) => b.score - a.score || a.line - b.line);
   const bestScore = sorted[0]?.score ?? 0;
   const topTier = sorted.filter((c) => c.score === bestScore);
 
@@ -136,7 +153,7 @@ function selectBestDeclaration(
     throw new TargetResolutionError(
       'AMBIGUOUS_SYMBOL',
       `Symbol '${target}' has multiple declarations across files.`,
-      `Specify a file target instead (e.g. \`codeprep inspect file ${candRefs[0]?.path}\`).`,
+      'Specify the declaring file with --file.',
       candRefs
     );
   }
@@ -144,20 +161,41 @@ function selectBestDeclaration(
   return topTier[0]!;
 }
 
+async function validateDeclaringFile(
+  declaringFile: string | undefined,
+  project: Project,
+  filesPort?: ProjectFilePort
+): Promise<string | undefined> {
+  if (!declaringFile) return undefined;
+  const targetPath = toRepositoryRelativePosixPath(declaringFile, project.rootPath);
+  if (!filesPort) return targetPath;
+  const allFiles = await filesPort.list(project);
+  if (!allFiles.some((f) => f.relativePath === targetPath)) {
+    throw new TargetResolutionError(
+      'TARGET_NOT_FOUND',
+      `Declaring file not found: ${declaringFile}`,
+      'Verify the file path provided in --file.'
+    );
+  }
+  return targetPath;
+}
+
 async function resolveSymbolTarget(
   target: string,
   project: Project,
-  ripgrep?: RipgrepClient
+  filesPort?: ProjectFilePort,
+  ripgrep?: RipgrepClient,
+  declaringFile?: string
 ): Promise<ResolvedTargetDto> {
   if (!ripgrep) {
     throw new TargetResolutionError('TARGET_NOT_FOUND', `Symbol search unavailable: ${target}`);
   }
-  // 完全単語境界で検索
-  const regexQuery = `\\b${target}\\b`;
-  const result = await ripgrep.search(project, regexQuery, 0);
-
+  const targetPath = await validateDeclaringFile(declaringFile, project, filesPort);
+  const result = await ripgrep.search(project, `\\b${target}\\b`, 0);
   const allScored = result.matches.flatMap((m) => extractDeclarationsFromMatch(m, target, project.rootPath));
-  const best = selectBestDeclaration(allScored, target);
+  const best = targetPath
+    ? selectDeclarationInFile(allScored, target, targetPath)
+    : selectBestDeclaration(allScored, target);
 
   return {
     targetType: 'symbol',
@@ -175,7 +213,8 @@ export class RepositoryTargetResolver {
     target: string,
     project: Project,
     filesPort: ProjectFilePort,
-    ripgrep?: RipgrepClient
+    ripgrep?: RipgrepClient,
+    declaringFile?: string
   ): Promise<ResolvedTargetDto> {
     if (!target || target.trim().length === 0) {
       throw new TargetResolutionError('UNSUPPORTED_TARGET_TYPE', 'Target identifier cannot be empty.');
@@ -185,7 +224,7 @@ export class RepositoryTargetResolver {
       return resolveFileTarget(target, allFiles, project);
     }
     if (targetType === 'symbol') {
-      return resolveSymbolTarget(target, project, ripgrep);
+      return resolveSymbolTarget(target, project, filesPort, ripgrep, declaringFile);
     }
     throw new TargetResolutionError('UNSUPPORTED_TARGET_TYPE', `Unsupported target type: ${String(targetType)}`);
   }

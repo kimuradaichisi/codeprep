@@ -3,6 +3,20 @@
 All notable changes to this project will be documented in this file.
 
 ## [0.8.26] - 2026-09-26
+- feat(analysis): Phase 7N-C.1 Qualified Symbol Target + Deterministic Repository Data Contract Hardening
+  - **Qualified Symbol Target Model**:
+    - シンボル解決（`inspect`, `related`, `impact`）において、ファイルとシンボルを組み合わせた Qualified Target（`--type symbol <name> --file <path>` / MCP `file` 引数）を公式サポート。
+    - 単一名シンボルの同名宣言が複数存在する場合の `AMBIGUOUS_SYMBOL` エラー時、`suggestedAction: "Specify the declaring file with --file."` と宣言ファイル候補一覧（`candidates`）を提示。
+    - 指定ファイルが与えられた場合は、そのファイル内にスコープを限定して決定論的に解決。ファイルが存在しない・宣言がない場合は `TARGET_NOT_FOUND` を返却。
+  - **Deterministic Structured Data Contract & Stable Ordering**:
+    - 解析結果のランダム性を完全排除。同一リポジトリ状態であれば同一の順序・スコア・JSON結果を保証。
+    - ソート順序を決定論的 tie-break（`relevanceScore desc` -> `role priority` -> `POSIX path asc` -> `id asc`）に標準化。
+  - **CLI / MCP Parity**:
+    - CLI: `inspect`, `related`, `impact` の各コマンドに `--file` オプションを追加し、`CANONICAL_COMMAND_CATALOG` および `docs/reference/cli-reference.md` に同期。
+    - MCP: `codeprep_inspect`, `codeprep_related`, `codeprep_impact` に `file` プロパティを追加。
+  - **CLI Version Management**:
+    - `apps/cli/version.ts` および `package.json` のバージョンを `0.8.26` に同期。
+    - `scripts/verify-installed-cli.ts` にて `package.json` と CLI のバージョン完全一致バリデーションを追加。
 - feat(analysis): Phase 7N-C Repository Analysis API Surface (inspect / related / impact)
   - **Shared Application UseCases**:
     - Application層に `InspectRepositoryTargetUseCase`, `RelatedRepositoryTargetsUseCase`, `AnalyzeImpactUseCase`, `RepositoryTargetResolver` を新設。

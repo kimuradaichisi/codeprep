@@ -57,9 +57,16 @@ function createDummyExternalWorkspace(): string {
 }
 
 function verifyInstalledExecution(binPath: string, testWs: string, repoRoot: string): VerificationResult['semanticParity100Percent'] {
+  const pkgJsonPath = path.join(repoRoot, 'package.json');
+  const pkgJson = JSON.parse(fs.readFileSync(pkgJsonPath, 'utf-8')) as { version: string };
+  if (pkgJson.version !== CODEPREP_CLI_VERSION) {
+    throw new Error(`package.json version (${pkgJson.version}) does not match CODEPREP_CLI_VERSION (${CODEPREP_CLI_VERSION})`);
+  }
+
   const installedVer = runCommand(`"${binPath}" --version`, testWs);
-  if (!installedVer.includes(`codeprep ${CODEPREP_CLI_VERSION}`)) {
-    throw new Error(`Version mismatch. Expected "codeprep ${CODEPREP_CLI_VERSION}", got: "${installedVer}"`);
+  const expectedVer = `codeprep ${pkgJson.version}`;
+  if (installedVer !== expectedVer) {
+    throw new Error(`Version mismatch. Expected exactly "${expectedVer}", got: "${installedVer}"`);
   }
 
   const installedHelp = runCommand(`"${binPath}" --help`, testWs);

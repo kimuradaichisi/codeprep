@@ -288,8 +288,9 @@ Analysis API to inspect target metadata, direct outgoing/incoming dependencies, 
 
 | Option | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `target` **(required)** | `string` | - | Target path or symbol name. |
+| `target` **(required)** | `string` | - | Target file path or symbol name. |
 | `--type` | `string` | `file` | Target type (file, symbol). |
+| `--file` | `string` | - | Optional declaring file path for symbol targets. |
 | `--workspace`, `-w` | `string` | - | Target workspace root directory. |
 | `--format` | `string` | `json` | Output format (json, text). |
 | `--output`, `-o` | `string` | - | Write output directly to file path. |
@@ -309,11 +310,15 @@ Analysis API to inspect target metadata, direct outgoing/incoming dependencies, 
 
 - **Inspect a file and its relations**:
   ```bash
-  codeprep inspect file src/order.ts
+  codeprep inspect src/order.ts
   ```
 - **Inspect a symbol definition**:
   ```bash
-  codeprep inspect symbol OrderService
+  codeprep inspect OrderService --type symbol
+  ```
+- **Inspect a symbol within a specific file**:
+  ```bash
+  codeprep inspect readConfig --type symbol --file packages/config/src/parse.ts
   ```
 
 ---
@@ -334,11 +339,12 @@ Analysis API to discover related entities via outgoing, incoming, or bidirection
 
 | Option | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `target` **(required)** | `string` | - | Target path or symbol name. |
+| `target` **(required)** | `string` | - | Target file path or symbol name. |
 | `--type` | `string` | `file` | Target type (file, symbol). |
 | `--direction` | `string` | `both` | Traversal direction. |
 | `--depth` | `number` | `1` | Traversal depth limit (1-2). |
 | `--limit` | `number` | `20` | Max related candidates to return. |
+| `--file` | `string` | - | Optional declaring file path for symbol targets. |
 | `--workspace`, `-w` | `string` | - | Target workspace root directory. |
 | `--format` | `string` | `json` | Output format (json, text). |
 | `--output`, `-o` | `string` | - | Write output directly to file path. |
@@ -358,11 +364,15 @@ Analysis API to discover related entities via outgoing, incoming, or bidirection
 
 - **Find all related files with evidence**:
   ```bash
-  codeprep related file src/order.ts
+  codeprep related src/order.ts
   ```
 - **Find only incoming dependencies**:
   ```bash
-  codeprep related file src/order.ts --direction incoming
+  codeprep related src/order.ts --direction incoming
+  ```
+- **Find related for a qualified symbol**:
+  ```bash
+  codeprep related readConfig --type symbol --file packages/config/src/parse.ts
   ```
 
 ---
@@ -383,9 +393,10 @@ Analysis API to identify potentially affected dependents, tests, co-change files
 
 | Option | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `target` **(required)** | `string` | - | Target path or symbol name. |
+| `target` **(required)** | `string` | - | Target file path or symbol name. |
 | `--type` | `string` | `file` | Target type (file, symbol). |
 | `--limit` | `number` | `25` | Max impact candidates to return. |
+| `--file` | `string` | - | Optional declaring file path for symbol targets. |
 | `--workspace`, `-w` | `string` | - | Target workspace root directory. |
 | `--format` | `string` | `json` | Output format (json, text). |
 | `--output`, `-o` | `string` | - | Write output directly to file path. |
@@ -405,11 +416,15 @@ Analysis API to identify potentially affected dependents, tests, co-change files
 
 - **Analyze impact for a file change**:
   ```bash
-  codeprep impact file src/order.ts
+  codeprep impact src/order.ts
   ```
 - **Analyze impact for a symbol change**:
   ```bash
-  codeprep impact symbol OrderService
+  codeprep impact OrderService --type symbol
+  ```
+- **Analyze impact for a qualified symbol**:
+  ```bash
+  codeprep impact readConfig --type symbol --file packages/config/src/parse.ts
   ```
 
 ---

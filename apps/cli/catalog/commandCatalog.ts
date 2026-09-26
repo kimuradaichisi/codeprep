@@ -161,6 +161,7 @@ export const CONTEXT_PACK_COMMAND_SPEC: CliCommandSpec = Object.freeze({
 });
 
 const ANALYSIS_COMMON_OPTIONS: readonly CliOptionSpec[] = Object.freeze([
+  { name: '--file', type: 'string', description: 'Optional declaring file path for symbol targets.' },
   { name: '--workspace', alias: '-w', type: 'string', description: 'Target workspace root directory.' },
   { name: '--format', type: 'string', description: 'Output format (json, text).', choices: ['json', 'text'], defaultValue: 'json' },
   { name: '--output', alias: '-o', type: 'string', description: 'Write output directly to file path.' },
@@ -179,7 +180,7 @@ export const INSPECT_COMMAND_SPEC: CliCommandSpec = Object.freeze({
   description: 'Analysis API to inspect target metadata, direct outgoing/incoming dependencies, related tests, and evidence.',
   category: 'analysis',
   options: Object.freeze([
-    { name: 'target', type: 'string' as const, required: true, description: 'Target path or symbol name.' },
+    { name: 'target', type: 'string' as const, required: true, description: 'Target file path or symbol name.' },
     { name: '--type', type: 'string' as const, description: 'Target type (file, symbol).', choices: ['file', 'symbol'], defaultValue: 'file' },
     ...ANALYSIS_COMMON_OPTIONS,
   ]),
@@ -187,8 +188,9 @@ export const INSPECT_COMMAND_SPEC: CliCommandSpec = Object.freeze({
   defaultFormat: 'json',
   exitCodes: ANALYSIS_EXIT_CODES,
   examples: Object.freeze([
-    { description: 'Inspect a file and its relations', command: 'codeprep inspect file src/order.ts' },
-    { description: 'Inspect a symbol definition', command: 'codeprep inspect symbol OrderService' },
+    { description: 'Inspect a file and its relations', command: 'codeprep inspect src/order.ts' },
+    { description: 'Inspect a symbol definition', command: 'codeprep inspect OrderService --type symbol' },
+    { description: 'Inspect a symbol within a specific file', command: 'codeprep inspect readConfig --type symbol --file packages/config/src/parse.ts' },
   ]),
   mcpEquivalent: 'codeprep_inspect',
   sharedUseCase: 'InspectRepositoryTargetUseCase',
@@ -201,7 +203,7 @@ export const RELATED_COMMAND_SPEC: CliCommandSpec = Object.freeze({
   description: 'Analysis API to discover related entities via outgoing, incoming, or bidirectional structural relations.',
   category: 'analysis',
   options: Object.freeze([
-    { name: 'target', type: 'string' as const, required: true, description: 'Target path or symbol name.' },
+    { name: 'target', type: 'string' as const, required: true, description: 'Target file path or symbol name.' },
     { name: '--type', type: 'string' as const, description: 'Target type (file, symbol).', choices: ['file', 'symbol'], defaultValue: 'file' },
     { name: '--direction', type: 'string' as const, description: 'Traversal direction.', choices: ['both', 'outgoing', 'incoming'], defaultValue: 'both' },
     { name: '--depth', type: 'number' as const, description: 'Traversal depth limit (1-2).', defaultValue: 1 },
@@ -212,8 +214,9 @@ export const RELATED_COMMAND_SPEC: CliCommandSpec = Object.freeze({
   defaultFormat: 'json',
   exitCodes: ANALYSIS_EXIT_CODES,
   examples: Object.freeze([
-    { description: 'Find all related files with evidence', command: 'codeprep related file src/order.ts' },
-    { description: 'Find only incoming dependencies', command: 'codeprep related file src/order.ts --direction incoming' },
+    { description: 'Find all related files with evidence', command: 'codeprep related src/order.ts' },
+    { description: 'Find only incoming dependencies', command: 'codeprep related src/order.ts --direction incoming' },
+    { description: 'Find related for a qualified symbol', command: 'codeprep related readConfig --type symbol --file packages/config/src/parse.ts' },
   ]),
   mcpEquivalent: 'codeprep_related',
   sharedUseCase: 'RelatedRepositoryTargetsUseCase',
@@ -226,7 +229,7 @@ export const IMPACT_COMMAND_SPEC: CliCommandSpec = Object.freeze({
   description: 'Analysis API to identify potentially affected dependents, tests, co-change files, and docs.',
   category: 'analysis',
   options: Object.freeze([
-    { name: 'target', type: 'string' as const, required: true, description: 'Target path or symbol name.' },
+    { name: 'target', type: 'string' as const, required: true, description: 'Target file path or symbol name.' },
     { name: '--type', type: 'string' as const, description: 'Target type (file, symbol).', choices: ['file', 'symbol'], defaultValue: 'file' },
     { name: '--limit', type: 'number' as const, description: 'Max impact candidates to return.', defaultValue: 25 },
     ...ANALYSIS_COMMON_OPTIONS,
@@ -235,8 +238,9 @@ export const IMPACT_COMMAND_SPEC: CliCommandSpec = Object.freeze({
   defaultFormat: 'json',
   exitCodes: ANALYSIS_EXIT_CODES,
   examples: Object.freeze([
-    { description: 'Analyze impact for a file change', command: 'codeprep impact file src/order.ts' },
-    { description: 'Analyze impact for a symbol change', command: 'codeprep impact symbol OrderService' },
+    { description: 'Analyze impact for a file change', command: 'codeprep impact src/order.ts' },
+    { description: 'Analyze impact for a symbol change', command: 'codeprep impact OrderService --type symbol' },
+    { description: 'Analyze impact for a qualified symbol', command: 'codeprep impact readConfig --type symbol --file packages/config/src/parse.ts' },
   ]),
   mcpEquivalent: 'codeprep_impact',
   sharedUseCase: 'AnalyzeImpactUseCase',

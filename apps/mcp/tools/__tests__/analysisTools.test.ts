@@ -69,17 +69,21 @@ describe('MCP Analysis Tools (codeprep_inspect, codeprep_related, codeprep_impac
     expect(names).toContain(IMPACT_TOOL_NAME);
   });
 
-  it('handleInspect executes inspectUseCase with target arguments', async () => {
+  it('handleInspect executes inspectUseCase with target arguments and optional file', async () => {
     const container = createMockMcpContainer();
-    const res = await handleInspect(container, { targetType: 'file', target: 'src/order.ts' }) as any;
+    const res = await handleInspect(container, {
+      targetType: 'symbol',
+      target: 'OrderService',
+      file: 'src/order/OrderService.ts',
+    }) as any;
 
     expect(container.inspectUseCase?.execute).toHaveBeenCalledWith({
-      targetType: 'file',
-      target: 'src/order.ts',
+      targetType: 'symbol',
+      target: 'OrderService',
+      file: 'src/order/OrderService.ts',
       limit: undefined,
     });
     expect(res.ok).toBe(true);
-    expect(res.result.target.path).toBe('src/order.ts');
   });
 
   it('handleRelated executes relatedUseCase with direction and depth', async () => {

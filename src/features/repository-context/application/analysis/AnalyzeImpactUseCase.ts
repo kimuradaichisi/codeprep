@@ -17,6 +17,7 @@ import type {
 import { classifyArtifactRole, RepositoryTargetResolver } from './RepositoryTargetResolver';
 import { extractRelatedTestEvidences } from '../CandidateEvidenceExtractors';
 import { toRepositoryRelativePosixPath } from '../../../../shared/path/pathNormalization';
+import { compareCandidatesDeterministically, compareStringCodePoint } from './analysisOrdering';
 
 interface ImpactItem {
   readonly path: string;
@@ -118,7 +119,7 @@ function deduplicateImpactItems(items: readonly ImpactItem[]): ImpactItem[] {
       seen.set(item.path, item);
     }
   }
-  return Array.from(seen.values()).sort((a, b) => b.score - a.score);
+  return Array.from(seen.values()).sort((a, b) => b.score - a.score || compareStringCodePoint(a.path, b.path));
 }
 
 function toImpactCandidateDto(item: ImpactItem, rank: number): CanonicalCandidateDto {
@@ -139,6 +140,29 @@ function toImpactCandidateDto(item: ImpactItem, rank: number): CanonicalCandidat
   };
 }
 
+async function collectAllImpactItems(
+  target: ResolvedTargetDto,
+  ports: RepositoryAnalysisPorts
+): Promise<ImpactItem[]> {
+  const [dependents, tests, coChanges] = await Promise.all([
+    collectDependentFiles(target, ports),
+    collectImpactTests(target, ports),
+    collectCoChangeImpacts(target, ports),
+  ]);
+  return deduplicateImpactItems([...dependents, ...tests, ...coChanges]);
+}
+
+function buildImpactCandidates(
+  items: readonly ImpactItem[],
+  limit: number
+): CanonicalCandidateDto[] {
+  return items
+    .map((item, i) => toImpactCandidateDto(item, i + 1))
+    .sort(compareCandidatesDeterministically)
+    .slice(0, limit)
+    .map((c, i) => ({ ...c, rank: i + 1 }));
+}
+
 export class AnalyzeImpactUseCase {
   constructor(private readonly ports: RepositoryAnalysisPorts) {}
 
@@ -148,18 +172,12 @@ export class AnalyzeImpactUseCase {
       input.target,
       this.ports.project,
       this.ports.filesPort,
-      this.ports.ripgrep
+      this.ports.ripgrep,
+      input.file
     );
     const limit = input.limit ?? 25;
-
-    const [dependents, tests, coChanges] = await Promise.all([
-      collectDependentFiles(target, this.ports),
-      collectImpactTests(target, this.ports),
-      collectCoChangeImpacts(target, this.ports),
-    ]);
-
-    const merged = deduplicateImpactItems([...dependents, ...tests, ...coChanges]);
-    const candidates = merged.slice(0, limit).map((item, i) => toImpactCandidateDto(item, i + 1));
+    const merged = await collectAllImpactItems(target, this.ports);
+    const candidates = buildImpactCandidates(merged, limit);
 
     return {
       schemaVersion: 1,

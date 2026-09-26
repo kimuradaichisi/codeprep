@@ -42,6 +42,8 @@ export interface CanonicalRelationDto {
 export interface InspectTargetInput {
   readonly targetType: AnalysisTargetType;
   readonly target: string;
+  /** Optional declaring file path for symbol target (qualified target). */
+  readonly file?: string;
   readonly workspace?: string;
   readonly limit?: number;
 }
@@ -64,6 +66,8 @@ export interface InspectTargetResult {
 export interface RelatedTargetsInput {
   readonly targetType: AnalysisTargetType;
   readonly target: string;
+  /** Optional declaring file path for symbol target (qualified target). */
+  readonly file?: string;
   readonly direction?: RelationDirection;
   readonly relationTypes?: readonly string[];
   readonly depth?: number;
@@ -88,6 +92,8 @@ export interface RelatedTargetsResult {
 export interface ImpactAnalysisInput {
   readonly targetType: AnalysisTargetType;
   readonly target: string;
+  /** Optional declaring file path for symbol target (qualified target). */
+  readonly file?: string;
   readonly limit?: number;
   readonly workspace?: string;
 }

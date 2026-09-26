@@ -14,6 +14,7 @@ import type {
 import { classifyArtifactRole, RepositoryTargetResolver } from './RepositoryTargetResolver';
 import { extractRelatedTestEvidences } from '../CandidateEvidenceExtractors';
 import { toRepositoryRelativePosixPath } from '../../../../shared/path/pathNormalization';
+import { compareCandidatesDeterministically } from './analysisOrdering';
 
 function createEvidenceDto(
   kind: string,
@@ -140,6 +141,25 @@ function toCandidateDto(rel: CanonicalRelationDto, rank: number): CanonicalCandi
   };
 }
 
+async function collectRelatedCandidates(
+  target: ResolvedTargetDto,
+  direction: RelationDirection,
+  limit: number,
+  ports: RepositoryAnalysisPorts
+): Promise<CanonicalCandidateDto[]> {
+  const [outgoing, incoming, tests] = await Promise.all([
+    collectOutgoingDeps(target, ports),
+    collectIncomingRefs(target, ports),
+    collectTestEdges(target, ports),
+  ]);
+  const filtered = filterByDirection([...outgoing, ...incoming, ...tests], direction);
+  return filtered
+    .map((r, i) => toCandidateDto(r, i + 1))
+    .sort(compareCandidatesDeterministically)
+    .slice(0, limit)
+    .map((c, i) => ({ ...c, rank: i + 1 }));
+}
+
 export class RelatedRepositoryTargetsUseCase {
   constructor(private readonly ports: RepositoryAnalysisPorts) {}
 
@@ -149,22 +169,13 @@ export class RelatedRepositoryTargetsUseCase {
       input.target,
       this.ports.project,
       this.ports.filesPort,
-      this.ports.ripgrep
+      this.ports.ripgrep,
+      input.file
     );
     const dir = input.direction ?? 'both';
     const depth = Math.min(Math.max(input.depth ?? 1, 1), 2);
     const limit = input.limit ?? 20;
-
-    const [outgoing, incoming, tests] = await Promise.all([
-      collectOutgoingDeps(target, this.ports),
-      collectIncomingRefs(target, this.ports),
-      collectTestEdges(target, this.ports),
-    ]);
-
-    const filtered = filterByDirection([...outgoing, ...incoming, ...tests], dir);
-    const candidates = filtered
-      .slice(0, limit)
-      .map((r, i) => toCandidateDto(r, i + 1));
+    const candidates = await collectRelatedCandidates(target, dir, limit, this.ports);
 
     return {
       schemaVersion: 1,

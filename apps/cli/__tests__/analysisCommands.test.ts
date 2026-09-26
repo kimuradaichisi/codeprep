@@ -87,9 +87,9 @@ describe('CLI Analysis Commands (inspect, related, impact)', () => {
     expect(names).toContain('impact');
   });
 
-  it('runs codeprep inspect and outputs structured JSON', async () => {
+  it('runs codeprep inspect with canonical syntax and outputs structured JSON', async () => {
     const container = createMockContainer();
-    await dispatchCli(['inspect', 'file', 'src/order.ts', '--format', 'json'], () => container);
+    await dispatchCli(['inspect', 'src/order.ts', '--format', 'json'], () => container);
 
     expect(stdoutChunks.length).toBeGreaterThan(0);
     const parsed = JSON.parse(stdoutChunks.join(''));
@@ -98,9 +98,9 @@ describe('CLI Analysis Commands (inspect, related, impact)', () => {
     expect(parsed.result.target.path).toBe('src/order.ts');
   });
 
-  it('runs codeprep related and outputs structured JSON', async () => {
+  it('runs codeprep related with canonical syntax and outputs structured JSON', async () => {
     const container = createMockContainer();
-    await dispatchCli(['related', 'file', 'src/order.ts', '--direction', 'incoming', '--format', 'json'], () => container);
+    await dispatchCli(['related', 'src/order.ts', '--direction', 'incoming', '--format', 'json'], () => container);
 
     expect(stdoutChunks.length).toBeGreaterThan(0);
     const parsed = JSON.parse(stdoutChunks.join(''));
@@ -108,14 +108,48 @@ describe('CLI Analysis Commands (inspect, related, impact)', () => {
     expect(parsed.direction).toBe('both');
   });
 
-  it('runs codeprep impact and outputs structured JSON', async () => {
+  it('runs codeprep impact with canonical qualified symbol syntax', async () => {
     const container = createMockContainer();
-    await dispatchCli(['impact', 'file', 'src/order.ts', '--format', 'json'], () => container);
+    await dispatchCli([
+      'impact', 'readConfig', '--type', 'symbol', '--file', 'packages/config/src/parse.ts', '--format', 'json',
+    ], () => container);
 
-    expect(stdoutChunks.length).toBeGreaterThan(0);
-    const parsed = JSON.parse(stdoutChunks.join(''));
-    expect(parsed.ok).toBe(true);
-    expect(parsed.target.path).toBe('src/order.ts');
+    expect(container.impactUseCase.execute).toHaveBeenCalledWith({
+      targetType: 'symbol',
+      target: 'readConfig',
+      file: 'packages/config/src/parse.ts',
+      limit: 25,
+      workspace: expect.any(String),
+    });
+  });
+
+  it('runs codeprep inspect with canonical qualified symbol syntax', async () => {
+    const container = createMockContainer();
+    await dispatchCli([
+      'inspect', 'readConfig', '--type', 'symbol', '--file', 'packages/config/src/parse.ts', '--format', 'json',
+    ], () => container);
+
+    expect(container.inspectUseCase.execute).toHaveBeenCalledWith({
+      targetType: 'symbol',
+      target: 'readConfig',
+      file: 'packages/config/src/parse.ts',
+      workspace: expect.any(String),
+    });
+  });
+
+  it('supports positional type alias syntax (codeprep inspect file <path>, codeprep impact symbol <name>)', async () => {
+    const container = createMockContainer();
+    await dispatchCli(['inspect', 'file', 'src/order.ts', '--format', 'json'], () => container);
+    expect(container.inspectUseCase.execute).toHaveBeenCalledWith(expect.objectContaining({
+      targetType: 'file',
+      target: 'src/order.ts',
+    }));
+
+    await dispatchCli(['impact', 'symbol', 'OrderService', '--format', 'json'], () => container);
+    expect(container.impactUseCase.execute).toHaveBeenCalledWith(expect.objectContaining({
+      targetType: 'symbol',
+      target: 'OrderService',
+    }));
   });
 
   it('fails with structured error when target is missing', async () => {

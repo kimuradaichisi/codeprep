@@ -7,3 +7,4 @@ export * from './RepositoryTargetResolver';
 export * from './InspectRepositoryTargetUseCase';
 export * from './RelatedRepositoryTargetsUseCase';
 export * from './AnalyzeImpactUseCase';
+export * from './analysisOrdering';

@@ -17,6 +17,7 @@ export const inspectToolDefinition: Tool = {
     properties: {
       targetType: { type: 'string', enum: ['file', 'symbol'], description: 'Target entity type.', default: 'file' },
       target: { type: 'string', description: 'Target file path or symbol name.' },
+      file: { type: 'string', description: 'Optional declaring file path for symbol target (qualified target).' },
       limit: { type: 'number', description: 'Max relations to include.' },
     },
     required: ['target'],
@@ -31,6 +32,7 @@ export const relatedToolDefinition: Tool = {
     properties: {
       targetType: { type: 'string', enum: ['file', 'symbol'], description: 'Target entity type.', default: 'file' },
       target: { type: 'string', description: 'Target file path or symbol name.' },
+      file: { type: 'string', description: 'Optional declaring file path for symbol target (qualified target).' },
       direction: { type: 'string', enum: ['both', 'outgoing', 'incoming'], description: 'Traversal direction.', default: 'both' },
       depth: { type: 'number', description: 'Traversal depth limit (1-2).', default: 1 },
       limit: { type: 'number', description: 'Max candidates to return.', default: 20 },
@@ -47,6 +49,7 @@ export const impactToolDefinition: Tool = {
     properties: {
       targetType: { type: 'string', enum: ['file', 'symbol'], description: 'Target entity type.', default: 'file' },
       target: { type: 'string', description: 'Target file path or symbol name.' },
+      file: { type: 'string', description: 'Optional declaring file path for symbol target (qualified target).' },
       limit: { type: 'number', description: 'Max impact candidates to return.', default: 25 },
     },
     required: ['target'],
@@ -56,6 +59,7 @@ export const impactToolDefinition: Tool = {
 interface InspectToolArgs {
   readonly targetType?: AnalysisTargetType;
   readonly target: string;
+  readonly file?: string;
   readonly limit?: number;
 }
 
@@ -65,6 +69,7 @@ export async function handleInspect(container: McpContextContainer, rawArgs: unk
   return container.inspectUseCase.execute({
     targetType: args.targetType ?? 'file',
     target: args.target,
+    file: args.file,
     limit: args.limit,
   });
 }
@@ -72,6 +77,7 @@ export async function handleInspect(container: McpContextContainer, rawArgs: unk
 interface RelatedToolArgs {
   readonly targetType?: AnalysisTargetType;
   readonly target: string;
+  readonly file?: string;
   readonly direction?: RelationDirection;
   readonly depth?: number;
   readonly limit?: number;
@@ -83,6 +89,7 @@ export async function handleRelated(container: McpContextContainer, rawArgs: unk
   return container.relatedUseCase.execute({
     targetType: args.targetType ?? 'file',
     target: args.target,
+    file: args.file,
     direction: args.direction,
     depth: args.depth,
     limit: args.limit,
@@ -92,6 +99,7 @@ export async function handleRelated(container: McpContextContainer, rawArgs: unk
 interface ImpactToolArgs {
   readonly targetType?: AnalysisTargetType;
   readonly target: string;
+  readonly file?: string;
   readonly limit?: number;
 }
 
@@ -101,6 +109,7 @@ export async function handleImpact(container: McpContextContainer, rawArgs: unkn
   return container.impactUseCase.execute({
     targetType: args.targetType ?? 'file',
     target: args.target,
+    file: args.file,
     limit: args.limit,
   });
 }

@@ -22,6 +22,8 @@ function createMockPorts(): RepositoryAnalysisPorts {
       { relativePath: 'src/order/OrderController.ts', size: 100 },
       { relativePath: 'src/order/__tests__/OrderService.test.ts', size: 100 },
       { relativePath: 'docs/architecture/order.md', size: 100 },
+      { relativePath: 'src/moduleA/sym.ts', size: 100 },
+      { relativePath: 'src/moduleB/sym.ts', size: 100 },
     ]),
   };
 
@@ -115,12 +117,74 @@ describe('Repository Analysis UseCases', () => {
       expect(res.result.target.location?.startLine).toBe(3);
     });
 
-    it('throws AMBIGUOUS_SYMBOL when multiple declarations exist across files', async () => {
+    it('throws AMBIGUOUS_SYMBOL with suggestedAction when multiple declarations exist', async () => {
+      const ports = createMockPorts();
+      const useCase = new InspectRepositoryTargetUseCase(ports);
+      try {
+        await useCase.execute({ targetType: 'symbol', target: 'ambiguousSym' });
+        expect.unreachable('Should have thrown TargetResolutionError');
+      } catch (err) {
+        expect(err).toBeInstanceOf(TargetResolutionError);
+        const trErr = err as TargetResolutionError;
+        expect(trErr.code).toBe('AMBIGUOUS_SYMBOL');
+        expect(trErr.suggestedAction).toBe('Specify the declaring file with --file.');
+        expect(trErr.candidates?.length).toBe(2);
+      }
+    });
+
+    it('resolves ambiguous symbol when qualified with declaring file', async () => {
+      const ports = createMockPorts();
+      const useCase = new InspectRepositoryTargetUseCase(ports);
+      const res = await useCase.execute({
+        targetType: 'symbol',
+        target: 'ambiguousSym',
+        file: 'src/moduleB/sym.ts',
+      });
+
+      expect(res.ok).toBe(true);
+      expect(res.result.target.path).toBe('src/moduleB/sym.ts');
+      expect(res.result.target.location?.startLine).toBe(4);
+    });
+
+    it('throws TARGET_NOT_FOUND when symbol does not exist in declaring file', async () => {
       const ports = createMockPorts();
       const useCase = new InspectRepositoryTargetUseCase(ports);
       await expect(
-        useCase.execute({ targetType: 'symbol', target: 'ambiguousSym' })
+        useCase.execute({ targetType: 'symbol', target: 'ambiguousSym', file: 'src/order/OrderService.ts' })
       ).rejects.toThrow(TargetResolutionError);
+    });
+
+    it('throws TARGET_NOT_FOUND when declaring file does not exist', async () => {
+      const ports = createMockPorts();
+      const useCase = new InspectRepositoryTargetUseCase(ports);
+      await expect(
+        useCase.execute({ targetType: 'symbol', target: 'ambiguousSym', file: 'src/nonexistent/file.ts' })
+      ).rejects.toThrow(TargetResolutionError);
+    });
+
+    it('guarantees deterministic result ordering across multiple executions', async () => {
+      const ports = createMockPorts();
+      const inspectUc = new InspectRepositoryTargetUseCase(ports);
+      const relatedUc = new RelatedRepositoryTargetsUseCase(ports);
+      const impactUc = new AnalyzeImpactUseCase(ports);
+
+      const inspect1 = await inspectUc.execute({ targetType: 'symbol', target: 'OrderService' });
+      const inspect2 = await inspectUc.execute({ targetType: 'symbol', target: 'OrderService' });
+      expect(JSON.stringify(inspect1)).toBe(JSON.stringify(inspect2));
+
+      const rel1 = await relatedUc.execute({ targetType: 'symbol', target: 'OrderService' });
+      const rel2 = await relatedUc.execute({ targetType: 'symbol', target: 'OrderService' });
+      expect(JSON.stringify(rel1)).toBe(JSON.stringify(rel2));
+
+      const imp1 = await impactUc.execute({ targetType: 'symbol', target: 'OrderService' });
+      const imp2 = await impactUc.execute({ targetType: 'symbol', target: 'OrderService' });
+      expect(JSON.stringify(imp1)).toBe(JSON.stringify(imp2));
+
+      // Candidates with identical score and role preserve code point order
+      const sameTier = imp1.impactCandidates.filter((c) => c.score === imp1.impactCandidates[0]?.score && c.role === imp1.impactCandidates[0]?.role);
+      const sameTierPaths = sameTier.map((c) => c.path);
+      const expectedSorted = [...sameTierPaths].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+      expect(sameTierPaths).toEqual(expectedSorted);
     });
 
     it('throws TARGET_NOT_FOUND when declaration does not exist', async () => {

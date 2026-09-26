@@ -5,6 +5,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as path from 'path';
 import { dispatchCli } from '../dispatcher';
 import { CLI_EXIT_CODES } from '../errors/cliError';
+import { CODEPREP_CLI_VERSION } from '../version';
 import { toPosixPath } from '../../../src/shared/path/pathNormalization';
 
 
@@ -68,7 +69,7 @@ describe('CLI Dispatcher Tests', () => {
   it('outputs version string on --version', async () => {
     await dispatchCli(['--version']);
     const output = stdoutChunks.join('');
-    expect(output.trim()).toBe('codeprep 0.8.22');
+    expect(output.trim()).toBe(`codeprep ${CODEPREP_CLI_VERSION}`);
   });
 
   it('runs status command and outputs structured JSON by default', async () => {
@@ -139,7 +140,7 @@ describe('CLI Dispatcher Tests', () => {
     await dispatchCli(['--version', '--json']);
     const output = stdoutChunks.join('');
     const parsed = JSON.parse(output);
-    expect(parsed.version).toBe('0.8.22');
+    expect(parsed.version).toBe(CODEPREP_CLI_VERSION);
   });
 
   it('returns KNOWLEDGE_MISSING error when knowledge strategy requested without db', async () => {
