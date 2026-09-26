@@ -83,15 +83,42 @@ function runSingleGate(name: string, cmd: string, args: readonly string[]): Qual
   };
 }
 
+export type ScopeType = 'docs' | 'cli' | 'mcp' | 'desktop' | 'package' | 'domain';
+
+const SCOPE_COMMANDS: Record<ScopeType, { name: string; cmd: string; args: string[] }> = {
+  docs: { name: 'cli:docs:check', cmd: 'npm', args: ['run', 'cli:docs:check'] },
+  cli: { name: 'cli:test', cmd: 'npm', args: ['run', 'cli:test'] },
+  mcp: { name: 'mcp:test', cmd: 'npm', args: ['run', 'mcp:test'] },
+  desktop: { name: 'desktop:test', cmd: 'npm', args: ['run', 'desktop:test'] },
+  package: { name: 'cli:verify-install', cmd: 'npm', args: ['run', 'cli:verify-install'] },
+  domain: { name: 'standards:changed', cmd: 'npm', args: ['run', 'lint:standards:changed'] },
+};
+
+export function executeScopeVerify(scope: string, format: 'text' | 'json' = 'text'): { status: 'PASS' | 'FAIL'; scope: string; durationMs: number } {
+  const target = SCOPE_COMMANDS[scope as ScopeType];
+  if (!target) {
+    const valid = Object.keys(SCOPE_COMMANDS).join(', ');
+    console.error(`[Scope Verify: FAIL] Unknown scope: "${scope}". Valid scopes: ${valid}`);
+    return { status: 'FAIL', scope, durationMs: 0 };
+  }
+
+  const gate = runSingleGate(target.name, target.cmd, target.args);
+  const result = { status: gate.status, scope, durationMs: gate.durationMs };
+  outputHarnessResult(result, format, () => {
+    console.log(`[Scope Verify (${scope}): ${gate.status}] (${gate.durationMs}ms)`);
+    if (gate.details) console.log(gate.details);
+  });
+  return result;
+}
+
 export function executeFinalVerify(phase = 'current', format: 'text' | 'json' = 'text'): FinalVerifyResult {
   const t0 = Date.now();
+  // check already encompasses build, check-types, lint, lint:standards, and test:unit (all tests).
+  // cli:verify-install tests packaging and distribution.
+  // Duplicated sub-suite tests (desktop:test, cli:test, mcp:test, standards:changed) are removed to prevent double execution.
   const gates: QualityGateItem[] = [
     runSingleGate('check', 'npm', ['run', 'check']),
-    runSingleGate('desktop:test', 'npm', ['run', 'desktop:test']),
-    runSingleGate('cli:test', 'npm', ['run', 'cli:test']),
     runSingleGate('cli:verify-install', 'npm', ['run', 'cli:verify-install']),
-    runSingleGate('mcp:test', 'npm', ['run', 'mcp:test']),
-    runSingleGate('standards:changed', 'npm', ['run', 'lint:standards:changed']),
   ];
 
   const overallStatus = gates.every(g => g.status === 'PASS') ? 'PASS' : 'FAIL';
@@ -117,9 +144,19 @@ export function executeFinalVerify(phase = 'current', format: 'text' | 'json' = 
 
 if (require.main === module) {
   const args = process.argv.slice(2);
-  const mode = args.find((_, i) => args[i - 1] === '--mode') ?? 'fast';
-  const phase = args.find((_, i) => args[i - 1] === '--phase') ?? args.find(a => !a.startsWith('--') && a !== 'final' && a !== 'fast') ?? 'current';
+  const mode = args.find((_, i) => args[i - 1] === '--mode') ?? (args.includes('final') ? 'final' : args.includes('scope') ? 'scope' : 'fast');
+  const scope = args.find((_, i) => args[i - 1] === '--scope') ?? args.find(a => !a.startsWith('--') && a !== 'scope' && a !== 'final' && a !== 'fast') ?? 'docs';
+  const phase = args.find((_, i) => args[i - 1] === '--phase') ?? 'current';
   const format = args.includes('--format') && args[args.indexOf('--format') + 1] === 'json' ? 'json' : 'text';
-  const res = mode === 'final' ? executeFinalVerify(phase, format) : executeFastVerify(format);
-  if (res.status === 'FAIL') process.exit(1);
+
+  let resStatus: 'PASS' | 'FAIL' = 'PASS';
+  if (mode === 'final') {
+    resStatus = executeFinalVerify(phase, format).status;
+  } else if (mode === 'scope') {
+    resStatus = executeScopeVerify(scope, format).status;
+  } else {
+    resStatus = executeFastVerify(format).status;
+  }
+  if (resStatus === 'FAIL') process.exit(1);
 }
+

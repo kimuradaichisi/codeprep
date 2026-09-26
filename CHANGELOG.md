@@ -2,7 +2,26 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.8.24] - 2026-09-26
+- feat(workflow): Phase 7N-A Product Contract Reset + Development Quality Gate Simplification
+  - **Product Contract Reset**:
+    - CodePrep の定義を「Repository Analysis API for AI agents and developer tools」として固定。
+    - 永続ナレッジベース・高次ドキュメント生成・タスク管理などの責務を排除し、事実・エビデンス・関連性抽出に特化。
+    - 内部 SQLite / キャッシュを「Private / Rebuildable / Replaceable / Non-canonical」な実装詳細と定義。
+    - インターフェース優先度を「1. CLI / 2. MCP / 3. Desktop」として固定。
+    - `README.md`, `AGENTS.md`, `docs/architecture/product-boundary.md` を更新・固定。
+  - **Legacy Docs Cleanup & Broken Link Check**:
+    - 旧思想（VSCode拡張中心、Knowledge Store中心、重複規約）を含む旧文書（`.ai/ARCHITECTURE.md`, `.ai/DEVELOPMENT_STANDARDS.md`, `.ai/QUALITY_STANDARDS.md`, `.ai/RULE.md`, `docs/development/development-harness.md`）を削除。
+    - アクティブなドキュメントからのリンク切れゼロを確認。
+  - **Development Quality Gate Simplification**:
+    - 3層ゲート（WIP Gate -> Scope Gate -> Phase Close Gate）の明確な運用ルールを `.agents/MECHANIZED_DEVELOPMENT_WORKFLOW.md` および `AGENTS.md` に策定。
+    - `verify.ts` のリファクタリング:
+      - `executeFinalVerify` から重複テスト（`desktop:test`, `cli:test`, `mcp:test`, `standards:changed`）を完全排除し、包括的な `check` + `cli:verify-install` の2ゲートに集約（実行時間 139秒 -> 109秒、約30秒・21.7%短縮）。
+      - `Scope Gate` (`npm run verify:scope -- <scope>`) を新設（`docs`, `cli`, `mcp`, `desktop`, `package`, `domain` に対応）。
+      - 便利なエイリアス（`verify:fast`, `verify:scope`, `verify:docs`, `verify:cli`, `verify:mcp`, `verify:desktop`, `verify:final`）を整備。
+
 ## [0.8.23] - 2026-09-26
+
 - feat(retrieval): Phase 7M-D Relevance Quality Hardening + Explainable Ranking & POSIX Public Path Contract
   - **Public Path Contract & POSIX 統一 (Windows パス混在の根絶)**:
     - `src/shared/path/pathNormalization.ts`: パス正規化の中核ユーティリティ（`toPosixPath`, `toRepositoryRelativePosixPath`, `isTemporaryOrEditorFile`）を新設。

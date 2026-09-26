@@ -157,16 +157,16 @@ CodePrep は Feature-First DDD (Domain-Driven Design) を採用しています:
 # ビルド
 npm run build
 
-# テスト実行
-npm run cli:test
-npm run mcp:test
+# WIP Gate (作業中の高速局所検証)
+npm run verify:fast
 
-# ドキュメント同期検証 (SSoT)
-npm run cli:docs:check
+# Scope Gate (変更種別に応じたスコープ検証)
+npm run verify:docs     # ドキュメント差分検証 (SSoT)
+npm run verify:cli      # CLI 単体テスト
+npm run verify:mcp      # MCP 単体テスト
+npm run verify:desktop  # Desktop 単体テスト
 
-# インストール検証 (自動パッケージング & 外部CWD実行テスト)
-npm run cli:verify-install
-
-# 総合品質ゲート
-npm run check
+# Phase Close Gate (フェーズ完了時の包括的一括検証)
+npm run verify:final
 ```
+

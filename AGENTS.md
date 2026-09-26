@@ -60,12 +60,19 @@ VSCode extensions are prone to specific bugs. You must strictly follow these rul
 - **Graceful Error Handling:** Never crash the extension host. Catch exceptions at the boundary. Use `vscode.window.showErrorMessage` to inform the user politely, and log the technical details securely.
 - **Untitled Editor Output:** Do not write generated LLM context directly to the physical disk. Always display the output in a memory-based Untitled Editor using `vscode.workspace.openTextDocument({ content, language })` and `vscode.window.showTextDocument()`.
 
-## 5. Testing Standards
+## 5. Development Gate Rules & Testing Standards
+**Development Gate Rule:**
+- **Use the smallest verification gate appropriate to the change.**
+- **Do not run full repository verification after every edit.**
+- **Run full verification once at phase close.**
+
+- **WIP Gate (`npm run verify:fast` または `npm run test:file -- <path>`):** 開発・実装中のテスト実行は、変更対象ファイルのみをピンポイントで実行。規約確認も `npm run lint:standards:changed` で変更ファイルのみを局所確認。
+- **Scope Gate (`npm run verify:scope -- <scope>`):** 機能・変更単位の完了時に、対応するスコープ（`verify:docs`, `verify:cli`, `verify:mcp`, `verify:desktop`, `verify:scope -- package`）のみを実行。
+- **Phase Close Gate (`npm run verify:final`):** フェーズ完了時のみ、包括的ゲート（Full Check + Install Verification）を 1 回だけ実行。
 - **100% Coverage Expectation:** Every logic modification or creation must be accompanied by a Vitest unit test.
 - **Isolate Domain/App Tests:** Because Domain and Application layers do not import `vscode`, they must be unit-tested thoroughly without VSCode API mocks.
 - **Edge-Case Mastery:** Always write tests for: empty workspaces, unreadable files, missing configurations, malformed input, and boundaries.
-- **Pinpoint-First Verification (ピンポイント検証の原則):** 開発・実装中のテスト実行は、変更対象ファイルのみをピンポイントで実行すること（例: `npm run test:file -- <path>` または `npm run test:changed`）。規約確認も `npm run lint:standards:changed` で変更ファイルのみを局所確認すること。都度の全体テストや重いフルチェックの多用を厳禁とする。
-- **Batch Gate at Completion (完了時一括チェック):** 全体テストスイートおよび品質ゲート（`npm run check`, `npm run desktop:test`）は、ステップ完了の節目またはタスク全体の最終検証時に1回まとめて実行すること。
+
 
 ## 6. AI Output & Editing Protocol
 When providing code, you must follow this exact format:

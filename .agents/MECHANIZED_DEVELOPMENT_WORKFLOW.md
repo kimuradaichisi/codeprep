@@ -24,26 +24,43 @@
 
 ---
 
-## 2. 標準実行順序 (Execution Order)
+## 2. 標準実行順序 (Execution Order: WIP -> Scope -> Phase Close)
 
-各 Phase やタスクは、以下の決定論的パイプラインに従って進める。
+開発時は変更スコープに対応する最小Gateを実行し、Full GateはPhase Close時に1回だけ実行する。
 
 ```mermaid
 flowchart TD
-  START["1. phase:start (Baseline + Before Evaluation)"]
-  IMPL["2. Implement & Refactor"]
-  FAST["3. verify:fast (Standards + Compile + Colocated Tests)"]
-  FIX["4. Targeted Fix (if failed)"]
-  EVAL["5. eval:repository (Knowledge Build + Known Paths + Metrics)"]
-  FINAL["6. verify:final (Full Quality Gates)"]
-  REPORT["7. phase:finish (Factual Report + Agent Review)"]
+  START["1. phase:start (Baseline + Start Artifacts)"]
+  WORK["2. Implement / Refactor"]
+  WIP["3. WIP Gate: npm run verify:fast (Colocated Unit + Standards)"]
+  SCOPE["4. Scope Gate: npm run verify:scope -- <scope> (CLI/MCP/Docs/etc)"]
+  CLOSE["5. Phase Close Gate ONCE: npm run verify:final (Full Check + Install)"]
+  FINISH["6. phase:finish (Factual Report + Agent Review)"]
 
-  START --> IMPL --> FAST
-  FAST -- "FAIL" --> FIX --> FAST
-  FAST -- "PASS" --> EVAL --> FINAL
-  FINAL -- "FAIL" --> FIX
-  FINAL -- "PASS" --> REPORT
+  START --> WORK --> WIP
+  WIP -- "FAIL" --> WORK
+  WIP -- "PASS" --> SCOPE
+  SCOPE -- "FAIL" --> WORK
+  SCOPE -- "PASS" --> CLOSE
+  CLOSE -- "FAIL" --> WORK
+  CLOSE -- "PASS" --> FINISH
 ```
+
+### 2.1 ゲート分類と責務
+1. **WIP Gate (`npm run verify:fast`)**:
+   - 作業中の高速フィードバック（数秒〜数十秒）。
+   - 変更ファイルのコード規約（`lint:standards:changed`）+ TypeScript型検査 + 近接単体テストのみ。Full repository tests は禁止。
+2. **Scope Gate (`npm run verify:scope -- <scope>`)**:
+   - 1つの機能/変更単位が終わった時に実行。変更種別に対応したテストのみ。
+   - `verify:docs`: `cli:docs:check`
+   - `verify:cli`: `cli:test`
+   - `verify:mcp`: `mcp:test`
+   - `verify:desktop`: `desktop:test`
+   - `verify:scope -- package`: `cli:verify-install`
+3. **Phase Close Gate (`npm run verify:final`)**:
+   - Phase 完了時のみ、包括的検証（Full Check + Install Verification）を **1回だけ** 実行。
+   - **禁止パターン**: `small edit -> full gate -> another edit -> full gate -> final gate -> phase finishでfull gate再実行`。
+
 
 ---
 
