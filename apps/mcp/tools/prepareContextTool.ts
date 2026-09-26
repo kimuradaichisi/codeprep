@@ -147,7 +147,7 @@ async function handleLegacyPrepare(
 ): Promise<McpPrepareContextResult> {
   try {
     const res = await container.prepareContextUseCase.execute(input);
-    return buildPrepareResponse(res);
+    return buildPrepareResponse(res, container.project.rootPath);
   } catch (error) {
     stderrError('Failed to prepare context', error);
     throw error;
@@ -155,9 +155,10 @@ async function handleLegacyPrepare(
 }
 
 function buildPrepareResponse(
-  res: Awaited<ReturnType<McpContextContainer['prepareContextUseCase']['execute']>>
+  res: Awaited<ReturnType<McpContextContainer['prepareContextUseCase']['execute']>>,
+  ws?: string
 ): McpPrepareContextResult {
-  const dtos = transformCandidates(res.candidates);
+  const dtos = transformCandidates(res.candidates, ws);
   const p = res.contextPack;
   const pack = p ? { manifest: p.manifest, content: p.content, warnings: p.warnings } : undefined;
   stderrLog(`Prepared context: confidence=${res.confidence.level}, decision=${res.decision.decision}, packReady=${Boolean(pack)}`);

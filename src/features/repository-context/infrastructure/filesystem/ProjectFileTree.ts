@@ -5,6 +5,7 @@ import type { Dirent } from 'node:fs';
 import { GitignoreMatcher } from '../../../../shared/filesystem/GitignoreMatcher';
 import { DEFAULT_EXCLUDED_DIR_NAMES, DEFAULT_EXCLUDED_PATTERNS } from '../../../../shared/filesystem/defaultExcludes';
 import { tryListGitFiles } from './GitLsFilesScanner';
+import { isTemporaryOrEditorFile } from '../../../../shared/path/pathNormalization';
 
 export type ListProjectFilesOptions = Readonly<{
   useGitignore?: boolean;
@@ -59,7 +60,7 @@ async function walkDirectory(
       if (!isDefaultExcludedDir(entry.name) && !context.matcher.isIgnored(rel, true)) {
         dirs.push({ name: entry.name, full: join(current, entry.name), rel });
       }
-    } else if (entry.isFile() && !context.matcher.isIgnored(rel, false)) {
+    } else if (entry.isFile() && !context.matcher.isIgnored(rel, false) && !isTemporaryOrEditorFile(entry.name)) {
       files.push(rel);
       notifyProgress(context);
     }

@@ -27,11 +27,16 @@ export type McpCandidateEvidenceDto = Readonly<{
 export type McpDiscoveredCandidateDto = Readonly<{
   relativePath: string;
   discoveryScore: number;
+  relevanceScore?: number;
+  rank?: number;
+  role?: string;
+  source?: string;
   supportScore: number;
-  reasons: readonly EntryPointCandidateReason[];
+  reasons: readonly (EntryPointCandidateReason | string)[];
   matchedTerms: readonly string[];
   evidence: readonly McpCandidateEvidenceDto[];
 }>;
+
 
 export type McpDiscoverEntryPointsResult = Readonly<{
   task: string;

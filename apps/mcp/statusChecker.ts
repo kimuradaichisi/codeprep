@@ -4,6 +4,7 @@ import type { ProjectFilePort } from '../../src/features/repository-context/appl
 import type { StructuredKnowledgeIndexStore } from '../../src/features/repository-context/application/structuredKnowledgePorts';
 import type { SemanticIndexStore, EmbeddingPort } from '../../src/features/repository-context/application/semanticIndexPorts';
 import type { McpIndexState, McpWorkspaceStatusResult } from './types';
+import { toPosixPath } from '../../src/shared/path/pathNormalization';
 
 export type StatusCheckerPorts = Readonly<{
   project: Project;
@@ -19,7 +20,7 @@ export async function checkMcpStatus(ports: StatusCheckerPorts): Promise<McpWork
   const knowledgeState = await checkKnowledge(ports, diagnostics);
   const semanticState = await checkSemantic(ports, diagnostics);
   return {
-    workspaceRoot: ports.project.rootPath,
+    workspaceRoot: toPosixPath(ports.project.rootPath),
     workspaceBound: true,
     repositoryIndex: repoState,
     knowledgeIndex: knowledgeState,

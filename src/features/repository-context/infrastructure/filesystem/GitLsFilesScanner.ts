@@ -3,6 +3,7 @@ import { access } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ListProjectFilesOptions } from './ProjectFileTree';
 import { DEFAULT_EXCLUDED_DIR_NAMES } from '../../../../shared/filesystem/defaultExcludes';
+import { toPosixPath, isTemporaryOrEditorFile } from '../../../../shared/path/pathNormalization';
 
 export type GitProcessResult = Readonly<{ stdout: string; exitCode: number }>;
 
@@ -46,8 +47,8 @@ function parseGitFiles(stdout: string, options?: ListProjectFilesOptions): reado
   const files: string[] = [];
   for (const line of lines) {
     const trimmed = line.trim();
-    if (!trimmed || isExcludedByDirName(trimmed)) continue;
-    files.push(trimmed.replace(/\\/g, '/'));
+    if (!trimmed || isExcludedByDirName(trimmed) || isTemporaryOrEditorFile(trimmed)) continue;
+    files.push(toPosixPath(trimmed));
   }
   options?.onProgress?.(files.length);
   return files.sort((a, b) => a.localeCompare(b));

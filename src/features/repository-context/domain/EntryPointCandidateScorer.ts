@@ -1,21 +1,52 @@
 // src/features/repository-context/domain/EntryPointCandidateScorer.ts
 import type {
+  CandidateRole,
+  CandidateSource,
   EntryPointCandidate,
   EntryPointCandidateEvidence,
   EntryPointCandidateReason,
 } from './EntryPointCandidate';
-import { resolveCandidateKind } from './EntryPointCandidate';
+import {
+  resolveCandidateKind,
+  resolveCandidateRole,
+  toCanonicalReasonName,
+} from './EntryPointCandidate';
 
 export const REASON_WEIGHTS: Readonly<Record<EntryPointCandidateReason, number>> = {
-  exactFilenameMatch: 100,
   manualPin: 100,
+  exactAnchorMatch: 100,
+  exactFilenameMatch: 95,
+  exactSymbolMatch: 90,
   symbolLikeMatch: 70,
+  structuralReference: 65,
   filenameMatch: 60,
+  pathAffinity: 50,
+  relatedTestMatch: 45,
   headingMatch: 45,
+  relatedDocMatch: 40,
   semanticMatch: 40,
   textMatch: 35,
+  lexicalMatch: 35,
   pathMatch: 25,
+  planningDocMatch: 10,
+  comparisonDocMatch: 10,
 };
+
+export const isPlanningOrAuxiliaryDoc = (path: string): boolean => {
+  const lower = path.toLowerCase();
+  return (
+    lower.startsWith('.ai/') ||
+    lower.includes('/.ai/') ||
+    lower.startsWith('comparison/') ||
+    lower.includes('/comparison/') ||
+    lower.startsWith('comparisons/') ||
+    lower.includes('/comparisons/') ||
+    lower.includes('/plans/') ||
+    lower.endsWith('changelog.md') ||
+    lower.endsWith('release_notes.md')
+  );
+};
+
 
 export const calculateCandidateScore = (
   reasons: readonly EntryPointCandidateReason[],
@@ -27,6 +58,41 @@ export const calculateCandidateScore = (
     total += customWeights?.[reason] ?? REASON_WEIGHTS[reason] ?? 0;
   }
   return total;
+};
+
+export const calculateRelevanceScore = (
+  rawScore: number,
+  reasons: readonly EntryPointCandidateReason[],
+  path: string
+): number => {
+  const hasExact = reasons.some((r) =>
+    r === 'exactAnchorMatch' || r === 'exactFilenameMatch' || r === 'manualPin' || r === 'exactSymbolMatch'
+  );
+  if (isPlanningOrAuxiliaryDoc(path) && !hasExact) {
+    return Math.min(30, Math.max(5, Math.round(rawScore * 0.25)));
+  }
+  return Math.min(100, Math.max(1, Math.round((rawScore / 160) * 100)));
+};
+
+const resolvePriorityTier = (
+  reasons: readonly EntryPointCandidateReason[],
+  path: string
+): number => {
+  const hasExact = reasons.some((r) =>
+    r === 'exactAnchorMatch' || r === 'exactFilenameMatch' || r === 'manualPin' || r === 'exactSymbolMatch'
+  );
+  if (hasExact) return 6;
+  if (isPlanningOrAuxiliaryDoc(path)) return 1;
+  if (reasons.includes('structuralReference')) return 5;
+  if (reasons.includes('relatedTestMatch') || reasons.includes('relatedDocMatch')) return 4;
+  if (reasons.includes('symbolLikeMatch') || reasons.includes('pathAffinity')) return 3;
+  return 2;
+};
+
+const resolveCandidateSource = (reasons: readonly EntryPointCandidateReason[]): CandidateSource => {
+  if (reasons.includes('manualPin')) return 'manual';
+  if (reasons.length === 1 && reasons[0] === 'semanticMatch') return 'semantic';
+  return 'deterministic';
 };
 
 type MergedMapEntry = {
@@ -63,30 +129,50 @@ export const mergeCandidateEvidences = (
     const reasons = Object.freeze(Array.from(item.reasons));
     const matchedTerms = Object.freeze(Array.from(item.matchedTerms));
     const score = calculateCandidateScore(reasons, customWeights);
+    const relevanceScore = calculateRelevanceScore(score, reasons, item.relativePath);
     const kind = resolveCandidateKind(item.relativePath);
+    const role: CandidateRole = resolveCandidateRole(item.relativePath);
+    const canonicalReasons = Object.freeze(reasons.map(toCanonicalReasonName));
+    const source = resolveCandidateSource(reasons);
+
     result.push({
       projectId: item.projectId,
       relativePath: item.relativePath,
       score,
+      relevanceScore,
       reasons,
+      canonicalReasons,
       matchedTerms,
       kind,
+      role,
+      source,
     });
   }
   return Object.freeze(result);
 };
 
+const compareCandidates = (a: EntryPointCandidate, b: EntryPointCandidate): number => {
+  const tierA = resolvePriorityTier(a.reasons, a.relativePath);
+  const tierB = resolvePriorityTier(b.reasons, b.relativePath);
+  if (tierB !== tierA) return tierB - tierA;
+
+  const scoreA = a.relevanceScore ?? a.score;
+  const scoreB = b.relevanceScore ?? b.score;
+  if (scoreB !== scoreA) return scoreB - scoreA;
+
+  if (b.score !== a.score) return b.score - a.score;
+  return a.relativePath.localeCompare(b.relativePath);
+};
+
 export const sortEntryPointCandidates = (
   candidates: readonly EntryPointCandidate[]
 ): readonly EntryPointCandidate[] => {
+  const sorted = [...candidates].sort(compareCandidates);
   return Object.freeze(
-    [...candidates].sort((a, b) => {
-      if (b.score !== a.score) return b.score - a.score;
-      const aExact = a.reasons.includes('exactFilenameMatch') ? 1 : 0;
-      const bExact = b.reasons.includes('exactFilenameMatch') ? 1 : 0;
-      if (bExact !== aExact) return bExact - aExact;
-      return a.relativePath.localeCompare(b.relativePath);
-    })
+    sorted.map((c, idx) => ({
+      ...c,
+      rank: idx + 1,
+    }))
   );
 };
 
@@ -112,3 +198,4 @@ const isIgnoredCandidate = (path: string): boolean => {
     lower.endsWith('.lock')
   );
 };
+

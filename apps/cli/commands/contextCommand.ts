@@ -16,6 +16,7 @@ import { PrepareContextProjectionUseCase } from '../../../src/features/repositor
 import { createLegacyTaskRequest } from '../../../src/features/repository-context/domain/request/ContextRequest';
 import { CliError, CLI_EXIT_CODES } from '../errors/cliError';
 import { writeCliResult, logCliProgress } from '../io/cliOutput';
+import { toPosixPath, toRepositoryRelativePosixPath } from '../../../src/shared/path/pathNormalization';
 
 export async function runContextCommand(
   args: CliArguments,
@@ -71,7 +72,8 @@ async function handleKnowledgeStrategy(
 }
 
 function buildCliResult(args: CliArguments, res: PrepareContextResult): CliContextResult {
-  const candidates = transformCandidates(res.candidates);
+  const ws = args.workspace;
+  const candidates = transformCandidates(res.candidates, ws);
   const pack: CliContextPackDto | null =
     args.pack && res.contextPack
       ? { manifest: res.contextPack.manifest, content: res.contextPack.content, warnings: res.contextPack.warnings }
@@ -80,7 +82,7 @@ function buildCliResult(args: CliArguments, res: PrepareContextResult): CliConte
   return Object.freeze({
     schemaVersion: '1',
     task: args.task,
-    workspace: args.workspace,
+    workspace: toPosixPath(ws),
     result: {
       decision: res.decision.decision,
       confidence: res.confidence,
@@ -92,22 +94,27 @@ function buildCliResult(args: CliArguments, res: PrepareContextResult): CliConte
   });
 }
 
-function transformCandidates(enriched: readonly EnrichedEntryPointCandidate[]): readonly CliCandidateDto[] {
+function transformCandidates(enriched: readonly EnrichedEntryPointCandidate[], ws: string): readonly CliCandidateDto[] {
   return enriched.map((item) => ({
-    relativePath: item.candidate.relativePath,
+    relativePath: toRepositoryRelativePosixPath(item.candidate.relativePath, ws),
     score: item.candidate.score,
+    relevanceScore: item.candidate.relevanceScore ?? item.candidate.score,
+    rank: item.candidate.rank,
+    role: item.candidate.role,
+    source: item.candidate.source,
     supportScore: item.supportScore,
-    reasons: item.candidate.reasons,
+    reasons: item.candidate.canonicalReasons ?? item.candidate.reasons,
     matchedTerms: item.candidate.matchedTerms,
     evidence: item.evidence.map((ev) => ({
       kind: ev.kind,
-      relatedPath: ev.relatedPath,
+      relatedPath: ev.relatedPath ? toRepositoryRelativePosixPath(ev.relatedPath, ws) : undefined,
       relatedSymbol: ev.relatedSymbol,
       score: ev.score,
       detail: ev.detail,
     })),
   }));
 }
+
 
 function renderOutput(data: CliResult, format: 'json' | 'markdown'): string {
   if (format === 'markdown') return formatAsMarkdown(data);

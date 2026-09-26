@@ -15,17 +15,17 @@
   "baselineMetrics": {
     "top1Rate": 0.1,
     "hitRate3": 0.1,
-    "hitRate5": 0.3,
-    "recall10Rate": 0.325,
-    "mrr": 0.15333333333333335,
+    "hitRate5": 0.2,
+    "recall10Rate": 0.3,
+    "mrr": 0.13958333333333334,
     "totalTasks": 20
   },
   "hybridMetrics": {
     "top1Rate": 0.15,
     "hitRate3": 0.25,
-    "hitRate5": 0.4,
-    "recall10Rate": 0.425,
-    "mrr": 0.2213888888888889,
+    "hitRate5": 0.35,
+    "recall10Rate": 0.4,
+    "mrr": 0.21416666666666667,
     "totalTasks": 20
   },
   "jpSubsetComparison": {
@@ -53,9 +53,9 @@
       "topK": 10,
       "top1Rate": 0.15,
       "hitRate3": 0.25,
-      "hitRate5": 0.4,
-      "recall10Rate": 0.425,
-      "mrr": 0.2266666666666667
+      "hitRate5": 0.35,
+      "recall10Rate": 0.4,
+      "mrr": 0.21666666666666665
     },
     {
       "minScore": 0.45,
@@ -63,9 +63,9 @@
       "topK": 10,
       "top1Rate": 0.15,
       "hitRate3": 0.25,
-      "hitRate5": 0.4,
-      "recall10Rate": 0.425,
-      "mrr": 0.2213888888888889
+      "hitRate5": 0.35,
+      "recall10Rate": 0.4,
+      "mrr": 0.21416666666666667
     },
     {
       "minScore": 0.45,
@@ -73,9 +73,9 @@
       "topK": 10,
       "top1Rate": 0.15,
       "hitRate3": 0.25,
-      "hitRate5": 0.4,
-      "recall10Rate": 0.425,
-      "mrr": 0.2213888888888889
+      "hitRate5": 0.35,
+      "recall10Rate": 0.4,
+      "mrr": 0.21416666666666667
     },
     {
       "minScore": 0.45,
@@ -83,9 +83,9 @@
       "topK": 10,
       "top1Rate": 0.15,
       "hitRate3": 0.25,
-      "hitRate5": 0.4,
-      "recall10Rate": 0.425,
-      "mrr": 0.22972222222222222
+      "hitRate5": 0.35,
+      "recall10Rate": 0.4,
+      "mrr": 0.2225
     },
     {
       "minScore": 0.55,
@@ -93,9 +93,9 @@
       "topK": 10,
       "top1Rate": 0.15,
       "hitRate3": 0.25,
-      "hitRate5": 0.4,
-      "recall10Rate": 0.425,
-      "mrr": 0.2266666666666667
+      "hitRate5": 0.35,
+      "recall10Rate": 0.4,
+      "mrr": 0.21666666666666665
     },
     {
       "minScore": 0.55,
@@ -103,9 +103,9 @@
       "topK": 10,
       "top1Rate": 0.15,
       "hitRate3": 0.25,
-      "hitRate5": 0.4,
-      "recall10Rate": 0.425,
-      "mrr": 0.2213888888888889
+      "hitRate5": 0.35,
+      "recall10Rate": 0.4,
+      "mrr": 0.21416666666666667
     },
     {
       "minScore": 0.55,
@@ -113,9 +113,9 @@
       "topK": 10,
       "top1Rate": 0.15,
       "hitRate3": 0.25,
-      "hitRate5": 0.4,
-      "recall10Rate": 0.425,
-      "mrr": 0.2213888888888889
+      "hitRate5": 0.35,
+      "recall10Rate": 0.4,
+      "mrr": 0.21416666666666667
     },
     {
       "minScore": 0.55,
@@ -123,9 +123,9 @@
       "topK": 10,
       "top1Rate": 0.15,
       "hitRate3": 0.25,
-      "hitRate5": 0.4,
-      "recall10Rate": 0.425,
-      "mrr": 0.22972222222222222
+      "hitRate5": 0.35,
+      "recall10Rate": 0.4,
+      "mrr": 0.2225
     },
     {
       "minScore": 0.65,
@@ -133,9 +133,9 @@
       "topK": 10,
       "top1Rate": 0.1,
       "hitRate3": 0.15,
-      "hitRate5": 0.35,
-      "recall10Rate": 0.375,
-      "mrr": 0.17
+      "hitRate5": 0.25,
+      "recall10Rate": 0.35,
+      "mrr": 0.15555555555555556
     },
     {
       "minScore": 0.65,
@@ -143,9 +143,9 @@
       "topK": 10,
       "top1Rate": 0.1,
       "hitRate3": 0.15,
-      "hitRate5": 0.35,
-      "recall10Rate": 0.375,
-      "mrr": 0.16472222222222227
+      "hitRate5": 0.25,
+      "recall10Rate": 0.35,
+      "mrr": 0.15305555555555556
     },
     {
       "minScore": 0.65,
@@ -153,9 +153,9 @@
       "topK": 10,
       "top1Rate": 0.1,
       "hitRate3": 0.15,
-      "hitRate5": 0.35,
-      "recall10Rate": 0.375,
-      "mrr": 0.16472222222222227
+      "hitRate5": 0.25,
+      "recall10Rate": 0.35,
+      "mrr": 0.15305555555555556
     },
     {
       "minScore": 0.65,
@@ -163,9 +163,9 @@
       "topK": 10,
       "top1Rate": 0.1,
       "hitRate3": 0.15,
-      "hitRate5": 0.3,
-      "recall10Rate": 0.375,
-      "mrr": 0.16305555555555556
+      "hitRate5": 0.25,
+      "recall10Rate": 0.35,
+      "mrr": 0.15305555555555556
     },
     {
       "minScore": 0.75,
@@ -173,9 +173,9 @@
       "topK": 10,
       "top1Rate": 0.15,
       "hitRate3": 0.15,
-      "hitRate5": 0.35,
-      "recall10Rate": 0.375,
-      "mrr": 0.2033333333333333
+      "hitRate5": 0.25,
+      "recall10Rate": 0.35,
+      "mrr": 0.18958333333333333
     },
     {
       "minScore": 0.75,
@@ -183,9 +183,9 @@
       "topK": 10,
       "top1Rate": 0.15,
       "hitRate3": 0.15,
-      "hitRate5": 0.35,
-      "recall10Rate": 0.375,
-      "mrr": 0.2033333333333333
+      "hitRate5": 0.25,
+      "recall10Rate": 0.35,
+      "mrr": 0.18958333333333333
     },
     {
       "minScore": 0.75,
@@ -193,9 +193,9 @@
       "topK": 10,
       "top1Rate": 0.15,
       "hitRate3": 0.15,
-      "hitRate5": 0.35,
-      "recall10Rate": 0.375,
-      "mrr": 0.2033333333333333
+      "hitRate5": 0.25,
+      "recall10Rate": 0.35,
+      "mrr": 0.18958333333333333
     },
     {
       "minScore": 0.75,
@@ -203,9 +203,9 @@
       "topK": 10,
       "top1Rate": 0.15,
       "hitRate3": 0.15,
-      "hitRate5": 0.35,
-      "recall10Rate": 0.375,
-      "mrr": 0.2033333333333333
+      "hitRate5": 0.25,
+      "recall10Rate": 0.35,
+      "mrr": 0.18958333333333333
     },
     {
       "minScore": 0.55,
@@ -213,24 +213,24 @@
       "topK": 5,
       "top1Rate": 0.1,
       "hitRate3": 0.15,
-      "hitRate5": 0.35,
-      "recall10Rate": 0.375,
-      "mrr": 0.17305555555555557
+      "hitRate5": 0.25,
+      "recall10Rate": 0.35,
+      "mrr": 0.1613888888888889
     },
     {
       "minScore": 0.55,
       "semanticWeight": 40,
       "topK": 20,
-      "top1Rate": 0.2,
-      "hitRate3": 0.3,
-      "hitRate5": 0.45,
-      "recall10Rate": 0.425,
-      "mrr": 0.27666666666666667
+      "top1Rate": 0.15,
+      "hitRate3": 0.25,
+      "hitRate5": 0.35,
+      "recall10Rate": 0.4,
+      "mrr": 0.228125
     }
   ],
   "performance": {
     "initialBuild": {
-      "structuredEntries": 1496,
+      "structuredEntries": 2685,
       "embeddedEntries": 1496,
       "embeddingCalls": 47,
       "durationMs": 24493,
@@ -238,17 +238,17 @@
     },
     "noChangeRefresh": {
       "embeddingCalls": 0,
-      "durationMs": 748
+      "durationMs": 794
     },
     "oneFileRefresh": {
       "embeddingCalls": 1,
-      "durationMs": 1022
+      "durationMs": 1311
     },
     "queryLatencyMs": {
-      "avg": 352.23636999999945,
-      "p50": 339.3651000000027,
-      "p95": 434.37710000000516,
-      "max": 434.37710000000516
+      "avg": 359.6871749999988,
+      "p50": 350.42779999999766,
+      "p95": 441.4080000000031,
+      "max": 441.4080000000031
     },
     "indexSize": {
       "entries": 1496,
@@ -299,7 +299,7 @@
       "taskId": "EVAL-003",
       "task": "ワークスペースごとのインデックス永続化とファイル保存処理を変更したい",
       "missedExpected": "src/features/repository-context/infrastructure/filesystem/JsonRepositoryIndexStore.ts",
-      "topFound": "CHANGELOG.md"
+      "topFound": "README.md"
     },
     {
       "taskId": "EVAL-004",
@@ -311,7 +311,7 @@
       "taskId": "EVAL-005",
       "task": "ファイルの変更差分ハッシュ計算とフィンガープリント生成の仕組みを見直したい",
       "missedExpected": "src/features/repository-context/infrastructure/filesystem/NodeCryptoFingerprintClient.ts",
-      "topFound": "CHANGELOG.md"
+      "topFound": "README.md"
     },
     {
       "taskId": "EVAL-006",
@@ -323,19 +323,25 @@
       "taskId": "EVAL-007",
       "task": "リポジトリ内のファイルを走査して無視パターンを適用するスキャン処理を修正したい",
       "missedExpected": "src/features/repository-context/infrastructure/filesystem/ProjectScannerClient.ts",
-      "topFound": "CHANGELOG.md"
+      "topFound": "README.md"
     },
     {
       "taskId": "EVAL-010",
       "task": "変更されたファイルのみを検知してインデックスの無駄な再生成を防ぎたい",
       "missedExpected": "src/features/repository-context/application/RefreshRepositoryIndexUseCase.ts",
-      "topFound": "CHANGELOG.md"
+      "topFound": "README.md"
     },
     {
       "taskId": "EVAL-011",
       "task": "ベクトルの内積とノルムからコサイン類似度を計算するロジックの例外処理を見直したい",
       "missedExpected": "src/features/repository-context/domain/cosineSimilarity.ts",
       "topFound": "CHANGELOG.md"
+    },
+    {
+      "taskId": "EVAL-015",
+      "task": "Semantic Index の同期ステータスや件数を Desktop のプロジェクトパネルに表示する処理を変更したい",
+      "missedExpected": "apps/desktop/SemanticIndexHandler.ts, apps/desktop/renderer/components/ProjectPanel.tsx",
+      "topFound": "apps/cli/index.ts"
     },
     {
       "taskId": "EVAL-016",

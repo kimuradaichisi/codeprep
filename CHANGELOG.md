@@ -2,7 +2,29 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.8.23] - 2026-09-26
+- feat(retrieval): Phase 7M-D Relevance Quality Hardening + Explainable Ranking & POSIX Public Path Contract
+  - **Public Path Contract & POSIX 統一 (Windows パス混在の根絶)**:
+    - `src/shared/path/pathNormalization.ts`: パス正規化の中核ユーティリティ（`toPosixPath`, `toRepositoryRelativePosixPath`, `isTemporaryOrEditorFile`）を新設。
+    - CLI (`apps/cli`) および MCP (`apps/mcp`) の全公開 Contract において、Windows パス（`\`）の混在を完全に排除し、常に `/` 区切りの POSIX 相対パスで統一。
+    - Git 未追跡のエディタ一時ファイル（`.~*`, `~$*`, `*.swp`, `*.swo`, `.DS_Store`, `Thumbs.db` 等）を探索対象から確実に除外。
+  - **Relevance Signal Model & Explainable Ranking Policy**:
+    - `EntryPointCandidate`: 単一スコアから説明可能なシグナル構造（Exact / Anchor, Symbol / Definition, Structural Reference, Related Test, Related Doc, Path Affinity, Pure Lexical）へ分解。
+    - `EntryPointCandidateScorer`: 6段階の明確な優先度ポリシー（1: Exact Anchor -> 2: Structural -> 3: Test/Doc -> 4: Path Affinity + Symbol -> 5: Pure Lexical -> 6: Weak Doc / Planning Material）による決定論的ソートと 1-indexed `rank` の付与。
+    - **ノイズ低減ルール**: `.ai/plans/`, `comparison/`, `CHANGELOG.md` などの計画・比較・履歴文書について、実装候補を不正に逆転しないよう減衰ペナルティとデモートを適用。
+  - **Structured Output Contract (CLI & MCP)**:
+    - 公開 Candidate DTO に `relevanceScore`, `rank`, `role` (`IMPLEMENTATION` | `TEST` | `DOC` | `CONFIG` | `OTHER`), `source` (`deterministic` | `semantic` | `manual`) を正式配備。
+    - `reasons` に正規化された kebab-case 標準シグナル名（`exact-anchor-match`, `symbol-definition-match`, `structural-reference`, `related-test`, `related-doc`, `path-affinity`, `lexical-match`, `semantic-match` 等）を提供。
+  - **Test / Doc Projection**:
+    - `ContextPackV2` / `ContextProjection` のロール分類に `test`, `doc` を first-class role として明確化。
+  - **Wiring / Build Metadata 調査 (cli-forge Dogfood 分析)**:
+    - コマンド登録配線コード（`cli.ts` 等）やビルド設定（`package.json` scripts 等）が上位に入りにくい原因が「順方向 import のみの依存追跡」にあることを特定。逆参照（reverse dependency / caller extraction）の重要性を特定し、将来の課題として記録。
+  - **Deterministic Gate A & Semantic Recall 評価**:
+    - `dev:eval`: Hit@5 が 85.7% -> 100.0% (+14.3%)、Recall@10 が 61.9% -> 77.4% (+15.5%) に向上。Regression = 0 を実証。
+    - 全体テスト（`npm run check`, `desktop:test`, `cli:test`, `cli:verify-install`, `mcp:test`, `standards:changed`）オール PASS。
+
 ## [0.8.22] - 2026-09-26
+
 - feat(cli): Phase 7M-B Installable CLI + Agent-Native Discovery
   - **Installable CLI (npm pack / tarball 配布 & PATH からの実行)**:
     - `dist-cli/index.js`: esbuild によるスタンドアロン Node.js バンドル（minify適用により 3.5MB、起動時間 < 800ms）。

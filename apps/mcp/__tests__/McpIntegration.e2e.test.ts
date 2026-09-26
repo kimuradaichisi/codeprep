@@ -42,7 +42,7 @@ describe('MCP Integration E2E Pipeline', () => {
     // Step 1: Check Workspace Status
     const status = await handleWorkspaceStatus(container);
     expect(status.workspaceBound).toBe(true);
-    expect(status.workspaceRoot).toBe(resolve(tempDir));
+    expect(status.workspaceRoot).toBe(resolve(tempDir).replace(/\\/g, '/'));
     expect(status.repositoryIndex).toBe('ready');
 
     // Step 2: Discover Entry Points with Native Evidence

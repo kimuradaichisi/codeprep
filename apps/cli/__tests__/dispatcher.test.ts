@@ -5,6 +5,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as path from 'path';
 import { dispatchCli } from '../dispatcher';
 import { CLI_EXIT_CODES } from '../errors/cliError';
+import { toPosixPath } from '../../../src/shared/path/pathNormalization';
+
 
 describe('CLI Dispatcher Tests', () => {
   let stdoutChunks: string[];
@@ -77,7 +79,7 @@ describe('CLI Dispatcher Tests', () => {
 
     expect(parsed.schemaVersion).toBe(1);
     expect(parsed.workspaceBound).toBe(true);
-    expect(parsed.workspaceRoot).toBe(ws);
+    expect(parsed.workspaceRoot).toBe(toPosixPath(ws));
   });
 
   it('runs knowledge status command and outputs structured JSON', async () => {
@@ -87,8 +89,9 @@ describe('CLI Dispatcher Tests', () => {
     const parsed = JSON.parse(output);
 
     expect(parsed.schemaVersion).toBe(1);
-    expect(parsed.workspace).toBe(ws);
+    expect(parsed.workspace).toBe(toPosixPath(ws));
   });
+
 
   it('returns exit code 2 and structured JSON error when required args are missing in JSON mode', async () => {
     await dispatchCli(['context', 'pack', '--json']);

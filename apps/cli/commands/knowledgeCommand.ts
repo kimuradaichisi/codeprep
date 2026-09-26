@@ -6,6 +6,8 @@ import { createCliContainer } from '../composition';
 import { isKnowledgeDbAvailable, createPrepareContextPackV2UseCase } from '../../../src/features/repository-context/infrastructure/workingset/createPrepareContextPackV2UseCase';
 import { writeCliResult, logCliProgress } from '../io/cliOutput';
 
+import { toPosixPath } from '../../../src/shared/path/pathNormalization';
+
 export interface KnowledgeStatusArgs {
   readonly workspace?: string;
   readonly format?: string;
@@ -29,28 +31,29 @@ export async function runKnowledgeStatusCommand(
   const ws = args.workspace ? path.resolve(args.workspace) : process.cwd();
   logCliProgress(`Checking knowledge status in: ${ws}`, args.quiet);
   const container = containerFactory(ws);
+  const posixWs = toPosixPath(ws);
   if (!isKnowledgeDbAvailable(ws)) {
     const emptyResult: CliKnowledgeStatusResult = {
-      schemaVersion: 1, workspace: ws, databaseAvailable: false, nodeCount: 0, relationCount: 0,
+      schemaVersion: 1, workspace: posixWs, databaseAvailable: false, nodeCount: 0, relationCount: 0,
     };
     outputKnowledgeStatus(emptyResult, args);
     return emptyResult;
   }
-  const result = await fetchExistingKnowledgeStats(container, ws);
+  const result = await fetchExistingKnowledgeStats(container, posixWs);
   outputKnowledgeStatus(result, args);
   return result;
 }
 
 async function fetchExistingKnowledgeStats(
   container: ReturnType<typeof createCliContainer>,
-  ws: string
+  posixWs: string
 ): Promise<CliKnowledgeStatusResult> {
   const { store } = createPrepareContextPackV2UseCase(container);
   try {
     const stats = await store.getStatistics('latest');
     const latest = await store.findLatest(container.project.name);
     return {
-      schemaVersion: 1, workspace: ws, databaseAvailable: true,
+      schemaVersion: 1, workspace: posixWs, databaseAvailable: true,
       nodeCount: stats.nodeCount, relationCount: stats.edgeCount,
       latestSnapshot: latest?.snapshotId,
     };
@@ -58,6 +61,7 @@ async function fetchExistingKnowledgeStats(
     await store.close();
   }
 }
+
 
 function outputKnowledgeStatus(result: CliKnowledgeStatusResult, args: KnowledgeStatusArgs): void {
   const isText = args.format === 'text';

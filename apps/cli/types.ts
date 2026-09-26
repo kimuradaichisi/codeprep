@@ -15,11 +15,16 @@ export interface CliEvidenceDto {
 export interface CliCandidateDto {
   readonly relativePath: string;
   readonly score: number;
+  readonly relevanceScore?: number;
+  readonly rank?: number;
+  readonly role?: string;
+  readonly source?: string;
   readonly supportScore?: number;
   readonly reasons: readonly string[];
   readonly matchedTerms?: readonly string[];
   readonly evidence?: readonly CliEvidenceDto[];
 }
+
 
 export interface CliContextPackDto {
   readonly manifest: ContextManifest;
