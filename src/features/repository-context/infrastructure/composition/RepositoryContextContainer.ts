@@ -21,12 +21,21 @@ import { canReadProjectFile, readProjectFile } from '../filesystem/ProjectFileCo
 import type { ProjectRegistryPort, ProjectFilePort, FileContentPort } from '../../application/ports';
 import { sanitizeWorkspacePath } from '../security/workspacePathSanitizer';
 
+import {
+  InspectRepositoryTargetUseCase,
+  RelatedRepositoryTargetsUseCase,
+  AnalyzeImpactUseCase,
+} from '../../application/analysis';
+
 export interface RepositoryContextContainer {
   readonly project: Project;
   readonly discoverUseCase: DiscoverEntryPointCandidatesUseCase;
   readonly enrichUseCase: EnrichEntryPointCandidatesUseCase;
   readonly buildContextUseCase: BuildTaskContextUseCase;
   readonly prepareContextUseCase: PrepareTaskContextUseCase;
+  readonly inspectUseCase: InspectRepositoryTargetUseCase;
+  readonly relatedUseCase: RelatedRepositoryTargetsUseCase;
+  readonly impactUseCase: AnalyzeImpactUseCase;
   readonly formatter: DesktopContextFormatter;
   readonly fileContentPort: FileContentPort;
   readonly structuredKnowledgeStore: JsonStructuredKnowledgeIndexStore;
@@ -49,10 +58,16 @@ function createUseCases(p: Project, reg: ProjectRegistryPort, f: ProjectFilePort
   const searchUseCase = new SemanticSearchUseCase(embedAdapter, sStore);
   const semanticSource = new SemanticEntryPointCandidateSource(searchUseCase, p.id);
   const scanner = new DependencyScanner();
-  const discoverUseCase = new DiscoverEntryPointCandidatesUseCase({ projects: reg, files: f, fileContent: c, ripgrep: new RipgrepClient(), customSources: [semanticSource] });
-  const enrichUseCase = new EnrichEntryPointCandidatesUseCase({ projects: reg, files: f, fileContent: c, dependencyScanner: scanner, recommendations: { gitCoChange: new GitCoChangeClient() }, knowledgeIndexStore: kStore });
+  const ripgrep = new RipgrepClient();
+  const gitCoChange = new GitCoChangeClient();
+  const discoverUseCase = new DiscoverEntryPointCandidatesUseCase({ projects: reg, files: f, fileContent: c, ripgrep, customSources: [semanticSource] });
+  const enrichUseCase = new EnrichEntryPointCandidatesUseCase({ projects: reg, files: f, fileContent: c, dependencyScanner: scanner, recommendations: { gitCoChange }, knowledgeIndexStore: kStore });
   const buildContextUseCase = new BuildTaskContextUseCase({ projects: reg, files: f, fileContent: c, dependencyScanner: scanner });
-  return { kStore, sStore, embedAdapter, discoverUseCase, enrichUseCase, buildContextUseCase };
+  const analysisPorts = { project: p, filesPort: f, fileContentPort: c, dependencyScanner: scanner, ripgrep, gitCoChange };
+  const inspectUseCase = new InspectRepositoryTargetUseCase(analysisPorts);
+  const relatedUseCase = new RelatedRepositoryTargetsUseCase(analysisPorts);
+  const impactUseCase = new AnalyzeImpactUseCase(analysisPorts);
+  return { kStore, sStore, embedAdapter, discoverUseCase, enrichUseCase, buildContextUseCase, inspectUseCase, relatedUseCase, impactUseCase };
 }
 
 export function createRepositoryContextContainer(workspaceRootRaw: string, projectId = 'workspace'): RepositoryContextContainer {
@@ -72,8 +87,9 @@ export function createRepositoryContextContainer(workspaceRootRaw: string, proje
   });
   return {
     project, discoverUseCase: uc.discoverUseCase, enrichUseCase: uc.enrichUseCase,
-    buildContextUseCase: uc.buildContextUseCase, prepareContextUseCase, formatter,
-    fileContentPort: content, structuredKnowledgeStore: uc.kStore, semanticStore: uc.sStore,
+    buildContextUseCase: uc.buildContextUseCase, prepareContextUseCase,
+    inspectUseCase: uc.inspectUseCase, relatedUseCase: uc.relatedUseCase, impactUseCase: uc.impactUseCase,
+    formatter, fileContentPort: content, structuredKnowledgeStore: uc.kStore, semanticStore: uc.sStore,
     embeddingAdapter: uc.embedAdapter, filesPort: files,
   };
 }

@@ -5,7 +5,14 @@ import type { ContextManifest } from '../../src/features/repository-context/doma
 import type { ContextConfidence, AdaptivePackMode } from '../../src/features/repository-context/domain/ContextConfidence';
 import type { ContextPackV2 } from '../../src/features/repository-context/domain/workingset';
 
-export type McpIndexState = 'ready' | 'missing' | 'error' | 'degraded';
+import type {
+  CanonicalCandidateDto,
+  CanonicalEvidenceDto,
+  CanonicalContextPackDto,
+  CanonicalIndexState,
+} from '../../src/features/repository-context/application/contract/CanonicalResultModel';
+
+export type McpIndexState = CanonicalIndexState;
 
 export type McpWorkspaceStatusResult = Readonly<{
   workspaceRoot: string;
@@ -16,26 +23,10 @@ export type McpWorkspaceStatusResult = Readonly<{
   diagnostics: readonly string[];
 }>;
 
-export type McpCandidateEvidenceDto = Readonly<{
-  kind: CandidateEvidenceKind;
-  relatedPath?: string;
-  relatedSymbol?: string;
-  score?: number;
-  detail: string;
-}>;
+export type McpCandidateEvidenceDto = CanonicalEvidenceDto;
+export type McpDiscoveredCandidateDto = CanonicalCandidateDto;
+export type McpBuildContextPackResult = CanonicalContextPackDto;
 
-export type McpDiscoveredCandidateDto = Readonly<{
-  relativePath: string;
-  discoveryScore: number;
-  relevanceScore?: number;
-  rank?: number;
-  role?: string;
-  source?: string;
-  supportScore: number;
-  reasons: readonly (EntryPointCandidateReason | string)[];
-  matchedTerms: readonly string[];
-  evidence: readonly McpCandidateEvidenceDto[];
-}>;
 
 
 export type McpDiscoverEntryPointsResult = Readonly<{
@@ -46,11 +37,6 @@ export type McpDiscoverEntryPointsResult = Readonly<{
   warnings: readonly string[];
 }>;
 
-export type McpBuildContextPackResult = Readonly<{
-  manifest: ContextManifest;
-  content: string;
-  warnings: readonly string[];
-}>;
 
 export type McpPrepareContextResult = Readonly<{
   task: string;

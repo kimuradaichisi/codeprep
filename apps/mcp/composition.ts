@@ -12,6 +12,9 @@ export interface McpContextContainer extends Pick<
   RepositoryContextContainer,
   'project' | 'discoverUseCase' | 'enrichUseCase' | 'buildContextUseCase' | 'prepareContextUseCase' | 'formatter' | 'fileContentPort'
 > {
+  readonly inspectUseCase?: RepositoryContextContainer['inspectUseCase'];
+  readonly relatedUseCase?: RepositoryContextContainer['relatedUseCase'];
+  readonly impactUseCase?: RepositoryContextContainer['impactUseCase'];
   readonly structuredKnowledgeStore?: RepositoryContextContainer['structuredKnowledgeStore'];
   readonly semanticStore?: RepositoryContextContainer['semanticStore'];
   readonly embeddingAdapter?: RepositoryContextContainer['embeddingAdapter'];

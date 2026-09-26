@@ -16,9 +16,11 @@ import { PrepareContextProjectionUseCase } from '../../../src/features/repositor
 import { createLegacyTaskRequest } from '../../../src/features/repository-context/domain/request/ContextRequest';
 import { CliError, CLI_EXIT_CODES } from '../errors/cliError';
 import { writeCliResult, logCliProgress } from '../io/cliOutput';
-import { toPosixPath, toRepositoryRelativePosixPath } from '../../../src/shared/path/pathNormalization';
+import { toPosixPath } from '../../../src/shared/path/pathNormalization';
+import { toCanonicalCandidates } from '../../../src/features/repository-context/application/contract/canonicalResultMapper';
 
 export async function runContextCommand(
+
   args: CliArguments,
   containerFactory: (ws: string) => RepositoryContextContainer = createCliContainer
 ): Promise<CliResult> {
@@ -95,25 +97,9 @@ function buildCliResult(args: CliArguments, res: PrepareContextResult): CliConte
 }
 
 function transformCandidates(enriched: readonly EnrichedEntryPointCandidate[], ws: string): readonly CliCandidateDto[] {
-  return enriched.map((item) => ({
-    relativePath: toRepositoryRelativePosixPath(item.candidate.relativePath, ws),
-    score: item.candidate.score,
-    relevanceScore: item.candidate.relevanceScore ?? item.candidate.score,
-    rank: item.candidate.rank,
-    role: item.candidate.role,
-    source: item.candidate.source,
-    supportScore: item.supportScore,
-    reasons: item.candidate.canonicalReasons ?? item.candidate.reasons,
-    matchedTerms: item.candidate.matchedTerms,
-    evidence: item.evidence.map((ev) => ({
-      kind: ev.kind,
-      relatedPath: ev.relatedPath ? toRepositoryRelativePosixPath(ev.relatedPath, ws) : undefined,
-      relatedSymbol: ev.relatedSymbol,
-      score: ev.score,
-      detail: ev.detail,
-    })),
-  }));
+  return toCanonicalCandidates(enriched, ws);
 }
+
 
 
 function renderOutput(data: CliResult, format: 'json' | 'markdown'): string {

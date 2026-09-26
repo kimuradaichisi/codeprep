@@ -72,7 +72,8 @@ CodePrep は以下の優先度でインターフェースを提供する：
 
 ### JSON / JSONL Contract Principle
 - CodePrep の外部向け契約は、バージョン付けされた結果モデル（JSON / JSONL）のみとする。
-- すべての公開構造化出力には `schemaVersion`（例: `1`）を付与し、破壊的変更からエージェントを保護する。
+- すべての公開構造化出力には `schemaVersion`（例: `1`）を付与し、破壊的変更からエージェントを保護する。詳細は [Structured Result Contract](structured-result-contract.md) を参照。
+
 
 ### Internal Database & Cache Principle
 - 内部の SQLite データベースやキャッシュは **Private Implementation Detail** である。

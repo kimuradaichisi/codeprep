@@ -2,6 +2,40 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.8.26] - 2026-09-26
+- feat(analysis): Phase 7N-C Repository Analysis API Surface (inspect / related / impact)
+  - **Shared Application UseCases**:
+    - Application層に `InspectRepositoryTargetUseCase`, `RelatedRepositoryTargetsUseCase`, `AnalyzeImpactUseCase`, `RepositoryTargetResolver` を新設。
+    - ファイルおよびシンボルを起点とした事実抽出、関係解決（outgoing / incoming）、関連テスト・ドキュメント・co-change 抽出を統合。
+    - 永続 Knowledge DB を前提とせず、Live 解析（`DependencyScanner`, `RipgrepClient`, `GitCoChangeClient`, `filesPort`）と Knowledge Graph のハイブリッドフォールバックによりゼロコンフィグで実行可能。
+  - **CLI Surface & Command Catalog**:
+    - `codeprep inspect file <path> / symbol <name>`: 対象の定義・メタデータ、直接依存、関連テスト、evidence を出力。
+    - `codeprep related file <path> / symbol <name>`: 双方向（outgoing / incoming / both）のリレーション走査と候補抽出。
+    - `codeprep impact file <path> / symbol <name>`: 変更時の影響候補（直接被依存、テスト、co-change）を Evidence-backed に返却。
+    - `CANONICAL_COMMAND_CATALOG` に追加し、`docs/reference/cli-reference.md` と 100% 同期。
+  - **MCP Surface (Semantic Parity 100%)**:
+    - MCP Tool `codeprep_inspect`, `codeprep_related`, `codeprep_impact` を新設。CLI と完全に同一の UseCase および Canonical Structured Result を返却。
+  - **Contract Integrity & POSIX Path**:
+    - 全出力で Windows 区切り文字（`\`）を排除し、`/` 区切りの POSIX 相対パスで統一。
+    - `docs/architecture/structured-result-contract.md` に Section 8 (Analysis API Contract) を追加。
+  - **Dogfood Evaluation**:
+    - 外部リポジトリ（`cli-forge`）にて `inspect`, `related`, `impact` の動作を実測検証。
+
+## [0.8.25] - 2026-09-26
+- feat(contract): Phase 7N-B Structured Result Contract Formalization
+  - **Canonical Result Model & Shared Public Contract**:
+    - Application層（`src/features/repository-context/application/contract/CanonicalResultModel.ts`）に CLI / MCP 共通の正式な結果型 `CanonicalCandidateDto`, `CanonicalEvidenceDto`, `CanonicalPublicEnvelope`, `CanonicalStatusResult`, `CanonicalErrorEnvelope` を新設。
+    - アダプタ固有の DTO 重複定義（`CliCandidateDto`, `McpDiscoveredCandidateDto`）を共通 Canonical Model への alias / re-export に統合し、CLI / MCP 間の Semantic Parity 100% を達成。
+    - `canonicalResultMapper.ts`: CLI と MCP で重複していた候補・エビデンス変換ロジックを統合。POSIX 正規化、dual score（`score`, `discoveryScore`）、evidence ID 追跡、アーティファクトロール分類を一元化。
+  - **Relevance / Confidence の直交分離**:
+    - タスク関連度（`relevanceScore`）と事実・根拠の確からしさ（`confidence`: high | medium | low）を明確に分離。
+    - `artifactRole` (`IMPLEMENTATION` | `TEST` | `DOC` | `CONFIG` | `OTHER`) と `projectionRole` (`PRIMARY` | `SUPPORTING` | `RECALL_RESERVE`) を体系化。
+  - **Public Path Contract & POSIX 準拠**:
+    - すべての候補およびエビデンスパスを `/` 区切りの POSIX リポジトリ相対パスに統一。
+  - **Contract Documentation**:
+    - `docs/architecture/structured-result-contract.md` を新設し、Public JSON Contract（Envelope, Core Models, Path, Roles, Error, Versioning）の仕様を固定。
+    - `docs/architecture/product-boundary.md` および `agent-cli-contract.md` に参照を配備。
+
 ## [0.8.24] - 2026-09-26
 - feat(workflow): Phase 7N-A Product Contract Reset + Development Quality Gate Simplification
   - **Product Contract Reset**:

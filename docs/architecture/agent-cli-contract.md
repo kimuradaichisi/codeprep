@@ -30,9 +30,10 @@ CLI コマンド仕様の二重管理を防ぐため、`apps/cli/catalog/command
 エージェントがシェルパイプラインや自動パースで安全に結果を解釈できるよう、厳格な入出力契約を定めます。
 
 - **stdout (標準出力)**:
-  - 正常終了時は結果データのみを出力（JSON または Markdown）。
+  - 正常終了時は結果データのみを出力（JSON または Markdown）。詳細は [Structured Result Contract](structured-result-contract.md) を参照。
   - machine-readable JSON の stdout に進捗ログ、デバッグログ、警告テキストを混入させることは **BLOCKER** として厳禁。
 - **stderr (標準エラー出力)**:
+
   - 診断メッセージ、進捗通知（`[codeprep-cli] ...`）、エラー詳細（`[codeprep-cli:error] ...`）のみを出力。
 - **Quiet Mode**:
   - `--quiet` フラグ指定時は、stderr への非必須メッセージを抑制。

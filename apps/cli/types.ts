@@ -4,33 +4,16 @@
 import type { ContextConfidence } from '../../src/features/repository-context/domain/ContextConfidence';
 import type { ContextManifest } from '../../src/features/repository-context/domain/ContextManifest';
 
-export interface CliEvidenceDto {
-  readonly kind: string;
-  readonly relatedPath?: string;
-  readonly relatedSymbol?: string;
-  readonly score?: number;
-  readonly detail?: string;
-}
+import type {
+  CanonicalCandidateDto,
+  CanonicalEvidenceDto,
+  CanonicalContextPackDto,
+} from '../../src/features/repository-context/application/contract/CanonicalResultModel';
 
-export interface CliCandidateDto {
-  readonly relativePath: string;
-  readonly score: number;
-  readonly relevanceScore?: number;
-  readonly rank?: number;
-  readonly role?: string;
-  readonly source?: string;
-  readonly supportScore?: number;
-  readonly reasons: readonly string[];
-  readonly matchedTerms?: readonly string[];
-  readonly evidence?: readonly CliEvidenceDto[];
-}
+export type CliEvidenceDto = CanonicalEvidenceDto;
+export type CliCandidateDto = CanonicalCandidateDto;
+export type CliContextPackDto = CanonicalContextPackDto;
 
-
-export interface CliContextPackDto {
-  readonly manifest: ContextManifest;
-  readonly content: string;
-  readonly warnings: readonly string[];
-}
 
 import type { ContextPackV2 } from '../../src/features/repository-context/domain/workingset';
 import type { ContextProjection } from '../../src/features/repository-context/domain/projection/ContextProjection';

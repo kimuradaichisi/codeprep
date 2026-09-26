@@ -35,6 +35,9 @@ codeprep context pack --task "<task>" --file "<file1>" --file "<file2>" --format
 | `codeprep knowledge status` | `knowledge` | Inspect knowledge graph store statistics and snapshot details. | - |
 | `codeprep context prepare` | `context` | Prepare task-oriented context (Context Projection, Context Pack v2, or candidate entry points). | `codeprep_prepare_context` |
 | `codeprep context pack` | `context` | Build a bounded task context pack for specified file entry points. | `codeprep_build_context_pack` |
+| `codeprep inspect` | `analysis` | Inspect a file or symbol definition, direct relations, and evidence. | `codeprep_inspect` |
+| `codeprep related` | `analysis` | Find files or symbols related to the target with direction and evidence. | `codeprep_related` |
+| `codeprep impact` | `analysis` | Analyze evidence-backed impact candidates if target file or symbol is changed. | `codeprep_impact` |
 
 ---
 
@@ -265,6 +268,148 @@ Packages specified files with dependencies and budgets into a structured context
 - **Build context pack for explicit files**:
   ```bash
   codeprep context pack --task "Refactor checkout" --file src/checkout.ts
+  ```
+
+---
+
+### `codeprep inspect`
+
+**Purpose:** Inspect a file or symbol definition, direct relations, and evidence.
+
+Analysis API to inspect target metadata, direct outgoing/incoming dependencies, related tests, and evidence.
+
+**Syntax:** `codeprep inspect [options]`
+
+**Category:** `analysis`
+**Default Output Format:** `json` (Supported: `json`, `text`)
+**MCP Equivalent:** `codeprep_inspect` (Shared UseCase: `InspectRepositoryTargetUseCase`)
+
+#### Options
+
+| Option | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `target` **(required)** | `string` | - | Target path or symbol name. |
+| `--type` | `string` | `file` | Target type (file, symbol). |
+| `--workspace`, `-w` | `string` | - | Target workspace root directory. |
+| `--format` | `string` | `json` | Output format (json, text). |
+| `--output`, `-o` | `string` | - | Write output directly to file path. |
+| `--quiet` | `boolean` | - | Suppress stderr diagnostics. |
+
+#### Exit Codes
+
+| Code | Meaning | Description |
+| :--- | :--- | :--- |
+| `0` | `SUCCESS` | Command executed successfully. |
+| `1` | `UNEXPECTED_FAILURE` | Internal runtime error or unhandled exception. |
+| `2` | `INVALID_ARGUMENTS` | Missing required options or invalid argument values. |
+| `5` | `REPOSITORY_UNAVAILABLE` | Target workspace directory not found or unreadable. |
+| `6` | `ENTITY_NOT_FOUND` | Specified file or symbol target could not be resolved or found. |
+
+#### Examples
+
+- **Inspect a file and its relations**:
+  ```bash
+  codeprep inspect file src/order.ts
+  ```
+- **Inspect a symbol definition**:
+  ```bash
+  codeprep inspect symbol OrderService
+  ```
+
+---
+
+### `codeprep related`
+
+**Purpose:** Find files or symbols related to the target with direction and evidence.
+
+Analysis API to discover related entities via outgoing, incoming, or bidirectional structural relations.
+
+**Syntax:** `codeprep related [options]`
+
+**Category:** `analysis`
+**Default Output Format:** `json` (Supported: `json`, `text`)
+**MCP Equivalent:** `codeprep_related` (Shared UseCase: `RelatedRepositoryTargetsUseCase`)
+
+#### Options
+
+| Option | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `target` **(required)** | `string` | - | Target path or symbol name. |
+| `--type` | `string` | `file` | Target type (file, symbol). |
+| `--direction` | `string` | `both` | Traversal direction. |
+| `--depth` | `number` | `1` | Traversal depth limit (1-2). |
+| `--limit` | `number` | `20` | Max related candidates to return. |
+| `--workspace`, `-w` | `string` | - | Target workspace root directory. |
+| `--format` | `string` | `json` | Output format (json, text). |
+| `--output`, `-o` | `string` | - | Write output directly to file path. |
+| `--quiet` | `boolean` | - | Suppress stderr diagnostics. |
+
+#### Exit Codes
+
+| Code | Meaning | Description |
+| :--- | :--- | :--- |
+| `0` | `SUCCESS` | Command executed successfully. |
+| `1` | `UNEXPECTED_FAILURE` | Internal runtime error or unhandled exception. |
+| `2` | `INVALID_ARGUMENTS` | Missing required options or invalid argument values. |
+| `5` | `REPOSITORY_UNAVAILABLE` | Target workspace directory not found or unreadable. |
+| `6` | `ENTITY_NOT_FOUND` | Specified file or symbol target could not be resolved or found. |
+
+#### Examples
+
+- **Find all related files with evidence**:
+  ```bash
+  codeprep related file src/order.ts
+  ```
+- **Find only incoming dependencies**:
+  ```bash
+  codeprep related file src/order.ts --direction incoming
+  ```
+
+---
+
+### `codeprep impact`
+
+**Purpose:** Analyze evidence-backed impact candidates if target file or symbol is changed.
+
+Analysis API to identify potentially affected dependents, tests, co-change files, and docs.
+
+**Syntax:** `codeprep impact [options]`
+
+**Category:** `analysis`
+**Default Output Format:** `json` (Supported: `json`, `text`)
+**MCP Equivalent:** `codeprep_impact` (Shared UseCase: `AnalyzeImpactUseCase`)
+
+#### Options
+
+| Option | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `target` **(required)** | `string` | - | Target path or symbol name. |
+| `--type` | `string` | `file` | Target type (file, symbol). |
+| `--limit` | `number` | `25` | Max impact candidates to return. |
+| `--workspace`, `-w` | `string` | - | Target workspace root directory. |
+| `--format` | `string` | `json` | Output format (json, text). |
+| `--output`, `-o` | `string` | - | Write output directly to file path. |
+| `--quiet` | `boolean` | - | Suppress stderr diagnostics. |
+
+#### Exit Codes
+
+| Code | Meaning | Description |
+| :--- | :--- | :--- |
+| `0` | `SUCCESS` | Command executed successfully. |
+| `1` | `UNEXPECTED_FAILURE` | Internal runtime error or unhandled exception. |
+| `2` | `INVALID_ARGUMENTS` | Missing required options or invalid argument values. |
+| `5` | `REPOSITORY_UNAVAILABLE` | Target workspace directory not found or unreadable. |
+| `6` | `ENTITY_NOT_FOUND` | Specified file or symbol target could not be resolved or found. |
+
+#### Examples
+
+- **Analyze impact for a file change**:
+  ```bash
+  codeprep impact file src/order.ts
+  ```
+- **Analyze impact for a symbol change**:
+  ```bash
+  codeprep impact symbol OrderService
   ```
 
 ---

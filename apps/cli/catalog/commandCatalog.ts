@@ -160,10 +160,95 @@ export const CONTEXT_PACK_COMMAND_SPEC: CliCommandSpec = Object.freeze({
   sharedUseCase: 'BuildTaskContextUseCase',
 });
 
+const ANALYSIS_COMMON_OPTIONS: readonly CliOptionSpec[] = Object.freeze([
+  { name: '--workspace', alias: '-w', type: 'string', description: 'Target workspace root directory.' },
+  { name: '--format', type: 'string', description: 'Output format (json, text).', choices: ['json', 'text'], defaultValue: 'json' },
+  { name: '--output', alias: '-o', type: 'string', description: 'Write output directly to file path.' },
+  { name: '--quiet', type: 'boolean', description: 'Suppress stderr diagnostics.' },
+]);
+
+export const ANALYSIS_EXIT_CODES: readonly CliExitCodeSpec[] = Object.freeze([
+  ...COMMON_EXIT_CODES,
+  { code: CLI_EXIT_CODES.ENTITY_NOT_FOUND, meaning: 'ENTITY_NOT_FOUND', description: 'Specified file or symbol target could not be resolved or found.' },
+]);
+
+export const INSPECT_COMMAND_SPEC: CliCommandSpec = Object.freeze({
+  name: 'inspect',
+  path: Object.freeze(['inspect']),
+  summary: 'Inspect a file or symbol definition, direct relations, and evidence.',
+  description: 'Analysis API to inspect target metadata, direct outgoing/incoming dependencies, related tests, and evidence.',
+  category: 'analysis',
+  options: Object.freeze([
+    { name: 'target', type: 'string' as const, required: true, description: 'Target path or symbol name.' },
+    { name: '--type', type: 'string' as const, description: 'Target type (file, symbol).', choices: ['file', 'symbol'], defaultValue: 'file' },
+    ...ANALYSIS_COMMON_OPTIONS,
+  ]),
+  outputFormats: JSON_TEXT_FORMATS,
+  defaultFormat: 'json',
+  exitCodes: ANALYSIS_EXIT_CODES,
+  examples: Object.freeze([
+    { description: 'Inspect a file and its relations', command: 'codeprep inspect file src/order.ts' },
+    { description: 'Inspect a symbol definition', command: 'codeprep inspect symbol OrderService' },
+  ]),
+  mcpEquivalent: 'codeprep_inspect',
+  sharedUseCase: 'InspectRepositoryTargetUseCase',
+});
+
+export const RELATED_COMMAND_SPEC: CliCommandSpec = Object.freeze({
+  name: 'related',
+  path: Object.freeze(['related']),
+  summary: 'Find files or symbols related to the target with direction and evidence.',
+  description: 'Analysis API to discover related entities via outgoing, incoming, or bidirectional structural relations.',
+  category: 'analysis',
+  options: Object.freeze([
+    { name: 'target', type: 'string' as const, required: true, description: 'Target path or symbol name.' },
+    { name: '--type', type: 'string' as const, description: 'Target type (file, symbol).', choices: ['file', 'symbol'], defaultValue: 'file' },
+    { name: '--direction', type: 'string' as const, description: 'Traversal direction.', choices: ['both', 'outgoing', 'incoming'], defaultValue: 'both' },
+    { name: '--depth', type: 'number' as const, description: 'Traversal depth limit (1-2).', defaultValue: 1 },
+    { name: '--limit', type: 'number' as const, description: 'Max related candidates to return.', defaultValue: 20 },
+    ...ANALYSIS_COMMON_OPTIONS,
+  ]),
+  outputFormats: JSON_TEXT_FORMATS,
+  defaultFormat: 'json',
+  exitCodes: ANALYSIS_EXIT_CODES,
+  examples: Object.freeze([
+    { description: 'Find all related files with evidence', command: 'codeprep related file src/order.ts' },
+    { description: 'Find only incoming dependencies', command: 'codeprep related file src/order.ts --direction incoming' },
+  ]),
+  mcpEquivalent: 'codeprep_related',
+  sharedUseCase: 'RelatedRepositoryTargetsUseCase',
+});
+
+export const IMPACT_COMMAND_SPEC: CliCommandSpec = Object.freeze({
+  name: 'impact',
+  path: Object.freeze(['impact']),
+  summary: 'Analyze evidence-backed impact candidates if target file or symbol is changed.',
+  description: 'Analysis API to identify potentially affected dependents, tests, co-change files, and docs.',
+  category: 'analysis',
+  options: Object.freeze([
+    { name: 'target', type: 'string' as const, required: true, description: 'Target path or symbol name.' },
+    { name: '--type', type: 'string' as const, description: 'Target type (file, symbol).', choices: ['file', 'symbol'], defaultValue: 'file' },
+    { name: '--limit', type: 'number' as const, description: 'Max impact candidates to return.', defaultValue: 25 },
+    ...ANALYSIS_COMMON_OPTIONS,
+  ]),
+  outputFormats: JSON_TEXT_FORMATS,
+  defaultFormat: 'json',
+  exitCodes: ANALYSIS_EXIT_CODES,
+  examples: Object.freeze([
+    { description: 'Analyze impact for a file change', command: 'codeprep impact file src/order.ts' },
+    { description: 'Analyze impact for a symbol change', command: 'codeprep impact symbol OrderService' },
+  ]),
+  mcpEquivalent: 'codeprep_impact',
+  sharedUseCase: 'AnalyzeImpactUseCase',
+});
+
 export const CANONICAL_COMMAND_CATALOG: readonly CliCommandSpec[] = Object.freeze([
   COMMANDS_COMMAND_SPEC,
   STATUS_COMMAND_SPEC,
   KNOWLEDGE_STATUS_COMMAND_SPEC,
   CONTEXT_PREPARE_COMMAND_SPEC,
   CONTEXT_PACK_COMMAND_SPEC,
+  INSPECT_COMMAND_SPEC,
+  RELATED_COMMAND_SPEC,
+  IMPACT_COMMAND_SPEC,
 ]);

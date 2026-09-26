@@ -8,6 +8,7 @@ import { runStatusCommand } from './commands/statusCommand';
 import { runKnowledgeStatusCommand } from './commands/knowledgeCommand';
 import { runContextPrepareCommand } from './commands/contextCommand';
 import { runContextPackCommand } from './commands/contextPackCommand';
+import { runInspectCommand, runRelatedCommand, runImpactCommand } from './commands/analysisCommands';
 import { parseCliArguments } from './argumentParser';
 import { CliError, CLI_EXIT_CODES, createStructuredErrorResponse, resolveExitCode } from './errors/cliError';
 import { logCliError, writeCliResult } from './io/cliOutput';
@@ -59,6 +60,18 @@ async function routeCommand(
   }
   if (first === 'context') {
     await handleContextRoute(second, argv.slice(2), containerFactory);
+    return;
+  }
+  if (first === 'inspect') {
+    await handleInspectRoute(argv.slice(1), containerFactory);
+    return;
+  }
+  if (first === 'related') {
+    await handleRelatedRoute(argv.slice(1), containerFactory);
+    return;
+  }
+  if (first === 'impact') {
+    await handleImpactRoute(argv.slice(1), containerFactory);
     return;
   }
   await handleLegacyContextFallback(argv, containerFactory);
@@ -180,6 +193,45 @@ async function handleContextPack(
     output,
     quiet,
   }, containerFactory);
+}
+
+function extractCommonAnalysisArgs(args: readonly string[]): { ws?: string; fmt?: string; out?: string; quiet: boolean } {
+  return {
+    ws: extractOptionValue(args, '--workspace', '-w'),
+    fmt: extractOptionValue(args, '--format'),
+    out: extractOptionValue(args, '--output', '-o'),
+    quiet: args.includes('--quiet'),
+  };
+}
+
+async function handleInspectRoute(args: readonly string[], factory: (ws: string) => RepositoryContextContainer): Promise<void> {
+  const spec = CANONICAL_COMMAND_CATALOG.find((c) => c.name === 'inspect')!;
+  if (hasHelpFlag(args)) {
+    writeCliResult(renderCommandHelp(spec));
+    return;
+  }
+  const c = extractCommonAnalysisArgs(args);
+  await runInspectCommand({ argv: args, workspace: c.ws, format: c.fmt, output: c.out, quiet: c.quiet }, factory);
+}
+
+async function handleRelatedRoute(args: readonly string[], factory: (ws: string) => RepositoryContextContainer): Promise<void> {
+  const spec = CANONICAL_COMMAND_CATALOG.find((c) => c.name === 'related')!;
+  if (hasHelpFlag(args)) {
+    writeCliResult(renderCommandHelp(spec));
+    return;
+  }
+  const c = extractCommonAnalysisArgs(args);
+  await runRelatedCommand({ argv: args, workspace: c.ws, format: c.fmt, output: c.out, quiet: c.quiet }, factory);
+}
+
+async function handleImpactRoute(args: readonly string[], factory: (ws: string) => RepositoryContextContainer): Promise<void> {
+  const spec = CANONICAL_COMMAND_CATALOG.find((c) => c.name === 'impact')!;
+  if (hasHelpFlag(args)) {
+    writeCliResult(renderCommandHelp(spec));
+    return;
+  }
+  const c = extractCommonAnalysisArgs(args);
+  await runImpactCommand({ argv: args, workspace: c.ws, format: c.fmt, output: c.out, quiet: c.quiet }, factory);
 }
 
 async function handleLegacyContextFallback(

@@ -6,6 +6,17 @@ import { WORKSPACE_STATUS_TOOL_NAME, workspaceStatusToolDefinition, handleWorksp
 import { DISCOVER_ENTRY_POINTS_TOOL_NAME, discoverEntryPointsToolDefinition, handleDiscoverEntryPoints } from './tools/discoverEntryPointsTool';
 import { BUILD_CONTEXT_PACK_TOOL_NAME, buildContextPackToolDefinition, handleBuildContextPack } from './tools/buildContextPackTool';
 import { PREPARE_CONTEXT_TOOL_NAME, prepareContextToolDefinition, handlePrepareContext } from './tools/prepareContextTool';
+import {
+  INSPECT_TOOL_NAME,
+  inspectToolDefinition,
+  handleInspect,
+  RELATED_TOOL_NAME,
+  relatedToolDefinition,
+  handleRelated,
+  IMPACT_TOOL_NAME,
+  impactToolDefinition,
+  handleImpact,
+} from './tools/analysisTools';
 import { stderrError } from './logger';
 
 export const ALL_TOOLS = [
@@ -13,6 +24,9 @@ export const ALL_TOOLS = [
   discoverEntryPointsToolDefinition,
   buildContextPackToolDefinition,
   prepareContextToolDefinition,
+  inspectToolDefinition,
+  relatedToolDefinition,
+  impactToolDefinition,
 ] as const;
 
 export function registerTools(server: Server, container: McpContextContainer): void {
@@ -37,6 +51,9 @@ async function dispatchTool(name: string, args: unknown, container: McpContextCo
   if (name === DISCOVER_ENTRY_POINTS_TOOL_NAME) return handleDiscoverEntryPoints(container, args);
   if (name === BUILD_CONTEXT_PACK_TOOL_NAME) return handleBuildContextPack(container, args);
   if (name === PREPARE_CONTEXT_TOOL_NAME) return handlePrepareContext(container, args);
+  if (name === INSPECT_TOOL_NAME) return handleInspect(container, args);
+  if (name === RELATED_TOOL_NAME) return handleRelated(container, args);
+  if (name === IMPACT_TOOL_NAME) return handleImpact(container, args);
   throw new Error('Unknown tool: ' + name);
 }
 

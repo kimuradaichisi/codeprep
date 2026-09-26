@@ -32,7 +32,7 @@ export interface CliCommandSpec {
   readonly path: readonly string[];
   readonly summary: string;
   readonly description?: string;
-  readonly category: 'repository' | 'knowledge' | 'context' | 'system';
+  readonly category: 'repository' | 'knowledge' | 'context' | 'system' | 'analysis';
   readonly options: readonly CliOptionSpec[];
   readonly outputFormats: readonly CliOutputFormat[];
   readonly defaultFormat: CliOutputFormat;
