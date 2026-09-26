@@ -16,6 +16,8 @@ export const DEFAULT_EXCLUDED_DIR_NAMES = Object.freeze([
   '.turbo',
   '.nuxt',
   '.cache',
+  '.codeprep',
+  'codeprep-output',
 ] as const);
 
 export const SENSITIVE_EXCLUDED_PATTERNS = Object.freeze([

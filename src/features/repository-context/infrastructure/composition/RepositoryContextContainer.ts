@@ -72,7 +72,12 @@ function createUseCases(p: Project, reg: ProjectRegistryPort, f: ProjectFilePort
 
 export function createRepositoryContextContainer(workspaceRootRaw: string, projectId = 'workspace'): RepositoryContextContainer {
   const root = sanitizeWorkspacePath(workspaceRootRaw);
-  const project: Project = { id: projectId, name: 'Bound Workspace', rootPath: root, excludePatterns: ['.git', 'node_modules', 'dist', 'out'] };
+  const project: Project = {
+    id: projectId,
+    name: 'Bound Workspace',
+    rootPath: root,
+    excludePatterns: ['.git', 'node_modules', 'dist', 'out', '.codeprep', 'codeprep-output'],
+  };
   const registry: ProjectRegistryPort = { getByIds: async (ids) => ids.includes(project.id) ? [project] : [] };
   const { files, content } = createFsPorts();
   const uc = createUseCases(project, registry, files, content, join(root, '.codeprep'));

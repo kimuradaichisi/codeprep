@@ -1,32 +1,13 @@
-/*
- * Copyright 2026 CodePrep Contributors
- */
 import type { EntryPointCandidate } from '../../domain/EntryPointCandidate';
-import type {
-  CanonicalArtifactRole,
-  CanonicalCandidateDto,
-  CanonicalEvidenceDto,
-  CanonicalProjectionRole,
-} from '../contract/CanonicalResultModel';
+import type { CanonicalCandidateDto, CanonicalEvidenceDto } from '../contract/CanonicalResultModel';
 import type { RepositoryAnalysisPorts } from './analysisPorts';
-import type {
-  ImpactAnalysisInput,
-  ImpactAnalysisResult,
-  ResolvedTargetDto,
-} from './analysisTypes';
+import type { ImpactAnalysisInput, ImpactAnalysisResult, ResolvedTargetDto } from './analysisTypes';
 import { classifyArtifactRole, RepositoryTargetResolver } from './RepositoryTargetResolver';
 import { extractRelatedTestEvidences } from '../CandidateEvidenceExtractors';
 import { toRepositoryRelativePosixPath } from '../../../../shared/path/pathNormalization';
-import { compareCandidatesDeterministically, compareStringCodePoint } from './analysisOrdering';
-
-interface ImpactItem {
-  readonly path: string;
-  readonly reason: string;
-  readonly role: CanonicalArtifactRole;
-  readonly projectionRole: CanonicalProjectionRole;
-  readonly score: number;
-  readonly evidence: readonly CanonicalEvidenceDto[];
-}
+import { classifyLineRelation, type RelationClassification } from './RelationClassifier';
+import { aggregateCandidates, type RawRelationCandidate } from './CandidateAggregator';
+import type { CanonicalArtifactRole } from '../contract/CanonicalResultModel';
 
 function buildImpactEvidence(kind: string, path: string, targetPath: string, detail: string): CanonicalEvidenceDto {
   return {
@@ -38,35 +19,113 @@ function buildImpactEvidence(kind: string, path: string, targetPath: string, det
   };
 }
 
-async function collectDependentFiles(
+function scoreForRelationType(relType: string): number {
+  if (relType === 'calls') return 95;
+  if (relType === 'tests') return 90;
+  if (relType === 'reexports') return 85;
+  if (relType === 'imports' || relType === 'depends-on') return 80;
+  if (relType === 'unresolved-reference') return 40;
+  return 20;
+}
+
+function buildDirectCandidate(
+  posix: string,
+  role: CanonicalArtifactRole,
+  c: RelationClassification,
+  targetPath: string
+): RawRelationCandidate {
+  return {
+    path: posix,
+    relationType: c.relationType,
+    direction: 'incoming',
+    score: scoreForRelationType(c.relationType),
+    role,
+    projectionRole: role === 'DOC' ? 'RECALL_RESERVE' : role === 'TEST' ? 'SUPPORTING' : 'PRIMARY',
+    reason: `incoming:${c.relationType}`,
+    evidence: [buildImpactEvidence(c.relationType, posix, targetPath, `${c.relationType} in ${posix}`)],
+  };
+}
+
+async function collectDirectDependents(
   target: ResolvedTargetDto,
   ports: RepositoryAnalysisPorts
-): Promise<ImpactItem[]> {
+): Promise<RawRelationCandidate[]> {
   if (!ports.ripgrep) return [];
   try {
-    const query = target.name.replace(/\.[^.]+$/, '');
+    const query = `\\b${target.name.replace(/\.[^.]+$/, '')}\\b`;
     const result = await ports.ripgrep.search(ports.project, query, 0);
-    return result.matches
-      .map((m) => toRepositoryRelativePosixPath(m.relativePath, ports.project.rootPath))
-      .filter((p) => p !== target.path)
-      .slice(0, 15)
-      .map((posix) => ({
-        path: posix,
-        reason: 'incoming:dependent-reference',
-        role: classifyArtifactRole(posix),
-        projectionRole: 'PRIMARY' as const,
-        score: 90,
-        evidence: [buildImpactEvidence('dependent-reference', posix, target.path, `Direct reference to ${target.name}`)],
-      }));
+    const targetCtx = { targetType: target.targetType, targetPath: target.path };
+    const candidates: RawRelationCandidate[] = [];
+    for (const match of result.matches) {
+      const posix = toRepositoryRelativePosixPath(match.relativePath, ports.project.rootPath);
+      if (posix === target.path) continue;
+      const role = classifyArtifactRole(posix);
+      const excerpt = match.excerpts?.[0]?.content ?? '';
+      const c = classifyLineRelation(excerpt, target.name, posix, role, targetCtx);
+      if (!c) continue;
+      candidates.push(buildDirectCandidate(posix, role, c, target.path));
+    }
+    return candidates.slice(0, 30);
   } catch {
     return [];
   }
 }
 
+async function findIndirectCandidatesForBase(
+  item: { path: string; base: string },
+  targetPath: string,
+  directSet: Set<string>,
+  ports: RepositoryAnalysisPorts
+): Promise<RawRelationCandidate[]> {
+  if (!ports.ripgrep) return [];
+  try {
+    const res = await ports.ripgrep.search(ports.project, `\\b${item.base}\\b`, 0);
+    const found: RawRelationCandidate[] = [];
+    for (const m of res.matches) {
+      const posix = toRepositoryRelativePosixPath(m.relativePath, ports.project.rootPath);
+      if (posix === targetPath || directSet.has(posix)) continue;
+      const role = classifyArtifactRole(posix);
+      if (role === 'DOC') continue;
+      found.push({
+        path: posix,
+        relationType: 'indirect-dependent',
+        direction: 'incoming',
+        score: 50,
+        role,
+        projectionRole: 'SUPPORTING',
+        reason: 'indirect:dependent-reference',
+        evidence: [buildImpactEvidence('indirect-dependent', posix, item.path, `Indirectly depends on ${item.path}`)],
+      });
+    }
+    return found;
+  } catch {
+    return [];
+  }
+}
+
+async function collectIndirectDependents(
+  directs: readonly RawRelationCandidate[],
+  target: ResolvedTargetDto,
+  ports: RepositoryAnalysisPorts
+): Promise<RawRelationCandidate[]> {
+  const structuralBases = directs
+    .filter((d) => d.role !== 'DOC' && ['calls', 'imports', 'reexports'].includes(d.relationType))
+    .slice(0, 3)
+    .map((d) => ({ path: d.path, base: d.path.split('/').pop()?.replace(/\.[^.]+$/, '') ?? '' }))
+    .filter((b) => b.base.length > 2);
+  const directSet = new Set(directs.map((d) => d.path));
+  const results: RawRelationCandidate[] = [];
+  for (const item of structuralBases) {
+    const items = await findIndirectCandidatesForBase(item, target.path, directSet, ports);
+    results.push(...items);
+  }
+  return results.slice(0, 10);
+}
+
 async function collectImpactTests(
   target: ResolvedTargetDto,
   ports: RepositoryAnalysisPorts
-): Promise<ImpactItem[]> {
+): Promise<RawRelationCandidate[]> {
   try {
     const allFiles = await ports.filesPort.list(ports.project);
     const candidate: EntryPointCandidate = {
@@ -79,11 +138,13 @@ async function collectImpactTests(
     const evs = extractRelatedTestEvidences(ports.project, candidate, allFiles);
     return evs.map((e) => ({
       path: e.relatedPath ?? '',
+      relationType: 'tests',
+      direction: 'incoming',
+      score: 90,
+      role: 'TEST',
+      projectionRole: 'SUPPORTING',
       reason: 'related:test',
-      role: 'TEST' as const,
-      projectionRole: 'SUPPORTING' as const,
-      score: 85,
-      evidence: [buildImpactEvidence('related-test', e.relatedPath ?? '', target.path, e.detail ?? 'Related test file')],
+      evidence: [buildImpactEvidence('related-test', e.relatedPath ?? '', target.path, e.detail ?? 'Related test')],
     }));
   } catch {
     return [];
@@ -93,74 +154,23 @@ async function collectImpactTests(
 async function collectCoChangeImpacts(
   target: ResolvedTargetDto,
   ports: RepositoryAnalysisPorts
-): Promise<ImpactItem[]> {
+): Promise<RawRelationCandidate[]> {
   if (!ports.gitCoChange) return [];
   try {
     const records = await ports.gitCoChange.recommend(ports.project, target.path);
     return records.slice(0, 5).map((r) => ({
       path: r.relativePath,
-      reason: 'git:co-change',
-      role: classifyArtifactRole(r.relativePath),
-      projectionRole: 'RECALL_RESERVE' as const,
+      relationType: 'co-change',
+      direction: 'incoming',
       score: Math.round(r.reason.score * 70),
-      evidence: [buildImpactEvidence('git-cochange', r.relativePath, target.path, `Co-changed in git history (${r.reason.detail})`)],
+      role: classifyArtifactRole(r.relativePath),
+      projectionRole: 'RECALL_RESERVE',
+      reason: 'git:co-change',
+      evidence: [buildImpactEvidence('git-cochange', r.relativePath, target.path, `Co-changed (${r.reason.detail})`)],
     }));
   } catch {
     return [];
   }
-}
-
-function deduplicateImpactItems(items: readonly ImpactItem[]): ImpactItem[] {
-  const seen = new Map<string, ImpactItem>();
-  for (const item of items) {
-    if (!item.path) continue;
-    const existing = seen.get(item.path);
-    if (!existing || item.score > existing.score) {
-      seen.set(item.path, item);
-    }
-  }
-  return Array.from(seen.values()).sort((a, b) => b.score - a.score || compareStringCodePoint(a.path, b.path));
-}
-
-function toImpactCandidateDto(item: ImpactItem, rank: number): CanonicalCandidateDto {
-  return {
-    id: item.path,
-    path: item.path,
-    relativePath: item.path,
-    score: item.score,
-    discoveryScore: item.score,
-    relevanceScore: item.score,
-    rank,
-    role: item.role,
-    projectionRole: item.projectionRole,
-    source: 'deterministic',
-    reasons: [item.reason],
-    matchedTerms: [],
-    evidence: item.evidence,
-  };
-}
-
-async function collectAllImpactItems(
-  target: ResolvedTargetDto,
-  ports: RepositoryAnalysisPorts
-): Promise<ImpactItem[]> {
-  const [dependents, tests, coChanges] = await Promise.all([
-    collectDependentFiles(target, ports),
-    collectImpactTests(target, ports),
-    collectCoChangeImpacts(target, ports),
-  ]);
-  return deduplicateImpactItems([...dependents, ...tests, ...coChanges]);
-}
-
-function buildImpactCandidates(
-  items: readonly ImpactItem[],
-  limit: number
-): CanonicalCandidateDto[] {
-  return items
-    .map((item, i) => toImpactCandidateDto(item, i + 1))
-    .sort(compareCandidatesDeterministically)
-    .slice(0, limit)
-    .map((c, i) => ({ ...c, rank: i + 1 }));
 }
 
 export class AnalyzeImpactUseCase {
@@ -175,16 +185,22 @@ export class AnalyzeImpactUseCase {
       this.ports.ripgrep,
       input.file
     );
-    const limit = input.limit ?? 25;
-    const merged = await collectAllImpactItems(target, this.ports);
-    const candidates = buildImpactCandidates(merged, limit);
+    const [directs, tests, coChanges] = await Promise.all([
+      collectDirectDependents(target, this.ports),
+      collectImpactTests(target, this.ports),
+      collectCoChangeImpacts(target, this.ports),
+    ]);
+    const indirects = await collectIndirectDependents(directs, target, this.ports);
+    const merged = [...directs, ...tests, ...coChanges, ...indirects];
+    const candidates = aggregateCandidates(merged, input.limit ?? 25);
 
     return {
       schemaVersion: 1,
       ok: true,
       repository: {
         id: this.ports.project.id,
-        rootPath: this.ports.project.rootPath,
+        root: '.',
+        rootPath: '.',
       },
       target,
       count: candidates.length,

@@ -48,13 +48,16 @@ export interface InspectTargetInput {
   readonly limit?: number;
 }
 
+export interface CanonicalRepositoryRef {
+  readonly id: string;
+  readonly root: string;
+  readonly rootPath?: string;
+}
+
 export interface InspectTargetResult {
   readonly schemaVersion: number;
   readonly ok: true;
-  readonly repository: {
-    readonly id: string;
-    readonly rootPath: string;
-  };
+  readonly repository: CanonicalRepositoryRef;
   readonly result: {
     readonly target: ResolvedTargetDto;
     readonly relations: readonly CanonicalRelationDto[];
@@ -78,10 +81,7 @@ export interface RelatedTargetsInput {
 export interface RelatedTargetsResult {
   readonly schemaVersion: number;
   readonly ok: true;
-  readonly repository: {
-    readonly id: string;
-    readonly rootPath: string;
-  };
+  readonly repository: CanonicalRepositoryRef;
   readonly target: ResolvedTargetDto;
   readonly direction: RelationDirection;
   readonly depth: number;
@@ -101,10 +101,7 @@ export interface ImpactAnalysisInput {
 export interface ImpactAnalysisResult {
   readonly schemaVersion: number;
   readonly ok: true;
-  readonly repository: {
-    readonly id: string;
-    readonly rootPath: string;
-  };
+  readonly repository: CanonicalRepositoryRef;
   readonly target: ResolvedTargetDto;
   readonly count: number;
   readonly impactCandidates: readonly CanonicalCandidateDto[];

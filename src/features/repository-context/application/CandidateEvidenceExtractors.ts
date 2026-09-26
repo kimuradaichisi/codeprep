@@ -31,6 +31,24 @@ export async function extractDependencyEvidences(
 const toDependencyEvidences = (project: Project, candidatePath: string, deps: readonly string[]): readonly CandidateEvidence[] =>
   deps.map((dep) => ({ kind: 'dependency', projectId: project.id, candidatePath, relatedPath: dep, detail: `direct dependency: ${dep}` }));
 
+function getPackagePrefix(path: string): string {
+  const norm = path.replace(/\\/g, '/');
+  const match = norm.match(/^(?:packages|apps|libs|modules)\/[^/]+/);
+  return match ? match[0] : '';
+}
+
+function isRelatedTestFile(candidatePath: string, testPath: string, targetBase: string): boolean {
+  if (!isTestPath(testPath)) return false;
+  const candPkg = getPackagePrefix(candidatePath);
+  const testPkg = getPackagePrefix(testPath);
+  if (candPkg && testPkg && candPkg !== testPkg) return false;
+
+  const testFileName = testPath.replace(/\\/g, '/').toLowerCase().split('/').pop() ?? '';
+  const testBase = testFileName.replace(/\.(test|spec)\.[^.]+$/, '').replace(/\.[^.]+$/, '');
+  if (testBase === targetBase) return true;
+  return testFileName.startsWith(`${targetBase}.test.`) || testFileName.startsWith(`${targetBase}.spec.`);
+}
+
 export function extractRelatedTestEvidences(
   project: Project,
   candidate: EntryPointCandidate,
@@ -39,7 +57,7 @@ export function extractRelatedTestEvidences(
   const base = getFileBase(candidate.relativePath);
   if (!base || isTestPath(candidate.relativePath)) return [];
   return allFiles
-    .filter((f) => isTestPath(f.relativePath) && f.relativePath.toLowerCase().includes(base))
+    .filter((f) => isRelatedTestFile(candidate.relativePath, f.relativePath, base))
     .map((f) => ({ kind: 'relatedTest', projectId: project.id, candidatePath: candidate.relativePath, relatedPath: f.relativePath, detail: `matching test file: ${f.relativePath}` }));
 }
 

@@ -11,17 +11,19 @@ import { classifyArtifactRole, RepositoryTargetResolver } from './RepositoryTarg
 import { extractRelatedTestEvidences } from '../CandidateEvidenceExtractors';
 import { toRepositoryRelativePosixPath } from '../../../../shared/path/pathNormalization';
 import {
-  compareCandidatesDeterministically,
   compareEvidenceDeterministically,
   compareRelationsDeterministically,
 } from './analysisOrdering';
+import { classifyLineRelation } from './RelationClassifier';
+import { aggregateCandidates, type RawRelationCandidate } from './CandidateAggregator';
 
 function buildRelationDto(
   type: string,
   dir: 'outgoing' | 'incoming',
   src: string,
   tgt: string,
-  detail: string
+  detail: string,
+  confidence: 'high' | 'medium' | 'low' = 'high'
 ): CanonicalRelationDto {
   const ev: CanonicalEvidenceDto = {
     id: `${type}:${src}->${tgt}`,
@@ -35,7 +37,7 @@ function buildRelationDto(
     direction: dir,
     sourcePath: src,
     targetPath: tgt,
-    confidence: 'high',
+    confidence,
     evidence: [ev],
   };
 }
@@ -44,12 +46,12 @@ async function collectOutgoingLiveRelations(
   target: ResolvedTargetDto,
   ports: RepositoryAnalysisPorts
 ): Promise<CanonicalRelationDto[]> {
-  if (!ports.dependencyScanner || target.targetType !== 'file') return [];
+  if (!ports.dependencyScanner) return [];
   try {
     const content = await ports.fileContentPort.read(ports.project, target.path);
     if (typeof content !== 'string') return [];
     const deps = await ports.dependencyScanner.findDependencies(target.path, content, ports.project.rootPath);
-    return deps.map((d) => buildRelationDto('depends-on', 'outgoing', target.path, d, `Direct import to ${d}`));
+    return deps.map((d) => buildRelationDto('depends-on', 'outgoing', target.path, d, `Direct dependency on ${d}`));
   } catch {
     return [];
   }
@@ -61,13 +63,20 @@ async function collectIncomingLiveRelations(
 ): Promise<CanonicalRelationDto[]> {
   if (!ports.ripgrep) return [];
   try {
-    const query = target.name.replace(/\.[^.]+$/, '');
+    const query = `\\b${target.name.replace(/\.[^.]+$/, '')}\\b`;
     const result = await ports.ripgrep.search(ports.project, query, 0);
-    return result.matches
-      .map((m) => toRepositoryRelativePosixPath(m.relativePath, ports.project.rootPath))
-      .filter((p) => p !== target.path)
-      .slice(0, 15)
-      .map((posix) => buildRelationDto('references', 'incoming', posix, target.path, `Reference match in ${posix}`));
+    const rels: CanonicalRelationDto[] = [];
+    const targetCtx = { targetType: target.targetType, targetPath: target.path };
+    for (const match of result.matches) {
+      const posix = toRepositoryRelativePosixPath(match.relativePath, ports.project.rootPath);
+      if (posix === target.path) continue;
+      const role = classifyArtifactRole(posix);
+      const excerpt = match.excerpts?.[0]?.content ?? '';
+      const c = classifyLineRelation(excerpt, target.name, posix, role, targetCtx);
+      if (!c) continue;
+      rels.push(buildRelationDto(c.relationType, 'incoming', posix, target.path, `${c.relationType} in ${posix}`, c.confidence));
+    }
+    return rels.slice(0, 30);
   } catch {
     return [];
   }
@@ -93,22 +102,25 @@ async function collectTestRelations(
   }
 }
 
-function toRelatedCandidate(rel: CanonicalRelationDto): CanonicalCandidateDto {
+function toRawCandidate(rel: CanonicalRelationDto): RawRelationCandidate {
   const relPath = rel.direction === 'outgoing' ? rel.targetPath : rel.sourcePath;
-  const isTest = rel.relationType === 'tests';
+  const role = classifyArtifactRole(relPath);
+  let score = 60;
+  if (rel.relationType === 'calls') score = 95;
+  else if (rel.relationType === 'tests') score = 90;
+  else if (rel.relationType === 'reexports') score = 85;
+  else if (rel.relationType === 'imports' || rel.relationType === 'depends-on') score = 80;
+  else if (rel.relationType === 'unresolved-reference') score = 40;
+  else if (rel.relationType === 'mentions') score = 20;
+
   return {
-    id: relPath,
     path: relPath,
-    relativePath: relPath,
-    score: 80,
-    discoveryScore: 80,
-    relevanceScore: 80,
-    rank: 1,
-    role: classifyArtifactRole(relPath),
-    projectionRole: isTest ? 'SUPPORTING' : 'PRIMARY',
-    source: 'deterministic',
-    reasons: [`${rel.direction}:${rel.relationType}`],
-    matchedTerms: [],
+    relationType: rel.relationType,
+    direction: rel.direction,
+    score,
+    role,
+    projectionRole: role === 'DOC' ? 'RECALL_RESERVE' : role === 'TEST' ? 'SUPPORTING' : 'PRIMARY',
+    reason: `${rel.direction}:${rel.relationType}`,
     evidence: rel.evidence ?? [],
   };
 }
@@ -121,10 +133,8 @@ function assembleInspectionResult(
 ): { relations: CanonicalRelationDto[]; evidence: CanonicalEvidenceDto[]; related: CanonicalCandidateDto[] } {
   const allRelations = [...outgoing, ...incoming, ...tests].sort(compareRelationsDeterministically);
   const evidence = allRelations.flatMap((r) => r.evidence ?? []).sort(compareEvidenceDeterministically);
-  const related = allRelations
-    .map(toRelatedCandidate)
-    .sort(compareCandidatesDeterministically)
-    .map((c, i) => ({ ...c, rank: i + 1, score: Math.max(10, 80 - i * 2), relevanceScore: Math.max(10, 80 - i * 2) }));
+  const rawCandidates = allRelations.map(toRawCandidate);
+  const related = aggregateCandidates(rawCandidates, 20);
   return { relations: allRelations, evidence, related };
 }
 
@@ -160,7 +170,8 @@ export class InspectRepositoryTargetUseCase {
       ok: true,
       repository: {
         id: this.ports.project.id,
-        rootPath: this.ports.project.rootPath,
+        root: '.',
+        rootPath: '.',
       },
       result: {
         target,

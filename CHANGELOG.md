@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.8.27] - 2026-09-26
+- feat(analysis): Phase 7N-D Relation Semantics & Ranking Quality Hardening
+  - **Self-Generated Artifact Exclusion**:
+    - `.codeprep` および `codeprep-output` を `DEFAULT_EXCLUDED_DIR_NAMES` と `RepositoryContextContainer` のデフォルト除外リストに追加。自身の解析出力JSONが次回解析で拾われる問題を根本排除。
+  - **Artifact Role Classification Fix**:
+    - `classifyArtifactRole` の誤分類を修正。`read-config.ts` や `packages/config/src/parse.ts` が CONFIG ではなく `IMPLEMENTATION` に正しく分類されるよう、ファイル名完全一致・特定拡張子・config命名パターン（`*.config.*`, `package.json`, `tsconfig*.json` 等）のみを `CONFIG` に限定。
+  - **Monorepo Test Boundary Hardening**:
+    - `extractRelatedTestEvidences` において、monorepo パッケージ境界（`packages/<pkg>/...`）およびファイル名（basename）完全一致を検証。別パッケージの同名テスト（例: `packages/parse/src/index.test.ts`）の誤検知を完全排除。
+  - **Relation Ontology & Classification**:
+    - `RelationClassifier` を新設。テキスト走査結果を構造解析（`CALLS`, `TESTS`, `REEXPORTS`, `IMPORTS`, `UNRESOLVED_REFERENCE`, `MENTIONS`）し、根拠に基づいたスコア帯と確信度を付与。
+    - README / CHANGELOG などの言及（`MENTIONS`）を score 20 / `RECALL_RESERVE` に分離し、PRIMARY impact に居座る問題を解決。
+  - **Symbol Binding & False-Positive Elimination**:
+    - Qualified Symbol に対する Relation 判定において、import / reexport 文のモジュール指定子を検証。別モジュールからの同名シンボル import を除外。未解決の参照・呼び出しは安全側に倒して `UNRESOLVED_REFERENCE` に降格。
+  - **Candidate Deduplication & Corroboration**:
+    - `CandidateAggregator` を新設。同一 path が複数 Relation から返された場合に 1 candidate へ集約し、`reasons` と `evidence` をマージ。裏付け関係数に応じた corroboration bonus を付与。
+  - **Indirect Dependency Impact (Depth 2)**:
+    - `AnalyzeImpactUseCase` にて、direct dependents（構造的依存: calls / imports / reexports のみ、mentions 除外）を起点とする indirect dependents（depth 2）の走査を追加（score: 50, reason: `indirect:dependent-reference`）。
+  - **Deterministic Repository Metadata**:
+    - `InspectTargetResult`, `RelatedTargetsResult`, `ImpactAnalysisResult` の全出力を `CanonicalRepositoryRef`（`{ id, root: '.', rootPath: '.' }`）に統一し、ホスト絶対パスの漏洩を防止。
+
 ## [0.8.26] - 2026-09-26
 - feat(analysis): Phase 7N-C.1 Qualified Symbol Target + Deterministic Repository Data Contract Hardening
   - **Qualified Symbol Target Model**:

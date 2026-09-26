@@ -25,16 +25,24 @@ export class TargetResolutionError extends Error {
   }
 }
 
+function isConfigArtifact(base: string): boolean {
+  if (base === 'package.json' || (base.startsWith('tsconfig') && base.endsWith('.json'))) return true;
+  if (/(?:^|\.)(?:eslint|prettier|vite|vitest|rollup|webpack|babel|jest|turbo|nx)\.config\.[a-z0-9]+$/i.test(base)) return true;
+  if (/\.(ya?ml|toml|ini)$/i.test(base)) return true;
+  if (base.startsWith('.') && !/\.(ts|tsx|js|jsx)$/i.test(base)) return true;
+  return false;
+}
+
 export function classifyArtifactRole(relativePath: string): CanonicalArtifactRole {
   const norm = relativePath.replace(/\\/g, '/').toLowerCase();
   const base = norm.split('/').pop() ?? '';
   if (norm.includes('__tests__') || base.includes('.test.') || base.includes('.spec.')) {
     return 'TEST';
   }
-  if (base.endsWith('.md') || norm.startsWith('docs/')) {
+  if (base.endsWith('.md') || base.endsWith('.mdx') || norm.startsWith('docs/') || norm.includes('/docs/')) {
     return 'DOC';
   }
-  if (base === 'package.json' || base.startsWith('tsconfig') || base.includes('config') || base.startsWith('.')) {
+  if (isConfigArtifact(base)) {
     return 'CONFIG';
   }
   if (/\.(ts|tsx|js|jsx|py|go|rs|java|c|cpp|rb)$/i.test(base)) {
