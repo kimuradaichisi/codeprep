@@ -14,8 +14,10 @@ import {
   compareEvidenceDeterministically,
   compareRelationsDeterministically,
 } from './analysisOrdering';
-import { classifyLineRelation } from './RelationClassifier';
+import { classifyLineRelation, type TargetContext } from './RelationClassifier';
 import { aggregateCandidates, type RawRelationCandidate } from './CandidateAggregator';
+import { SymbolChainResolver } from './SymbolChainResolver';
+import { WorkspacePackageResolver } from './WorkspacePackageResolver';
 
 function buildRelationDto(
   type: string,
@@ -59,14 +61,14 @@ async function collectOutgoingLiveRelations(
 
 async function collectIncomingLiveRelations(
   target: ResolvedTargetDto,
-  ports: RepositoryAnalysisPorts
+  ports: RepositoryAnalysisPorts,
+  targetCtx: TargetContext
 ): Promise<CanonicalRelationDto[]> {
   if (!ports.ripgrep) return [];
   try {
     const query = `\\b${target.name.replace(/\.[^.]+$/, '')}\\b`;
     const result = await ports.ripgrep.search(ports.project, query, 0);
     const rels: CanonicalRelationDto[] = [];
-    const targetCtx = { targetType: target.targetType, targetPath: target.path };
     for (const match of result.matches) {
       const posix = toRepositoryRelativePosixPath(match.relativePath, ports.project.rootPath);
       if (posix === target.path) continue;
@@ -138,13 +140,30 @@ function assembleInspectionResult(
   return { relations: allRelations, evidence, related };
 }
 
+async function buildTargetContext(
+  target: ResolvedTargetDto,
+  ports: RepositoryAnalysisPorts
+): Promise<TargetContext> {
+  const [symbolChain, workspacePackages] = await Promise.all([
+    SymbolChainResolver.resolveChain(target, ports),
+    new WorkspacePackageResolver(ports).getWorkspacePackages(),
+  ]);
+  return {
+    targetType: target.targetType,
+    targetPath: target.path,
+    symbolChain,
+    workspacePackages,
+  };
+}
+
 async function collectLiveRelations(
   target: ResolvedTargetDto,
   ports: RepositoryAnalysisPorts
 ): Promise<{ relations: CanonicalRelationDto[]; evidence: CanonicalEvidenceDto[]; related: CanonicalCandidateDto[] }> {
+  const targetCtx = await buildTargetContext(target, ports);
   const [outgoing, incoming, tests] = await Promise.all([
     collectOutgoingLiveRelations(target, ports),
-    collectIncomingLiveRelations(target, ports),
+    collectIncomingLiveRelations(target, ports, targetCtx),
     collectTestRelations(target, ports),
   ]);
   return assembleInspectionResult(target, outgoing, incoming, tests);

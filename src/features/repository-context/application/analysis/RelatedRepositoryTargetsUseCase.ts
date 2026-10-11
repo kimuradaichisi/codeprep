@@ -11,8 +11,10 @@ import type {
 import { classifyArtifactRole, RepositoryTargetResolver } from './RepositoryTargetResolver';
 import { extractRelatedTestEvidences } from '../CandidateEvidenceExtractors';
 import { toRepositoryRelativePosixPath } from '../../../../shared/path/pathNormalization';
-import { classifyLineRelation } from './RelationClassifier';
+import { classifyLineRelation, type TargetContext } from './RelationClassifier';
 import { aggregateCandidates, type RawRelationCandidate } from './CandidateAggregator';
+import { SymbolChainResolver } from './SymbolChainResolver';
+import { WorkspacePackageResolver } from './WorkspacePackageResolver';
 
 function createEvidenceDto(
   kind: string,
@@ -53,14 +55,14 @@ async function collectOutgoingDeps(
 
 async function collectIncomingRefs(
   target: ResolvedTargetDto,
-  ports: RepositoryAnalysisPorts
+  ports: RepositoryAnalysisPorts,
+  targetCtx: TargetContext
 ): Promise<CanonicalRelationDto[]> {
   if (!ports.ripgrep) return [];
   try {
     const query = `\\b${target.name.replace(/\.[^.]+$/, '')}\\b`;
     const result = await ports.ripgrep.search(ports.project, query, 0);
     const rels: CanonicalRelationDto[] = [];
-    const targetCtx = { targetType: target.targetType, targetPath: target.path };
     for (const match of result.matches) {
       const posix = toRepositoryRelativePosixPath(match.relativePath, ports.project.rootPath);
       if (posix === target.path) continue;
@@ -141,15 +143,32 @@ function toRawRelationCandidate(rel: CanonicalRelationDto): RawRelationCandidate
   };
 }
 
+async function buildTargetContext(
+  target: ResolvedTargetDto,
+  ports: RepositoryAnalysisPorts
+): Promise<TargetContext> {
+  const [symbolChain, workspacePackages] = await Promise.all([
+    SymbolChainResolver.resolveChain(target, ports),
+    new WorkspacePackageResolver(ports).getWorkspacePackages(),
+  ]);
+  return {
+    targetType: target.targetType,
+    targetPath: target.path,
+    symbolChain,
+    workspacePackages,
+  };
+}
+
 async function collectRelatedCandidates(
   target: ResolvedTargetDto,
   direction: RelationDirection,
   limit: number,
   ports: RepositoryAnalysisPorts
 ): Promise<CanonicalCandidateDto[]> {
+  const targetCtx = await buildTargetContext(target, ports);
   const [outgoing, incoming, tests] = await Promise.all([
     collectOutgoingDeps(target, ports),
-    collectIncomingRefs(target, ports),
+    collectIncomingRefs(target, ports, targetCtx),
     collectTestEdges(target, ports),
   ]);
   const filtered = filterByDirection([...outgoing, ...incoming, ...tests], direction);

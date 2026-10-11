@@ -5,9 +5,11 @@ import type { ImpactAnalysisInput, ImpactAnalysisResult, ResolvedTargetDto } fro
 import { classifyArtifactRole, RepositoryTargetResolver } from './RepositoryTargetResolver';
 import { extractRelatedTestEvidences } from '../CandidateEvidenceExtractors';
 import { toRepositoryRelativePosixPath } from '../../../../shared/path/pathNormalization';
-import { classifyLineRelation, type RelationClassification } from './RelationClassifier';
+import { classifyLineRelation, type RelationClassification, type TargetContext } from './RelationClassifier';
 import { aggregateCandidates, type RawRelationCandidate } from './CandidateAggregator';
 import type { CanonicalArtifactRole } from '../contract/CanonicalResultModel';
+import { SymbolChainResolver } from './SymbolChainResolver';
+import { WorkspacePackageResolver } from './WorkspacePackageResolver';
 
 function buildImpactEvidence(kind: string, path: string, targetPath: string, detail: string): CanonicalEvidenceDto {
   return {
@@ -48,13 +50,13 @@ function buildDirectCandidate(
 
 async function collectDirectDependents(
   target: ResolvedTargetDto,
-  ports: RepositoryAnalysisPorts
+  ports: RepositoryAnalysisPorts,
+  targetCtx: TargetContext
 ): Promise<RawRelationCandidate[]> {
   if (!ports.ripgrep) return [];
   try {
     const query = `\\b${target.name.replace(/\.[^.]+$/, '')}\\b`;
     const result = await ports.ripgrep.search(ports.project, query, 0);
-    const targetCtx = { targetType: target.targetType, targetPath: target.path };
     const candidates: RawRelationCandidate[] = [];
     for (const match of result.matches) {
       const posix = toRepositoryRelativePosixPath(match.relativePath, ports.project.rootPath);
@@ -108,8 +110,17 @@ async function collectIndirectDependents(
   target: ResolvedTargetDto,
   ports: RepositoryAnalysisPorts
 ): Promise<RawRelationCandidate[]> {
-  const structuralBases = directs
-    .filter((d) => d.role !== 'DOC' && ['calls', 'imports', 'reexports'].includes(d.relationType))
+  // For symbol targets, never expand through re-export barrels (e.g. index.ts).
+  // Only expand through actual direct consumers (imports/calls).
+  const validConsumers = directs.filter((d) => {
+    if (d.role === 'DOC') return false;
+    if (target.targetType === 'symbol') {
+      return d.relationType === 'imports' || d.relationType === 'calls';
+    }
+    return ['calls', 'imports'].includes(d.relationType);
+  });
+
+  const structuralBases = validConsumers
     .slice(0, 3)
     .map((d) => ({ path: d.path, base: d.path.split('/').pop()?.replace(/\.[^.]+$/, '') ?? '' }))
     .filter((b) => b.base.length > 2);
@@ -173,6 +184,38 @@ async function collectCoChangeImpacts(
   }
 }
 
+async function buildTargetContext(
+  target: ResolvedTargetDto,
+  ports: RepositoryAnalysisPorts
+): Promise<TargetContext> {
+  const [symbolChain, workspacePackages] = await Promise.all([
+    SymbolChainResolver.resolveChain(target, ports),
+    new WorkspacePackageResolver(ports).getWorkspacePackages(),
+  ]);
+  return {
+    targetType: target.targetType,
+    targetPath: target.path,
+    symbolChain,
+    workspacePackages,
+  };
+}
+
+async function collectAllImpactCandidates(
+  target: ResolvedTargetDto,
+  ports: RepositoryAnalysisPorts,
+  targetCtx: TargetContext,
+  limit?: number
+): Promise<CanonicalCandidateDto[]> {
+  const [directs, tests, coChanges] = await Promise.all([
+    collectDirectDependents(target, ports, targetCtx),
+    collectImpactTests(target, ports),
+    collectCoChangeImpacts(target, ports),
+  ]);
+  const indirects = await collectIndirectDependents(directs, target, ports);
+  const merged = [...directs, ...tests, ...coChanges, ...indirects];
+  return aggregateCandidates(merged, limit ?? 25);
+}
+
 export class AnalyzeImpactUseCase {
   constructor(private readonly ports: RepositoryAnalysisPorts) {}
 
@@ -185,14 +228,8 @@ export class AnalyzeImpactUseCase {
       this.ports.ripgrep,
       input.file
     );
-    const [directs, tests, coChanges] = await Promise.all([
-      collectDirectDependents(target, this.ports),
-      collectImpactTests(target, this.ports),
-      collectCoChangeImpacts(target, this.ports),
-    ]);
-    const indirects = await collectIndirectDependents(directs, target, this.ports);
-    const merged = [...directs, ...tests, ...coChanges, ...indirects];
-    const candidates = aggregateCandidates(merged, input.limit ?? 25);
+    const targetCtx = await buildTargetContext(target, this.ports);
+    const candidates = await collectAllImpactCandidates(target, this.ports, targetCtx, input.limit);
 
     return {
       schemaVersion: 1,

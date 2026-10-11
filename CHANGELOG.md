@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.8.28] - 2026-09-26
+- feat(analysis): Phase 7N-E Workspace Package Symbol Resolution + Symbol-Preserving Impact Graph
+  - **Workspace Package Resolution**:
+    - `WorkspacePackageResolver` を新設。Monorepo 内の `package.json`（name, exports, main, module, types）を走査・パースし、パッケージ名（例: `@changesets/config`）からエントリポイントへの解決を可能に。
+  - **Re-export Chain Resolution**:
+    - `SymbolChainResolver` を新設。`impl.ts::foo` → `index.ts::foo` などの再公開チェーンを最大 3 ホップ追跡し、再公開されたシンボルの識別子セット（Symbol Identity）を維持。
+  - **Import Binding & Alias Import**:
+    - `RelationClassifier` を強化。Workspace パッケージ経由の named import（`import { foo } from "@mono/pkg-a"`）およびエイリアス import（`import { foo as localFoo } from "@mono/pkg-a"`）を `IMPORTS` (confidence: high, source: `resolved-workspace-binding`) として決定論的にバインド。
+    - 同一パッケージの別シンボル import（`import { bar } from "@mono/pkg-a"`）は対象シンボル impact から完全に除外。
+  - **Symbol-Preserving Indirect Impact & Barrel Leakage Elimination**:
+    - `AnalyzeImpactUseCase` において、re-export barrel ファイル（`index.ts` 等）を起点としたファイルレベル無差別展開を禁止。
+    - シンボルターゲットの indirect 展開は、真にシンボルを消費している direct consumers（`imports` / `calls`）のみを経由するように制約。`site/.vitepress/config.ts` や `eslint.config.js` などの無関係なファイルの混入を根本排除。
+  - **Context Ranking PoC Harness (Ollama Ornith / Gemini)**:
+    - `evaluation/llm-context-ranking/` に小型LLM（Ollama / Ornith 9B）およびクラウドモデル（Gemini 2.5 Flash）を用いた候補再順位付け定量評価ハーネスを新設。
+    - `CandidateSnapshot`: 既存CLI Raw JSON（inspect / related / impact）の正規化、重複集約、除外パスフィルタ、Evidence紐付け。
+    - `CandidateRanker` & Adapters: `DeterministicRanker`（Baseline）、`OllamaRanker`（HTTP /api/chat）、`GeminiRanker`（REST API、明示承認制）。
+    - `RankingValidator`: JSON構文、候補ID完全一致（未知・重複・欠落拒否）、Evidence ID整合性検証。
+    - `EvaluationMetrics`: Coverage、Precision@k、Recall@k、MRR、nDCG@k、時間・トークン・コスト計測。
+    - オフラインモックによるユニットテストおよび結合テスト（19テスト）を完備。
+
+
 ## [0.8.27] - 2026-09-26
 - feat(analysis): Phase 7N-D Relation Semantics & Ranking Quality Hardening
   - **Self-Generated Artifact Exclusion**:
