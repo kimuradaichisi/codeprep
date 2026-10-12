@@ -4,12 +4,16 @@
 import type { RepositoryAnalysisPorts } from './analysisPorts';
 import type { ResolvedTargetDto } from './analysisTypes';
 import { toRepositoryRelativePosixPath } from '../../../../shared/path/pathNormalization';
+import type { WorkspacePackageDto } from './WorkspacePackageResolver';
+import type { CanonicalEvidenceDto } from '../contract/CanonicalResultModel';
 
 export interface SymbolIdentity {
   readonly file: string;
   readonly name: string;
   readonly declarationLine?: number;
   readonly kind?: string;
+  readonly parent?: SymbolIdentity;
+  readonly evidenceChain?: readonly CanonicalEvidenceDto[];
 }
 
 export interface SymbolChain {
@@ -40,25 +44,29 @@ function parseReexportLine(
   if (!specifierMatch?.[1]) return null;
   const specifier = specifierMatch[1];
 
-  // export * from './parse'
   if (/^export\s+\*\s+from\b/.test(trimmed)) {
     return { exportedName: targetName, specifier };
   }
 
-  // export { readConfig as customName } from './parse'
   const aliasRegex = new RegExp(`\\b${targetName}\\s+as\\s+([A-Za-z0-9_$]+)`);
   const aliasMatch = trimmed.match(aliasRegex);
   if (aliasMatch?.[1]) {
     return { exportedName: aliasMatch[1], specifier };
   }
 
-  // export { readConfig } from './parse'
   const directRegex = new RegExp(`\\b${targetName}\\b`);
   if (directRegex.test(trimmed)) {
     return { exportedName: targetName, specifier };
   }
 
   return null;
+}
+
+function parseExportDecl(line: string, targetName: string): boolean {
+  const trimmed = line.trim();
+  if (!trimmed.startsWith('export ')) return false;
+  const declRegex = new RegExp(`^export\\s+(?:async\\s+)?(?:function\\*?|const|let|var|class)\\s+${targetName}\\b`);
+  return declRegex.test(trimmed);
 }
 
 function doesSpecifierTargetFile(
@@ -80,16 +88,34 @@ function doesSpecifierTargetFile(
   return specifierBase === targetBase && targetStem.endsWith(specifierStem);
 }
 
+function doesSpecifierTarget(
+  specifier: string,
+  fromFile: string,
+  targetFile: string,
+  workspacePackages?: readonly WorkspacePackageDto[]
+): boolean {
+  if (doesSpecifierTargetFile(specifier, fromFile, targetFile)) return true;
+  if (!workspacePackages) return false;
+  const normTarget = normalizePosix(targetFile);
+  for (const pkg of workspacePackages) {
+    if (specifier === pkg.name || specifier.startsWith(`${pkg.name}/`)) {
+      if (pkg.entryPoints.some((ep) => normalizePosix(ep) === normTarget)) return true;
+    }
+  }
+  return false;
+}
+
 export class SymbolChainResolver {
   private static async expandChainGeneration(
     currentGen: readonly SymbolIdentity[],
     ports: RepositoryAnalysisPorts,
     visited: Set<string>,
-    chain: SymbolIdentity[]
+    chain: SymbolIdentity[],
+    workspacePackages?: readonly WorkspacePackageDto[]
   ): Promise<SymbolIdentity[]> {
     const nextGen: SymbolIdentity[] = [];
     for (const current of currentGen) {
-      const found = await this.findReexportsForSymbol(current, ports, visited);
+      const found = await this.findReexportsForSymbol(current, ports, visited, workspacePackages);
       for (const item of found) {
         visited.add(item.file);
         chain.push(item);
@@ -101,13 +127,15 @@ export class SymbolChainResolver {
 
   public static async resolveChain(
     target: ResolvedTargetDto,
-    ports: RepositoryAnalysisPorts
+    ports: RepositoryAnalysisPorts,
+    workspacePackages?: readonly WorkspacePackageDto[]
   ): Promise<SymbolChain> {
     const root: SymbolIdentity = {
       file: target.path,
       name: target.name,
       declarationLine: target.location?.startLine,
       kind: target.kind,
+      evidenceChain: [],
     };
     if (target.targetType !== 'symbol' || !ports.ripgrep) {
       return this.createChainResult(root, [root]);
@@ -118,15 +146,88 @@ export class SymbolChainResolver {
     let currentGen = [root];
 
     for (let depth = 0; depth < 3 && currentGen.length > 0; depth++) {
-      currentGen = await this.expandChainGeneration(currentGen, ports, visitedFiles, chain);
+      currentGen = await this.expandChainGeneration(currentGen, ports, visitedFiles, chain, workspacePackages);
     }
     return this.createChainResult(root, chain);
+  }
+
+  private static checkFileForWrapper(
+    posix: string,
+    symbol: SymbolIdentity,
+    content: string,
+    workspacePackages?: readonly WorkspacePackageDto[]
+  ): SymbolIdentity | null {
+    const lines = content.split('\n');
+    if (!lines.some((l) => parseExportDecl(l, symbol.name))) return null;
+
+    const hasImport = lines.some((l) => {
+      const trimmed = l.trim();
+      if (!trimmed.startsWith('import ')) return false;
+      const m = trimmed.match(/\bfrom\s+['"]([^'"]+)['"]/);
+      if (!m?.[1]) return false;
+      const symRegex = new RegExp(`\\b${symbol.name}\\b`);
+      return symRegex.test(trimmed) && doesSpecifierTarget(m[1], posix, symbol.file, workspacePackages);
+    });
+
+    return hasImport ? this.createChildIdentity(posix, symbol.name, 'wrapper', symbol) : null;
+  }
+
+  private static createChildIdentity(
+    posix: string,
+    name: string,
+    kind: 'reexport' | 'wrapper',
+    parent: SymbolIdentity,
+    declarationLine?: number
+  ): SymbolIdentity {
+    const edgeKind = kind === 'wrapper' ? 'wrapper' : 'reexports';
+    const detail = kind === 'wrapper'
+      ? `wraps ${name} from ${parent.file}`
+      : `reexports ${name} from ${parent.file}`;
+    const hopEdge: CanonicalEvidenceDto = {
+      id: `impact:${edgeKind}:${posix}->${parent.file}`,
+      kind: edgeKind,
+      path: posix,
+      relatedPath: parent.file,
+      relatedSymbol: name,
+      detail,
+    };
+    return {
+      file: posix,
+      name,
+      declarationLine,
+      kind,
+      parent,
+      evidenceChain: [hopEdge, ...(parent.evidenceChain ?? [])],
+    };
+  }
+
+  private static async inspectMatchItem(
+    posix: string,
+    excerpts: readonly { startLine: number; content: string }[],
+    symbol: SymbolIdentity,
+    ports: RepositoryAnalysisPorts,
+    workspacePackages?: readonly WorkspacePackageDto[]
+  ): Promise<SymbolIdentity | null> {
+    for (const ex of excerpts) {
+      const parsed = parseReexportLine(ex.content, symbol.name);
+      if (parsed && doesSpecifierTarget(parsed.specifier, posix, symbol.file, workspacePackages)) {
+        return this.createChildIdentity(posix, parsed.exportedName, 'reexport', symbol, ex.startLine);
+      }
+    }
+    try {
+      const content = await ports.fileContentPort.read(ports.project, posix);
+      if (!content) return null;
+      return this.checkFileForWrapper(posix, symbol, content, workspacePackages);
+    } catch {
+      return null;
+    }
   }
 
   private static async findReexportsForSymbol(
     symbol: SymbolIdentity,
     ports: RepositoryAnalysisPorts,
-    visited: Set<string>
+    visited: Set<string>,
+    workspacePackages?: readonly WorkspacePackageDto[]
   ): Promise<SymbolIdentity[]> {
     if (!ports.ripgrep) return [];
     try {
@@ -135,19 +236,8 @@ export class SymbolChainResolver {
       for (const m of res.matches) {
         const posix = toRepositoryRelativePosixPath(m.relativePath, ports.project.rootPath);
         if (visited.has(posix)) continue;
-        for (const ex of m.excerpts ?? []) {
-          const parsed = parseReexportLine(ex.content, symbol.name);
-          if (!parsed) continue;
-          if (doesSpecifierTargetFile(parsed.specifier, posix, symbol.file)) {
-            results.push({
-              file: posix,
-              name: parsed.exportedName,
-              declarationLine: ex.startLine,
-              kind: 'reexport',
-            });
-            break;
-          }
-        }
+        const item = await this.inspectMatchItem(posix, m.excerpts ?? [], symbol, ports, workspacePackages);
+        if (item) results.push(item);
       }
       return results;
     } catch {

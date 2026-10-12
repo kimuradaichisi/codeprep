@@ -21,6 +21,15 @@ All notable changes to this project will be documented in this file.
     - `RankingValidator`: JSON構文、候補ID完全一致（未知・重複・欠落拒否）、Evidence ID整合性検証。
     - `EvaluationMetrics`: Coverage、Precision@k、Recall@k、MRR、nDCG@k、時間・トークン・コスト計測。
     - オフラインモックによるユニットテストおよび結合テスト（19テスト）を完備。
+  - **Phase 7N-F Bounded Symbol-Aware Impact Resolution & Evidence Hop Chain**:
+    - `SymbolChainResolver` を強化。ターゲットシンボルを import し同名シンボルを export するラッパー定義（`export function/async function/const <name>`）および workspace パッケージ越しのシンボル解決をチェーン（SymbolChain）として自動登録。親ノードへのホップエッジ（`reexports`, `wrapper`）を `evidenceChain` として追跡。
+    - `RelationClassifier` と連携し、ラッパー経由のシンボルインポート（例: `import { readConfig } from "../../utils/read-config.ts"`）を決定論的にバインド（`imports`, `resolved-local-binding`）。同ファイルの別シンボルインポートは厳密に除外。
+    - **Evidence 正確性と実在エッジ保存**:
+      - 存在しない直接インポートエッジ（`commands/add/index.ts -> parse.ts`）の捏造を完全排除。実在する参照先（`read-config.ts`）を `relatedPath` に記録。
+      - Candidate の `evidence` 配列に中間ホップからターゲットまでの解決済みエッジ列を完全保持し、JSON のみから呼び出し経路の機械的復元を可能に。
+      - 間接ラッパー経由の候補には明確な reason code `indirect:wrapped-import` を付与し、直接インポート（`incoming:imports`）との機械的区別を実現。
+    - `AnalyzeImpactUseCase` において、シンボルターゲットにおける粗いファイル単位 basename 検索による無差別間接展開を排除し、普遍的エントリポイント名（`index` 等）からの設定・ビルドファイル誤検知（False Positives: 9件）を完全一掃。
+    - Changesets 実 Dogfood において、Gold-I（変更波及影響 12件）の Candidate Pool Coverage を 41.7% から 100.0% へ飛躍的に向上、P@5: 100.0%, nDCG@5: 1.000 を達成。
 
 
 ## [0.8.27] - 2026-09-26

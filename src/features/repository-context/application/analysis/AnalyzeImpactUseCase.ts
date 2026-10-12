@@ -8,7 +8,7 @@ import { toRepositoryRelativePosixPath } from '../../../../shared/path/pathNorma
 import { classifyLineRelation, type RelationClassification, type TargetContext } from './RelationClassifier';
 import { aggregateCandidates, type RawRelationCandidate } from './CandidateAggregator';
 import type { CanonicalArtifactRole } from '../contract/CanonicalResultModel';
-import { SymbolChainResolver } from './SymbolChainResolver';
+import { SymbolChainResolver, type SymbolIdentity } from './SymbolChainResolver';
 import { WorkspacePackageResolver } from './WorkspacePackageResolver';
 
 function buildImpactEvidence(kind: string, path: string, targetPath: string, detail: string): CanonicalEvidenceDto {
@@ -30,21 +30,42 @@ function scoreForRelationType(relType: string): number {
   return 20;
 }
 
+function isChainWrapped(identity?: SymbolIdentity): boolean {
+  let curr: SymbolIdentity | undefined = identity;
+  while (curr) {
+    if (curr.kind === 'wrapper') return true;
+    curr = curr.parent;
+  }
+  return false;
+}
+
 function buildDirectCandidate(
   posix: string,
   role: CanonicalArtifactRole,
   c: RelationClassification,
   targetPath: string
 ): RawRelationCandidate {
+  const isWrapperIndirect = isChainWrapped(c.matchedSymbolIdentity);
+  const effectiveRelatedPath = c.matchedTargetFile ?? targetPath;
+
+  const directEdge = buildImpactEvidence(
+    c.relationType,
+    posix,
+    effectiveRelatedPath,
+    `${c.relationType} in ${posix}`
+  );
+  const chainEvidences = c.matchedSymbolIdentity?.evidenceChain ?? [];
+  const allEvidences = [directEdge, ...chainEvidences];
+
   return {
     path: posix,
     relationType: c.relationType,
     direction: 'incoming',
-    score: scoreForRelationType(c.relationType),
+    score: isWrapperIndirect ? 78 : scoreForRelationType(c.relationType),
     role,
     projectionRole: role === 'DOC' ? 'RECALL_RESERVE' : role === 'TEST' ? 'SUPPORTING' : 'PRIMARY',
-    reason: `incoming:${c.relationType}`,
-    evidence: [buildImpactEvidence(c.relationType, posix, targetPath, `${c.relationType} in ${posix}`)],
+    reason: isWrapperIndirect ? 'indirect:wrapped-import' : `incoming:${c.relationType}`,
+    evidence: allEvidences,
   };
 }
 
@@ -110,20 +131,22 @@ async function collectIndirectDependents(
   target: ResolvedTargetDto,
   ports: RepositoryAnalysisPorts
 ): Promise<RawRelationCandidate[]> {
-  // For symbol targets, never expand through re-export barrels (e.g. index.ts).
-  // Only expand through actual direct consumers (imports/calls).
+  // For symbol targets, indirect propagation is bound via SymbolChain (re-exports & wrappers).
+  // Crude file-basename expansion leaks unrelated symbols and configs.
+  if (target.targetType === 'symbol') {
+    return [];
+  }
+
   const validConsumers = directs.filter((d) => {
     if (d.role === 'DOC') return false;
-    if (target.targetType === 'symbol') {
-      return d.relationType === 'imports' || d.relationType === 'calls';
-    }
     return ['calls', 'imports'].includes(d.relationType);
   });
 
+  const genericBasenames = new Set(['index', 'main', 'cli', 'config', 'types', 'utils']);
   const structuralBases = validConsumers
-    .slice(0, 3)
     .map((d) => ({ path: d.path, base: d.path.split('/').pop()?.replace(/\.[^.]+$/, '') ?? '' }))
-    .filter((b) => b.base.length > 2);
+    .filter((b) => b.base.length > 2 && !genericBasenames.has(b.base.toLowerCase()))
+    .slice(0, 3);
   const directSet = new Set(directs.map((d) => d.path));
   const results: RawRelationCandidate[] = [];
   for (const item of structuralBases) {
@@ -188,10 +211,8 @@ async function buildTargetContext(
   target: ResolvedTargetDto,
   ports: RepositoryAnalysisPorts
 ): Promise<TargetContext> {
-  const [symbolChain, workspacePackages] = await Promise.all([
-    SymbolChainResolver.resolveChain(target, ports),
-    new WorkspacePackageResolver(ports).getWorkspacePackages(),
-  ]);
+  const workspacePackages = await new WorkspacePackageResolver(ports).getWorkspacePackages();
+  const symbolChain = await SymbolChainResolver.resolveChain(target, ports, workspacePackages);
   return {
     targetType: target.targetType,
     targetPath: target.path,

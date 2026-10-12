@@ -2,7 +2,7 @@
  * Copyright 2026 CodePrep Contributors
  */
 import type { CanonicalArtifactRole } from '../contract/CanonicalResultModel';
-import type { SymbolChain } from './SymbolChainResolver';
+import type { SymbolChain, SymbolIdentity } from './SymbolChainResolver';
 import type { WorkspacePackageDto } from './WorkspacePackageResolver';
 
 export type ClassifiedRelationType =
@@ -20,6 +20,8 @@ export interface RelationClassification {
   readonly tier: number;
   readonly baseScore: number;
   readonly source?: string;
+  readonly matchedTargetFile?: string;
+  readonly matchedSymbolIdentity?: SymbolIdentity;
 }
 
 export interface TargetContext {
@@ -108,25 +110,51 @@ function doesWorkspacePackageMatch(
   return false;
 }
 
+interface ModuleTargetMatch {
+  readonly matched: boolean;
+  readonly isWorkspace: boolean;
+  readonly matchedTargetFile?: string;
+  readonly matchedIdentity?: SymbolIdentity;
+}
+
+function matchWorkspaceTarget(
+  specifier: string,
+  targetContext: TargetContext
+): ModuleTargetMatch {
+  if (!targetContext.workspacePackages) return { matched: false, isWorkspace: false };
+  for (const pkg of targetContext.workspacePackages) {
+    if (specifier === pkg.name || specifier.startsWith(`${pkg.name}/`)) {
+      for (const ep of pkg.entryPoints) {
+        const normEp = normalizePosix(ep);
+        if (normEp === normalizePosix(targetContext.targetPath)) {
+          return { matched: true, isWorkspace: true, matchedTargetFile: targetContext.targetPath };
+        }
+        const id = targetContext.symbolChain?.chain.find((c) => normalizePosix(c.file) === normEp);
+        if (id) {
+          return { matched: true, isWorkspace: true, matchedTargetFile: id.file, matchedIdentity: id };
+        }
+      }
+    }
+  }
+  return { matched: false, isWorkspace: false };
+}
+
 function doesModuleTargetSymbol(
   specifier: string,
   fromFilePath: string,
   targetContext: TargetContext
-): { matched: boolean; isWorkspace: boolean } {
+): ModuleTargetMatch {
   if (doesLocalModuleMatchTarget(specifier, fromFilePath, targetContext.targetPath)) {
-    return { matched: true, isWorkspace: false };
+    return { matched: true, isWorkspace: false, matchedTargetFile: targetContext.targetPath };
   }
   if (targetContext.symbolChain) {
     for (const identity of targetContext.symbolChain.chain) {
       if (doesLocalModuleMatchTarget(specifier, fromFilePath, identity.file)) {
-        return { matched: true, isWorkspace: false };
+        return { matched: true, isWorkspace: false, matchedTargetFile: identity.file, matchedIdentity: identity };
       }
     }
   }
-  if (doesWorkspacePackageMatch(specifier, targetContext)) {
-    return { matched: true, isWorkspace: true };
-  }
-  return { matched: false, isWorkspace: false };
+  return matchWorkspaceTarget(specifier, targetContext);
 }
 
 function isSymbolImported(
@@ -159,6 +187,8 @@ function matchSymbolImportRelation(
       tier: 2,
       baseScore: 80,
       source: check.isWorkspace ? 'resolved-workspace-binding' : 'resolved-local-binding',
+      matchedTargetFile: check.matchedTargetFile,
+      matchedSymbolIdentity: check.matchedIdentity,
     };
   }
   if (trimmed.includes('* as ') && doesModuleTargetSymbol(specifier, fromFilePath, targetContext).matched) {
@@ -180,7 +210,15 @@ function matchSymbolCodeRelation(
   if (isReexport && specifier) {
     const check = doesModuleTargetSymbol(specifier, fromFilePath, targetContext);
     if (!check.matched) return null;
-    return { relationType: 'reexports', confidence: 'high', tier: 1, baseScore: 85, source: 'resolved-reexport' };
+    return {
+      relationType: 'reexports',
+      confidence: 'high',
+      tier: 1,
+      baseScore: 85,
+      source: 'resolved-reexport',
+      matchedTargetFile: check.matchedTargetFile,
+      matchedSymbolIdentity: check.matchedIdentity,
+    };
   }
   if (isImport && specifier) {
     return matchSymbolImportRelation(trimmed, specifier, targetName, fromFilePath, targetContext);

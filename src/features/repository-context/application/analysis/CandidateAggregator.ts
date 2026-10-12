@@ -46,17 +46,27 @@ function deduplicateEvidences(evidences: readonly CanonicalEvidenceDto[]): Canon
   return result;
 }
 
-function mergeGroup(path: string, group: readonly RawRelationCandidate[]): CanonicalCandidateDto {
+function filterEffectiveGroup(group: readonly RawRelationCandidate[]): readonly RawRelationCandidate[] {
+  const hasResolved = group.some((g) =>
+    ['imports', 'reexports', 'calls', 'tests'].includes(g.relationType)
+  );
+  return hasResolved ? group.filter((g) => g.relationType !== 'unresolved-reference') : group;
+}
+
+function calculateGroupScore(group: readonly RawRelationCandidate[]): number {
   const maxScore = Math.max(...group.map((g) => g.score));
   const isDocOnly = group.every((g) => g.role === 'DOC' || g.relationType === 'mentions');
-  const corroborationBonus = group.length > 1 && !isDocOnly ? Math.min(10, (group.length - 1) * 3) : 0;
-  const score = Math.min(100, maxScore + corroborationBonus);
+  const bonus = group.length > 1 && !isDocOnly ? Math.min(10, (group.length - 1) * 3) : 0;
+  return Math.min(100, maxScore + bonus);
+}
 
-  const bestItem = [...group].sort((a, b) => b.score - a.score)[0]!;
-  const reasons = Array.from(new Set(group.map((g) => g.reason)));
-  const allEvidences = deduplicateEvidences(group.flatMap((g) => g.evidence));
-  const relationTypes = group.map((g) => g.relationType);
-  const projectionRole = resolveProjectionRole(bestItem.role, relationTypes);
+function mergeGroup(path: string, group: readonly RawRelationCandidate[]): CanonicalCandidateDto {
+  const effective = filterEffectiveGroup(group);
+  const score = calculateGroupScore(effective);
+  const bestItem = [...effective].sort((a, b) => b.score - a.score)[0]!;
+  const reasons = Array.from(new Set(effective.map((g) => g.reason)));
+  const evidence = deduplicateEvidences(effective.flatMap((g) => g.evidence));
+  const projectionRole = resolveProjectionRole(bestItem.role, effective.map((g) => g.relationType));
 
   return {
     id: path,
@@ -71,7 +81,7 @@ function mergeGroup(path: string, group: readonly RawRelationCandidate[]): Canon
     source: 'deterministic',
     reasons,
     matchedTerms: [],
-    evidence: allEvidences,
+    evidence,
   };
 }
 

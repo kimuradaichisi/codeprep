@@ -147,10 +147,8 @@ async function buildTargetContext(
   target: ResolvedTargetDto,
   ports: RepositoryAnalysisPorts
 ): Promise<TargetContext> {
-  const [symbolChain, workspacePackages] = await Promise.all([
-    SymbolChainResolver.resolveChain(target, ports),
-    new WorkspacePackageResolver(ports).getWorkspacePackages(),
-  ]);
+  const workspacePackages = await new WorkspacePackageResolver(ports).getWorkspacePackages();
+  const symbolChain = await SymbolChainResolver.resolveChain(target, ports, workspacePackages);
   return {
     targetType: target.targetType,
     targetPath: target.path,
