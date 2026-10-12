@@ -12,7 +12,6 @@ import {
   createPrepareContextPackV2UseCase,
   assertKnowledgeDbAvailable,
 } from '../../../src/features/repository-context/infrastructure/workingset/createPrepareContextPackV2UseCase';
-import type { RepositoryContextContainer } from '../../../src/features/repository-context/infrastructure/composition/RepositoryContextContainer';
 import { PrepareContextProjectionUseCase } from '../../../src/features/repository-context/application/projection/PrepareContextProjectionUseCase';
 import { McpRequestParser, type ParsedMcpPrepareInput } from './mcpRequestParser';
 
@@ -109,7 +108,7 @@ async function executeWithStandAloneStore(
   input: ParsedMcpPrepareInput
 ): Promise<ContextPackV2 | ContextProjection> {
   assertKnowledgeDbAvailable(container.project.rootPath);
-  const { useCase, store } = createPrepareContextPackV2UseCase(container as unknown as RepositoryContextContainer);
+  const { useCase, store } = createPrepareContextPackV2UseCase(container);
   const projectionUseCase = new PrepareContextProjectionUseCase(useCase);
   try {
     const snapshotId = await resolveSnapshotId(store, container.project.name);

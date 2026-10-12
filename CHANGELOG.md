@@ -30,6 +30,14 @@ All notable changes to this project will be documented in this file.
       - 間接ラッパー経由の候補には明確な reason code `indirect:wrapped-import` を付与し、直接インポート（`incoming:imports`）との機械的区別を実現。
     - `AnalyzeImpactUseCase` において、シンボルターゲットにおける粗いファイル単位 basename 検索による無差別間接展開を排除し、普遍的エントリポイント名（`index` 等）からの設定・ビルドファイル誤検知（False Positives: 9件）を完全一掃。
     - Changesets 実 Dogfood において、Gold-I（変更波及影響 12件）の Candidate Pool Coverage を 41.7% から 100.0% へ飛躍的に向上、P@5: 100.0%, nDCG@5: 1.000 を達成。
+  - **Phase 7N-G Orchestrator Boundary Refactor**:
+    - **PrepareContextPackDependencies Interface**:
+      - `createPrepareContextPackV2UseCase` の引数型から具象の `RepositoryContextContainer` を完全撤廃し、必要最小限の依存（`project`, `fileContentPort`, `discoverUseCase`）のみを定義したインターフェース `PrepareContextPackDependencies` を新設。
+    - **Safe Type Boundary in MCP Tool**:
+      - `apps/mcp/tools/prepareContextTool.ts` に存在していた `container as unknown as RepositoryContextContainer` の二重強制キャストを撤廃。`McpContextContainer` を型安全に `createPrepareContextPackV2UseCase` に直接注入。
+    - **Behavioral & Contract Parity Verified**:
+      - CLI `context prepare` の fast / standard / knowledge 各戦略、および `KNOWLEDGE_MISSING` エラー契約の完全一致を検証。Phase 7N-F で導入された impact evidence chain（`imports -> wrapper -> reexports`）の非破壊動作を保証。
+
 
 
 ## [0.8.27] - 2026-09-26

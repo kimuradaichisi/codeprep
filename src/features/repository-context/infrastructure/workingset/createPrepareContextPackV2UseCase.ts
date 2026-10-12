@@ -4,14 +4,21 @@
  */
 import * as path from 'path';
 import * as fs from 'fs';
-import type { RepositoryContextContainer } from '../composition/RepositoryContextContainer';
+import type { Project } from '../../domain/Project';
+import type { FileContentPort } from '../../application/ports';
+import type { DiscoverEntryPointCandidatesUseCase } from '../../application/DiscoverEntryPointCandidatesUseCase';
 import { SqliteRepositoryKnowledgeStore } from '../knowledge/sqlite/SqliteRepositoryKnowledgeStore';
 import { QueryRelevantSubgraphUseCase } from '../../application/ir/query/QueryRelevantSubgraphUseCase';
 import { DefaultSourceExtractor } from './DefaultSourceExtractor';
 import { BuildContextPackV2UseCase } from '../../application/workingset/BuildContextPackV2UseCase';
 import { PrepareContextPackV2UseCase } from '../../application/workingset/PrepareContextPackV2UseCase';
-
 import { GitCliRevisionAdapter } from '../git/GitCliRevisionAdapter';
+
+export interface PrepareContextPackDependencies {
+  readonly project: Project;
+  readonly fileContentPort: FileContentPort;
+  readonly discoverUseCase?: DiscoverEntryPointCandidatesUseCase;
+}
 
 export interface CreatePrepareContextPackV2Options {
   readonly dbPath?: string;
@@ -36,14 +43,14 @@ export function assertKnowledgeDbAvailable(workspaceRoot: string, dbPath?: strin
 }
 
 export function createPrepareContextPackV2UseCase(
-  container: RepositoryContextContainer,
+  deps: PrepareContextPackDependencies,
   options?: CreatePrepareContextPackV2Options | string
 ): { useCase: PrepareContextPackV2UseCase; store: SqliteRepositoryKnowledgeStore } {
   const opts: CreatePrepareContextPackV2Options = typeof options === 'string'
     ? { dbPath: options }
     : options ?? {};
 
-  const root = container.project.rootPath;
+  const root = deps.project.rootPath;
   const resolvedDbPath = resolveKnowledgeDbPath(root, opts.dbPath);
   if (!opts.skipDbCheck) {
     assertKnowledgeDbAvailable(root, resolvedDbPath);
@@ -54,21 +61,21 @@ export function createPrepareContextPackV2UseCase(
     dbPath: resolvedDbPath,
   });
 
-  return { useCase: buildUseCaseInstance(container, store), store };
+  return { useCase: buildUseCaseInstance(deps, store), store };
 }
 
 function buildUseCaseInstance(
-  container: RepositoryContextContainer,
+  deps: PrepareContextPackDependencies,
   store: SqliteRepositoryKnowledgeStore
 ): PrepareContextPackV2UseCase {
   const querySubgraphUseCase = new QueryRelevantSubgraphUseCase(store);
-  const extractor = new DefaultSourceExtractor(container.fileContentPort);
+  const extractor = new DefaultSourceExtractor(deps.fileContentPort);
   const buildContextPackV2UseCase = new BuildContextPackV2UseCase(extractor);
   const revisionPort = new GitCliRevisionAdapter();
 
   return new PrepareContextPackV2UseCase({
     querySubgraphUseCase,
-    discoverUseCase: container.discoverUseCase,
+    discoverUseCase: deps.discoverUseCase,
     buildContextPackV2UseCase,
     revisionPort,
     knowledgeStore: store,
