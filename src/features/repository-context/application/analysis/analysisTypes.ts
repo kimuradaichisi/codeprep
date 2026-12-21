@@ -5,7 +5,6 @@ import type {
   CanonicalArtifactRole,
   CanonicalCandidateDto,
   CanonicalEvidenceDto,
-  CanonicalProjectionRole,
 } from '../contract/CanonicalResultModel';
 
 export type CanonicalConfidence = 'high' | 'medium' | 'low';

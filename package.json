@@ -480,7 +480,6 @@
     "dev:verify:fast": "ts-node scripts/dev-harness/verify.ts --mode fast",
     "dev:verify:scope": "ts-node scripts/dev-harness/verify.ts --mode scope",
     "dev:verify:final": "ts-node scripts/dev-harness/verify.ts --mode final",
-    "dev:eval": "ts-node scripts/dev-harness/repositoryEval.ts",
     "dev:phase:finish": "ts-node scripts/dev-harness/phaseFinish.ts",
     "verify:fast": "npm run dev:verify:fast",
     "verify:scope": "npm run dev:verify:scope",

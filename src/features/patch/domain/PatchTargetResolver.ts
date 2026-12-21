@@ -1,57 +1,70 @@
 import { PatchCandidate, ResolvedPatch } from './PatchCandidate';
 
+type MatchState = {
+    targetPath?: string;
+    confidence: number;
+    reasons: string[];
+};
+
 export class PatchTargetResolver {
     resolve(candidate: PatchCandidate, workspaceFiles: string[], recentFiles: string[] = []): ResolvedPatch {
-        const reasons: string[] = [];
-        let confidence = 0;
-        let targetPath: string | undefined;
+        const state = this.matchByPathHint(candidate.pathHint, workspaceFiles);
+        this.applyRecentnessBonus(state, recentFiles);
+        this.applyFallbacks(state, workspaceFiles, recentFiles);
 
-        if (candidate.pathHint) {
-            const exact = workspaceFiles.find(f => f === candidate.pathHint);
-            if (exact) {
-                targetPath = exact;
-                confidence += 80;
-                reasons.push('path exact match');
-            } else {
-                const suffix = workspaceFiles.find(f => f.endsWith(candidate.pathHint!));
-                if (suffix) {
-                    targetPath = suffix;
-                    confidence += 60;
-                    reasons.push('path suffix match');
-                }
-            }
+        return {
+            candidate,
+            targetPath: state.targetPath,
+            // 表示用に信頼度を 100 で上限クリップする
+            confidence: Math.min(state.confidence, 100),
+            reasons: state.reasons,
+        };
+    }
+
+    private matchByPathHint(pathHint: string | undefined, workspaceFiles: string[]): MatchState {
+        if (!pathHint) return { confidence: 0, reasons: [] };
+
+        const exact = workspaceFiles.find(f => f === pathHint);
+        if (exact) {
+            return { targetPath: exact, confidence: 80, reasons: ['path exact match'] };
         }
 
-        // If path hint matched but the matched file appears in recentFiles, give a small boost
-        if (targetPath && recentFiles.length > 0) {
-            const idx = recentFiles.findIndex(r => r === targetPath);
-            if (idx >= 0) {
-                const bonus = Math.max(20 - idx * 2, 5);
-                confidence += bonus;
-                reasons.push('recentness bonus');
-            }
+        const suffix = workspaceFiles.find(f => f.endsWith(pathHint));
+        if (suffix) {
+            return { targetPath: suffix, confidence: 60, reasons: ['path suffix match'] };
         }
 
-        // When no path hint resolved, prefer recentFiles by ordering (recentFiles[0] is best)
-        if (!targetPath && recentFiles.length > 0) {
-            targetPath = recentFiles[0];
-            const idx = 0;
-            const bonus = Math.max(40 - idx * 3, 5);
-            confidence += bonus;
-            reasons.push('recent file fallback');
+        return { confidence: 0, reasons: [] };
+    }
+
+    private applyRecentnessBonus(state: MatchState, recentFiles: string[]): void {
+        if (!state.targetPath || recentFiles.length === 0) return;
+
+        const idx = recentFiles.findIndex(r => r === state.targetPath);
+        if (idx < 0) return;
+
+        const bonus = Math.max(20 - idx * 2, 5);
+        state.confidence += bonus;
+        state.reasons.push('recentness bonus');
+    }
+
+    private applyFallbacks(state: MatchState, workspaceFiles: string[], recentFiles: string[]): void {
+        if (state.targetPath) return;
+
+        if (recentFiles.length > 0) {
+            state.targetPath = recentFiles[0];
+            state.confidence += Math.max(40 - 0 * 3, 5);
+            state.reasons.push('recent file fallback');
+            return;
         }
 
-        if (!targetPath && workspaceFiles.length === 1) {
-            targetPath = workspaceFiles[0];
-            confidence += 10;
-            reasons.push('single workspace file fallback');
+        if (workspaceFiles.length === 1) {
+            state.targetPath = workspaceFiles[0];
+            state.confidence += 10;
+            state.reasons.push('single workspace file fallback');
+            return;
         }
 
-        if (!targetPath) reasons.push('no target inferred');
-
-        // cap confidence to 100 for presentation
-        if (confidence > 100) confidence = 100;
-
-        return { candidate, targetPath, confidence, reasons };
+        state.reasons.push('no target inferred');
     }
 }

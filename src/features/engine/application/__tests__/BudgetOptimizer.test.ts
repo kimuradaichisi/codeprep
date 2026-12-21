@@ -7,7 +7,7 @@ import { SkeletonService } from '../../infrastructure/SkeletonService';
 
 describe('BudgetOptimizer', () => {
   const mockSkeletonService = {
-    generateSkeleton: vi.fn((filename, code) => `// skeleton: ${filename}`)
+    generateSkeleton: vi.fn((filename) => `// skeleton: ${filename}`)
   } as unknown as SkeletonService;
 
   it('preserves files under budget limit', () => {

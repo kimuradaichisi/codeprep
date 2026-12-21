@@ -1,6 +1,6 @@
 // apps/desktop/renderer/components/ConfidenceSummary.tsx
 import React from 'react';
-import type { ContextConfidence, ContextConfidenceReason, AdaptivePackMode, AdaptiveStrategyOverride } from '../../../../src/features/repository-context/domain/ContextConfidence';
+import type { ContextConfidence, ContextConfidenceReason, AdaptivePackMode } from '../../../../src/features/repository-context/domain/ContextConfidence';
 
 import type { DesktopStrategy } from '../types';
 
@@ -22,11 +22,10 @@ const REASON_LABELS_JA: Record<ContextConfidenceReason, string> = {
   weakStructuralSupport: '構造的な結びつき（import/test等）が弱い',
 };
 
-const STRATEGY_DESCRIPTIONS_JA: Record<AdaptivePackMode | 'knowledge', string> = {
+const STRATEGY_DESCRIPTIONS_JA: Record<AdaptivePackMode, string> = {
   fast: '⚡ 最小構成: 本命ファイルと主要な型定義のみパック（トークン消費最小）',
   standard: '⚖️ 標準構成: 選択ファイルと直近の依存関係をバランスよくパック',
   expanded: '🔍 広め構成: 周辺コードや参照先も含めて広めにパック（見落とし防止）',
-  knowledge: '🧠 知識グラフ: リポジトリ知識グラフからタスク直結サブグラフを抽出（Context Pack v2）',
 };
 
 const LEVEL_CONFIG = {
@@ -93,7 +92,6 @@ export const ConfidenceSummary: React.FC<Props> = ({
               style={{ fontSize: '11px', padding: '1px 6px', background: '#0f172a', color: '#e2e8f0', border: '1px solid #334155' }}
             >
               <option value="auto">Auto ({suggestedStrategy})</option>
-              <option value="knowledge">Knowledge Graph (v2)</option>
               <option value="fast">Fast (最小限)</option>
               <option value="standard">Standard (標準)</option>
               <option value="expanded">Expanded (広め)</option>

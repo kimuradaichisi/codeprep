@@ -90,26 +90,6 @@ function doesLocalModuleMatchTarget(specifier: string, fromFile: string, targetF
   return specifierBase === targetBase && targetStem.endsWith(specifierStem);
 }
 
-function doesWorkspacePackageMatch(
-  specifier: string,
-  targetContext: TargetContext
-): boolean {
-  if (!targetContext.workspacePackages) return false;
-  const allTargetFiles = new Set([
-    normalizePosix(targetContext.targetPath),
-    ...(targetContext.symbolChain?.chain.map((c) => normalizePosix(c.file)) ?? []),
-  ]);
-
-  for (const pkg of targetContext.workspacePackages) {
-    if (specifier === pkg.name || specifier.startsWith(`${pkg.name}/`)) {
-      for (const ep of pkg.entryPoints) {
-        if (allTargetFiles.has(normalizePosix(ep))) return true;
-      }
-    }
-  }
-  return false;
-}
-
 interface ModuleTargetMatch {
   readonly matched: boolean;
   readonly isWorkspace: boolean;

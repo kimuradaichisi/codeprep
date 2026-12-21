@@ -145,19 +145,5 @@ describe('runContextCommand', () => {
       if (fs.existsSync(tmpOut)) fs.unlinkSync(tmpOut);
     }
   });
-
-  it('throws CliError with KNOWLEDGE_MISSING when knowledge db does not exist', async () => {
-    const args = {
-      task: 'Optimize checkout',
-      workspace: 'C:/non-existent-ws-for-db',
-      format: 'json' as const,
-      pack: false,
-      strategy: 'knowledge' as const,
-    };
-
-    await expect(runContextCommand(args, () => mockContainer)).rejects.toThrow(
-      'Knowledge database not found in workspace'
-    );
-  });
 });
 

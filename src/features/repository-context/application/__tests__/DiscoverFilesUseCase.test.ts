@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { DiscoverFilesUseCase } from '../DiscoverFilesUseCase';
 import type { DiscoverFilesPorts } from '../ports';
 import { DependencyScanner } from '../../../engine/application/DependencyScanner';
-import { createRecommendation, defaultRecommendationSettings } from '../../domain/Recommendation';
+import { createRecommendation } from '../../domain/Recommendation';
 
 const dummyOutsidePath = '/' + ['outside', 'secret.ts'].join('/');
 const dummyRepoPath = '/' + ['repo', 'src', 'auth.ts'].join('/');

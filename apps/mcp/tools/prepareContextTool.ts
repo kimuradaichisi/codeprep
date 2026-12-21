@@ -4,26 +4,19 @@
  */
 import type { McpContextContainer } from '../composition';
 import type { McpPrepareContextResponse, McpPrepareContextResult } from '../types';
-import type { ContextPackV2 } from '../../../src/features/repository-context/domain/workingset';
-import type { ContextProjection } from '../../../src/features/repository-context/domain/projection/ContextProjection';
 import { transformCandidates } from './candidateTransformer';
 import { stderrLog, stderrError } from '../logger';
-import {
-  createPrepareContextPackV2UseCase,
-  assertKnowledgeDbAvailable,
-} from '../../../src/features/repository-context/infrastructure/workingset/createPrepareContextPackV2UseCase';
-import { PrepareContextProjectionUseCase } from '../../../src/features/repository-context/application/projection/PrepareContextProjectionUseCase';
 import { McpRequestParser, type ParsedMcpPrepareInput } from './mcpRequestParser';
 
 export const PREPARE_CONTEXT_TOOL_NAME = 'codeprep_prepare_context';
 
 export const prepareContextToolDefinition = {
   name: PREPARE_CONTEXT_TOOL_NAME,
-  description: 'Single-entry repository context preparation: prepares task-specific Context Pack v2 / Context Projection (when strategy="knowledge") or discovers entry points.',
+  description: 'Single-entry repository context preparation: discovers entry points and builds a task-specific Context Pack when confidence is HIGH.',
   inputSchema: {
     type: 'object',
     properties: {
-      task: { type: 'string', description: 'Task or bug description to prepare context for (legacy compatible).' },
+      task: { type: 'string', description: 'Task or bug description to prepare context for.' },
       goal: { type: 'string', description: 'Goal of the context preparation.' },
       intent: {
         type: 'string',
@@ -39,20 +32,16 @@ export const prepareContextToolDefinition = {
         type: 'object',
         description: 'Context scope restriction (auto, file, directory, feature, repository).',
       },
-      projection: {
-        type: 'boolean',
-        description: 'Whether to return structured ContextProjection instead of ContextPackV2 (default: false).',
-      },
       strategy: {
         type: 'string',
-        enum: ['fast', 'standard', 'knowledge'],
-        description: 'Preparation strategy. Use "knowledge" for Context Pack v2.',
+        enum: ['fast', 'standard'],
+        description: 'Preparation strategy ("fast" or "standard").',
       },
       budget: {
         type: 'object',
         properties: {
-          maxFiles: { type: 'number', description: 'Maximum files in working set (default: 10).' },
-          maxTokens: { type: 'number', description: 'Token budget for context pack (default: 12000).' },
+          maxFiles: { type: 'number', description: 'Maximum files in context (default: 10).' },
+          maxTokens: { type: 'number', description: 'Token budget for context pack (default: 40000).' },
         },
         additionalProperties: false,
       },
@@ -61,9 +50,9 @@ export const prepareContextToolDefinition = {
         items: { type: 'string' },
         description: 'Explicit file paths known to be relevant to the task.',
       },
-      maxCandidates: { type: 'number', description: 'Legacy option: Maximum candidate entry points (default: 10).' },
-      enrichTopN: { type: 'number', description: 'Legacy option: Top candidates to enrich (default: 5).' },
-      tokenLimit: { type: 'number', description: 'Legacy option: Token limit (default: 40000).' },
+      maxCandidates: { type: 'number', description: 'Maximum candidate entry points (default: 10).' },
+      enrichTopN: { type: 'number', description: 'Top candidates to enrich (default: 5).' },
+      tokenLimit: { type: 'number', description: 'Token limit (default: 40000).' },
     },
     additionalProperties: false,
   },
@@ -76,71 +65,12 @@ export async function handlePrepareContext(
   rawInput: unknown
 ): Promise<McpPrepareContextResponse> {
   const input = McpRequestParser.parse(rawInput);
-  stderrLog(`Executing codeprep_prepare_context: ${input.task} (strategy=${input.strategy ?? 'legacy'})`);
+  stderrLog(`Executing codeprep_prepare_context: ${input.task} (strategy=${input.strategy ?? 'auto'})`);
 
-  if (input.strategy === 'knowledge') {
-    return handleKnowledgePrepare(container, input);
-  }
-
-  return handleLegacyPrepare(container, input);
+  return executePrepareContext(container, input);
 }
 
-async function handleKnowledgePrepare(
-  container: McpContextContainer,
-  input: ParsedMcpPrepareInput
-): Promise<ContextPackV2 | ContextProjection> {
-  if (container.prepareContextPackV2UseCase) {
-    const projectionUseCase = new PrepareContextProjectionUseCase(container.prepareContextPackV2UseCase);
-    const { projection, contextPackV2 } = await projectionUseCase.execute({
-      project: container.project,
-      request: input.request,
-      snapshotId: 'latest',
-      includeLegacyCandidates: true,
-    });
-    return input.projection ? projection : contextPackV2;
-  }
-
-  return executeWithStandAloneStore(container, input);
-}
-
-async function executeWithStandAloneStore(
-  container: McpContextContainer,
-  input: ParsedMcpPrepareInput
-): Promise<ContextPackV2 | ContextProjection> {
-  assertKnowledgeDbAvailable(container.project.rootPath);
-  const { useCase, store } = createPrepareContextPackV2UseCase(container);
-  const projectionUseCase = new PrepareContextProjectionUseCase(useCase);
-  try {
-    const snapshotId = await resolveSnapshotId(store, container.project.name);
-    const { projection, contextPackV2 } = await projectionUseCase.execute({
-      project: container.project,
-      request: input.request,
-      snapshotId,
-      includeLegacyCandidates: true,
-    });
-    return input.projection ? projection : contextPackV2;
-  } finally {
-    await store.close();
-  }
-}
-
-async function resolveSnapshotId(
-  store: import('../../../src/features/repository-context/infrastructure/knowledge/sqlite/SqliteRepositoryKnowledgeStore').SqliteRepositoryKnowledgeStore,
-  projectName: string
-): Promise<string> {
-  const stats = await store.getStatistics('latest');
-  if (stats.nodeCount > 0) return 'latest';
-
-  const latest = (await store.findLatest(projectName)) ?? (await store.findLatest('codeprep-repo'));
-  if (latest) return latest.snapshotId;
-
-  const evalHeadStats = await store.getStatistics('eval-head');
-  if (evalHeadStats.nodeCount > 0) return 'eval-head';
-
-  return 'latest';
-}
-
-async function handleLegacyPrepare(
+async function executePrepareContext(
   container: McpContextContainer,
   input: ParsedMcpPrepareInput
 ): Promise<McpPrepareContextResult> {

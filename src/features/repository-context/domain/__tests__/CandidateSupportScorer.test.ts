@@ -1,7 +1,7 @@
 // src/features/repository-context/domain/__tests__/CandidateSupportScorer.test.ts
 import { describe, expect, it } from 'vitest';
 import type { CandidateEvidence } from '../CandidateEvidence';
-import { deduplicateCandidateEvidences, sortCandidateEvidences } from '../CandidateEvidence';
+import { deduplicateCandidateEvidences } from '../CandidateEvidence';
 import { calculateCandidateSupportScore } from '../CandidateSupportScorer';
 
 describe('CandidateSupportScorer', () => {

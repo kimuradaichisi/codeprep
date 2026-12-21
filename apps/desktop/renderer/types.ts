@@ -36,17 +36,15 @@ export type ContextWorkflowState =
 
 import type { ContextConfidence, AdaptivePackMode, AdaptiveStrategyOverride } from '../../../src/features/repository-context/domain/ContextConfidence';
 import type { ContextManifest } from '../../../src/features/repository-context/domain/ContextManifest';
-import type { ContextPackV2 } from '../../../src/features/repository-context/domain/workingset';
 
-export type DesktopStrategy = AdaptiveStrategyOverride | 'knowledge';
-export type DesktopPreviewTab = 'manifest' | 'context' | 'workingset' | 'json';
+export type DesktopStrategy = AdaptiveStrategyOverride;
+export type DesktopPreviewTab = 'manifest' | 'context' | 'json';
 
 export type ProjectPanelProps = Readonly<{
   projects: readonly Project[]; projectNotice: WorkspaceNotice;
   indexStatus?: string; indexTotalFiles?: number;
   knowledgeStatus?: string; knowledgeEntries?: number;
   semanticStatus?: string; semanticEntries?: number;
-  knowledgeDbStatus?: string; knowledgeDbMessage?: string;
   addProject(rootPath: string): Promise<void>; chooseProjectFolder(): Promise<void>; removeProject(projectId: string): Promise<void>;
   refreshIndex?(): Promise<void>;
   isScanning?: boolean;
@@ -69,14 +67,11 @@ export type SearchPanelProps = Readonly<{
   preview?: string;
   packManifest?: ContextManifest;
   packContent?: string;
-  resolvedStrategy?: AdaptivePackMode | 'knowledge';
-  contextPackV2?: ContextPackV2;
+  resolvedStrategy?: AdaptivePackMode;
   activePreviewTab?: DesktopPreviewTab;
   indexStatus?: string;
   semanticStatus?: string;
   knowledgeStatus?: string;
-  knowledgeDbStatus?: string;
-  knowledgeDbMessage?: string;
   setDiscoveryMode(value: DiscoveryMode): void; setTaskInput(value: string): void; setEntryPointInput(value: string): void;
   setRecipeKind(value: SearchRecipeKind): void; setQuery(value: string): void; setContextLines(value: number): void;
   setPresetKind(value: ScenarioPresetKind): void; setUseGitignore(value: boolean): void;

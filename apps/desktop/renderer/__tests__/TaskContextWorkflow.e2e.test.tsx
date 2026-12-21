@@ -19,7 +19,7 @@ const createWorkflowE2EProps = (api: DesktopApi) => {
   let confidence: ContextConfidence | undefined = undefined;
   let packManifest: ContextManifest | undefined = undefined;
   let packContent = '';
-  let resolvedStrategy: AdaptivePackMode | 'knowledge' | undefined = undefined;
+  let resolvedStrategy: AdaptivePackMode | undefined = undefined;
 
   const renderCurrent = () => render(
     <SearchPanel

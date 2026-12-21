@@ -1,7 +1,6 @@
 /*
  * Copyright 2026 CodePrep Contributors
  */
-import type { Project } from '../../domain/Project';
 import type { RepositoryAnalysisPorts } from './analysisPorts';
 import { toRepositoryRelativePosixPath } from '../../../../shared/path/pathNormalization';
 

@@ -29,7 +29,7 @@ describe('security: path & realpath validation', () => {
   afterEach(async () => {
     try {
       await rm(testRoot, { recursive: true, force: true });
-    } catch (_err) {
+    } catch {
       // Ignore cleanup error on Windows temp locking
     }
   });

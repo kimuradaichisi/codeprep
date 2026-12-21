@@ -6,7 +6,6 @@ import type { EntryPointCandidate } from '../../../../src/features/repository-co
 import { desktopErrorMessage } from '../DesktopWorkflow';
 import { candidateKeys } from './workspaceAnalysis';
 
-import type { ContextPackV2 } from '../../../../src/features/repository-context/domain/workingset';
 import type { DesktopStrategy } from '../types';
 
 export type TaskAnalysisResultUpdate = Readonly<{
@@ -16,8 +15,7 @@ export type TaskAnalysisResultUpdate = Readonly<{
   manifestMarkdown?: string;
   packContent?: string;
   manifest?: import('../../../../src/features/repository-context/domain/ContextManifest').ContextManifest;
-  resolvedStrategy?: import('../../../../src/features/repository-context/domain/ContextConfidence').AdaptivePackMode | 'knowledge';
-  contextPackV2?: ContextPackV2;
+  resolvedStrategy?: import('../../../../src/features/repository-context/domain/ContextConfidence').AdaptivePackMode;
   searchNotice: string | undefined;
 }>;
 
@@ -37,7 +35,7 @@ export const analyzeTaskWorkspace = async (
   const primaryProject = projects[0];
   if (!primaryProject) return { searchNotice: 'No project selected.' };
   const entryPoints = parseEntryPoints(entryPointInput);
-  if (strategy !== 'knowledge' && entryPoints.length === 0) {
+  if (entryPoints.length === 0) {
     return { searchNotice: 'At least one entry point is required.' };
   }
   if (!task.trim()) return { searchNotice: 'Task description is required.' };
@@ -67,7 +65,6 @@ const toSuccessUpdate = (
   packContent: result.content,
   manifest: result.manifest,
   resolvedStrategy: result.resolvedStrategy,
-  contextPackV2: result.contextPackV2,
   searchNotice: result.warnings.join('\n') || undefined,
 });
 

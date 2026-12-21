@@ -2,7 +2,6 @@
  * Copyright 2026 CodePrep Contributors
  */
 import type {
-  CanonicalArtifactRole,
   CanonicalCandidateDto,
   CanonicalEvidenceDto,
 } from '../contract/CanonicalResultModel';

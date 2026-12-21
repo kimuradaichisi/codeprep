@@ -18,17 +18,12 @@ import { toBuildTaskContextRequest } from './TaskContextRequestParser';
 import { resolveTaskContextStrategy } from './TaskContextStrategyResolver';
 import { loadPackContent } from './TaskContextPackLoader';
 
-import { handleBuildKnowledgePackV2 } from './TaskContextPackV2Handler';
-
 export const handleBuildTaskContext = async (
   registry: ProjectRegistryStore,
   value: unknown,
 ): Promise<DesktopTaskContextResult> => {
   const request = toBuildTaskContextRequest(value);
   const project = await findProject(registry, request.projectId);
-  if (request.strategy === 'knowledge') {
-    return handleBuildKnowledgePackV2(project, request);
-  }
   const resolvedStrategy = await resolveTaskContextStrategy(registry, project, request.task, request.strategy);
   const result = await executeUseCase(project, registry, request, resolvedStrategy);
   const content = await loadPackContent(project, result.manifest.entries, request.task, resolvedStrategy);

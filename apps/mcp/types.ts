@@ -1,9 +1,5 @@
 // apps/mcp/types.ts
-import type { CandidateEvidenceKind } from '../../src/features/repository-context/domain/CandidateEvidence';
-import type { EntryPointCandidateReason } from '../../src/features/repository-context/domain/EntryPointCandidate';
-import type { ContextManifest } from '../../src/features/repository-context/domain/ContextManifest';
 import type { ContextConfidence, AdaptivePackMode } from '../../src/features/repository-context/domain/ContextConfidence';
-import type { ContextPackV2 } from '../../src/features/repository-context/domain/workingset';
 
 import type {
   CanonicalCandidateDto,
@@ -50,7 +46,5 @@ export type McpPrepareContextResult = Readonly<{
   warnings: readonly string[];
 }>;
 
-import type { ContextProjection } from '../../src/features/repository-context/domain/projection/ContextProjection';
-
-export type McpPrepareContextResponse = McpPrepareContextResult | ContextPackV2 | ContextProjection;
+export type McpPrepareContextResponse = McpPrepareContextResult;
 

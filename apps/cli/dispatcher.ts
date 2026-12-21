@@ -5,7 +5,6 @@ import { CANONICAL_COMMAND_CATALOG, COMMANDS_COMMAND_SPEC } from './catalog/comm
 import { renderGlobalHelp, renderCommandHelp } from './catalog/catalogRenderer';
 import { runCommandsCommand } from './commands/commandsCommand';
 import { runStatusCommand } from './commands/statusCommand';
-import { runKnowledgeStatusCommand } from './commands/knowledgeCommand';
 import { runContextPrepareCommand } from './commands/contextCommand';
 import { runContextPackCommand } from './commands/contextPackCommand';
 import { runInspectCommand, runRelatedCommand, runImpactCommand } from './commands/analysisCommands';
@@ -41,37 +40,30 @@ export async function dispatchCli(
   }
 }
 
+type RouteHandler = (
+  argv: readonly string[],
+  containerFactory: (ws: string) => RepositoryContextContainer
+) => Promise<void> | void;
+
+const COMMAND_ROUTES: Readonly<Record<string, RouteHandler>> = {
+  commands: (argv) => handleCommandsRoute(argv.slice(1)),
+  status: (argv, factory) => handleStatusRoute(argv.slice(1), factory),
+  context: (argv, factory) => handleContextRoute(argv[1], argv.slice(2), factory),
+  inspect: (argv, factory) => handleInspectRoute(argv.slice(1), factory),
+  related: (argv, factory) => handleRelatedRoute(argv.slice(1), factory),
+  impact: (argv, factory) => handleImpactRoute(argv.slice(1), factory),
+};
+
 async function routeCommand(
   argv: readonly string[],
   containerFactory: (ws: string) => RepositoryContextContainer
 ): Promise<void> {
-  const [first, second] = argv;
-  if (first === 'commands') {
-    handleCommandsRoute(argv.slice(1));
-    return;
-  }
-  if (first === 'status') {
-    await handleStatusRoute(argv.slice(1), containerFactory);
-    return;
-  }
-  if (first === 'knowledge') {
-    await handleKnowledgeRoute(second, argv.slice(2), containerFactory);
-    return;
-  }
-  if (first === 'context') {
-    await handleContextRoute(second, argv.slice(2), containerFactory);
-    return;
-  }
-  if (first === 'inspect') {
-    await handleInspectRoute(argv.slice(1), containerFactory);
-    return;
-  }
-  if (first === 'related') {
-    await handleRelatedRoute(argv.slice(1), containerFactory);
-    return;
-  }
-  if (first === 'impact') {
-    await handleImpactRoute(argv.slice(1), containerFactory);
+  const first = argv[0];
+  const handler = first && Object.prototype.hasOwnProperty.call(COMMAND_ROUTES, first)
+    ? COMMAND_ROUTES[first]
+    : undefined;
+  if (handler) {
+    await handler(argv, containerFactory);
     return;
   }
   await handleLegacyContextFallback(argv, containerFactory);
@@ -101,31 +93,6 @@ async function handleStatusRoute(
   const out = extractOptionValue(subArgs, '--output', '-o');
   const quiet = subArgs.includes('--quiet');
   await runStatusCommand({ workspace: ws, format: fmt, output: out, quiet }, containerFactory);
-}
-
-async function handleKnowledgeRoute(
-  sub: string | undefined,
-  subArgs: readonly string[],
-  containerFactory: (ws: string) => RepositoryContextContainer
-): Promise<void> {
-  const spec = CANONICAL_COMMAND_CATALOG.find((c) => c.name === 'knowledge status')!;
-  if (sub === '--help' || sub === '-h' || hasHelpFlag(subArgs)) {
-    writeCliResult(renderCommandHelp(spec));
-    return;
-  }
-  if (sub !== 'status') {
-    throw new CliError({
-      message: `Unknown knowledge subcommand: ${sub ?? ''}`,
-      exitCode: CLI_EXIT_CODES.INVALID_ARGUMENTS,
-      errorCode: 'INVALID_ARGUMENTS',
-      suggestedAction: 'codeprep knowledge status',
-    });
-  }
-  const ws = extractOptionValue(subArgs, '--workspace', '-w');
-  const fmt = extractOptionValue(subArgs, '--format');
-  const out = extractOptionValue(subArgs, '--output', '-o');
-  const quiet = subArgs.includes('--quiet');
-  await runKnowledgeStatusCommand({ workspace: ws, format: fmt, output: out, quiet }, containerFactory);
 }
 
 async function handleContextRoute(

@@ -14,13 +14,10 @@ codeprep commands --json
 # 2. Inspect workspace binding and index readiness
 codeprep status --format json
 
-# 3. Check knowledge base statistics if using graph features
-codeprep knowledge status --format json
-
-# 4. Prepare task-specific context projection or candidates
+# 3. Prepare task-specific context candidates
 codeprep context prepare --task "<your task description>" --format json
 
-# 5. (Optional) Build bounded context pack for selected files
+# 4. (Optional) Build bounded context pack for selected files
 codeprep context pack --task "<task>" --file "<file1>" --file "<file2>" --format json
 ```
 
@@ -32,8 +29,7 @@ codeprep context pack --task "<task>" --file "<file1>" --file "<file2>" --format
 | :--- | :--- | :--- | :--- |
 | `codeprep commands` | `system` | List all available CodePrep CLI commands and their canonical metadata. | - |
 | `codeprep status` | `repository` | Inspect workspace binding, repository scan, knowledge index, and semantic index state. | `codeprep_workspace_status` |
-| `codeprep knowledge status` | `knowledge` | Inspect knowledge graph store statistics and snapshot details. | - |
-| `codeprep context prepare` | `context` | Prepare task-oriented context (Context Projection, Context Pack v2, or candidate entry points). | `codeprep_prepare_context` |
+| `codeprep context prepare` | `context` | Prepare task-oriented context (candidate entry points and optional context pack). | `codeprep_prepare_context` |
 | `codeprep context pack` | `context` | Build a bounded task context pack for specified file entry points. | `codeprep_build_context_pack` |
 | `codeprep inspect` | `analysis` | Inspect a file or symbol definition, direct relations, and evidence. | `codeprep_inspect` |
 | `codeprep related` | `analysis` | Find files or symbols related to the target with direction and evidence. | `codeprep_related` |
@@ -126,47 +122,9 @@ Validates repository accessibility and reports readiness of structural/semantic 
 
 ---
 
-### `codeprep knowledge status`
-
-**Purpose:** Inspect knowledge graph store statistics and snapshot details.
-
-Reports SQLite knowledge database presence, node count, relation count, and snapshot metadata.
-
-**Syntax:** `codeprep knowledge status [options]`
-
-**Category:** `knowledge`
-**Default Output Format:** `json` (Supported: `json`, `text`)
-
-#### Options
-
-| Option | Type | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `--workspace`, `-w` | `string` | - | Target workspace root directory (default: current directory). |
-| `--format` | `string` | `json` | Output format (json, text). |
-| `--output`, `-o` | `string` | - | File path to save the output. |
-| `--quiet` | `boolean` | - | Suppress stderr diagnostics. |
-
-#### Exit Codes
-
-| Code | Meaning | Description |
-| :--- | :--- | :--- |
-| `0` | `SUCCESS` | Command executed successfully. |
-| `1` | `UNEXPECTED_FAILURE` | Internal runtime error or unhandled exception. |
-| `2` | `INVALID_ARGUMENTS` | Missing required options or invalid argument values. |
-| `5` | `REPOSITORY_UNAVAILABLE` | Target workspace directory not found or unreadable. |
-
-#### Examples
-
-- **Inspect knowledge DB status**:
-  ```bash
-  codeprep knowledge status
-  ```
-
----
-
 ### `codeprep context prepare`
 
-**Purpose:** Prepare task-oriented context (Context Projection, Context Pack v2, or candidate entry points).
+**Purpose:** Prepare task-oriented context (candidate entry points and optional context pack).
 
 Primary agent context entry point. Analyzes task goals, scores relevant repository files, and generates structured context.
 
@@ -174,7 +132,7 @@ Primary agent context entry point. Analyzes task goals, scores relevant reposito
 
 **Category:** `context`
 **Default Output Format:** `json` (Supported: `json`, `markdown`)
-**MCP Equivalent:** `codeprep_prepare_context` (Shared UseCase: `PrepareContextProjectionUseCase`)
+**MCP Equivalent:** `codeprep_prepare_context` (Shared UseCase: `PrepareTaskContextUseCase`)
 **Legacy Aliases:** `codeprep context`
 
 #### Options
@@ -186,9 +144,8 @@ Primary agent context entry point. Analyzes task goals, scores relevant reposito
 | `--goal` | `string` | - | Explicit goal description (synonym for --task). |
 | `--stdin` | `boolean` | - | Read task description from standard input. |
 | `--format` | `string` | `json` | Output format (json, markdown). |
-| `--strategy` | `string` | - | Preparation strategy (knowledge, standard, fast). |
+| `--strategy` | `string` | - | Preparation strategy (standard, fast). |
 | `--pack` | `boolean` | - | Include packed file contents alongside candidate metadata. |
-| `--projection` | `boolean` | - | Output structured ContextProjection (when strategy=knowledge). |
 | `--intent` | `string` | `change` | Context intent mode. |
 | `--scope` | `string` | `auto` | Scope restriction (auto, repo, dir, file, feature). |
 | `--scope-target` | `string` | - | Target path or feature name for scoped searches. |
@@ -208,8 +165,6 @@ Primary agent context entry point. Analyzes task goals, scores relevant reposito
 | `1` | `UNEXPECTED_FAILURE` | Internal runtime error or unhandled exception. |
 | `2` | `INVALID_ARGUMENTS` | Missing required options or invalid argument values. |
 | `5` | `REPOSITORY_UNAVAILABLE` | Target workspace directory not found or unreadable. |
-| `3` | `KNOWLEDGE_MISSING` | Knowledge database not found when strategy="knowledge" requested. |
-| `4` | `KNOWLEDGE_STALE` | Knowledge snapshot is stale or needs refresh. |
 | `6` | `ENTITY_NOT_FOUND` | Specified file or symbol anchor could not be located. |
 
 #### Examples
@@ -217,10 +172,6 @@ Primary agent context entry point. Analyzes task goals, scores relevant reposito
 - **Prepare context for a change task in JSON**:
   ```bash
   codeprep context prepare --task "Fix payment retry policy"
-  ```
-- **Prepare context using knowledge subgraph projection**:
-  ```bash
-  codeprep context prepare --task "Optimize checkout" --strategy knowledge --projection
   ```
 - **Prepare context via pipeline from stdin**:
   ```bash

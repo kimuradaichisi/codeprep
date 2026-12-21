@@ -12,9 +12,8 @@ export interface CliArguments {
   readonly workspace: string;
   readonly format: 'json' | 'markdown';
   readonly pack: boolean;
-  readonly projection?: boolean;
   readonly output?: string;
-  readonly strategy?: 'knowledge' | 'standard' | 'fast';
+  readonly strategy?: 'standard' | 'fast';
   readonly maxFiles?: number;
   readonly maxTokens?: number;
   readonly explicitPaths?: readonly string[];
@@ -27,7 +26,6 @@ type RawOptions = RawRequestOptions & {
   workspace?: string;
   format?: string;
   pack?: boolean;
-  projection?: boolean;
   output?: string;
   strategy?: string;
   maxFiles?: number;
@@ -58,7 +56,6 @@ export function parseCliArguments(argv: readonly string[], env: NodeJS.ProcessEn
     workspace,
     format,
     pack: Boolean(raw.pack),
-    projection: Boolean(raw.projection),
     output: raw.output ? path.resolve(raw.output) : undefined,
     strategy,
     maxFiles: raw.maxFiles,
@@ -87,7 +84,7 @@ function resolvePositionalFallback(positional: string[], opt: RawOptions): void 
   for (const item of positional) {
     if (!opt.format && (item === 'json' || item === 'markdown')) {
       opt.format = item;
-    } else if (!opt.strategy && (item === 'knowledge' || item === 'standard' || item === 'fast')) {
+    } else if (!opt.strategy && (item === 'standard' || item === 'fast')) {
       opt.strategy = item;
     } else {
       remaining.push(item);
@@ -171,7 +168,6 @@ function parseOptionAtQuaternary(argv: readonly string[], i: number, opt: RawOpt
   if (a === '--strategy' && i + 1 < argv.length) { opt.strategy = argv[i + 1]; return 2; }
   if (a.startsWith('--strategy=')) { opt.strategy = a.slice(11); return 1; }
   if (a === '--pack') { opt.pack = true; return 1; }
-  if (a === '--projection') { opt.projection = true; return 1; }
   if ((a === '--output' || a === '-o') && i + 1 < argv.length) { opt.output = argv[i + 1]; return 2; }
   if (a.startsWith('--output=')) { opt.output = a.slice(9); return 1; }
   return parseOptionAtQuinary(argv, i, opt);
@@ -218,8 +214,8 @@ function resolveFormat(format?: string): 'json' | 'markdown' {
   throw new Error(`Invalid format: ${format}. Supported formats are 'json' or 'markdown'`);
 }
 
-function resolveStrategy(strat?: string): 'knowledge' | 'standard' | 'fast' | undefined {
+function resolveStrategy(strat?: string): 'standard' | 'fast' | undefined {
   if (!strat) return undefined;
-  if (strat === 'knowledge' || strat === 'standard' || strat === 'fast') return strat;
-  throw new Error(`Invalid strategy: ${strat}. Supported strategies are 'knowledge', 'standard', 'fast'`);
+  if (strat === 'standard' || strat === 'fast') return strat;
+  throw new Error(`Invalid strategy: ${strat}. Supported strategies are 'standard', 'fast'`);
 }

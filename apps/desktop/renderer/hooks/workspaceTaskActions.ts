@@ -7,20 +7,19 @@ import { update } from './workspaceState';
 import { CANCELLED_FOR_SECRETS, browserConfirm, confirmSafeText, type ConfirmFn } from './handoffSafety';
 
 export const analyzeTask = async (api: DesktopApi, set: SetWorkspace, state: WorkspaceState): Promise<void> => {
-  if (state.adaptiveStrategy !== 'knowledge' && !state.entryPointInput.trim()) {
+  if (!state.entryPointInput.trim()) {
     return update(set, { searchNotice: 'At least one entry point is required.', workflowState: 'error' });
   }
   update(set, { isAnalyzing: true, workflowState: 'buildingPack', searchNotice: undefined });
   try {
     const result = await analyzeTaskWorkspace(api, state.taskInput, state.entryPointInput, state.projects, state.tokenLimit, state.adaptiveStrategy);
-    const nextState = result.manifest || result.contextPackV2 ? 'packReady' : 'error';
+    const nextState = result.manifest ? 'packReady' : 'error';
     update(set, {
       ...result,
       workflowState: nextState,
       packManifest: result.manifest,
       packContent: result.packContent,
       resolvedStrategy: result.resolvedStrategy,
-      contextPackV2: result.contextPackV2,
     });
   } finally {
     update(set, { isAnalyzing: false });
@@ -77,7 +76,6 @@ export const copyPackContent = async (
 
 function resolveCopyContent(state: WorkspaceState, format: 'content' | 'markdown' | 'json'): string {
   if (format === 'json') {
-    if (state.contextPackV2) return JSON.stringify(state.contextPackV2, null, 2);
     return state.packManifest ? JSON.stringify(state.packManifest, null, 2) : '';
   }
   if (format === 'markdown') {
@@ -97,7 +95,6 @@ export const resetTaskContext = (set: SetWorkspace): void => {
     packManifest: undefined,
     packContent: undefined,
     resolvedStrategy: undefined,
-    contextPackV2: undefined,
     workflowState: 'idle',
     searchNotice: undefined,
     preview: '',

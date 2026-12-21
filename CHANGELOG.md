@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
+- refactor: 規約違反・Lint 警告の解消および SQLite Knowledge Graph (V2) 一式の撤去による軽量化（Phase 0 / Phase 1）。
+  - **保全ブランチ**: 撤去前のフル状態を `archive/knowledge-graph-v2` ブランチへ保全。
+  - **規約違反・Lint 解消**: `DesktopOutputBuilder.ts`（`DesktopOutputHelpers.ts` へ責務分離）、`PatchTargetResolver.ts`、`OmitHealer.ts`、`apps/cli/dispatcher.ts` のファイル長・メソッド長超過を解消し、ESLint の未使用変数・import 警告および空ディレクトリ `src/features/scratch` を整理。
+  - **SQLite Knowledge Graph (V2) 撤去**: `repository-context` 配下の `ir/`, `workingset/`, `projection/`, `knowledge/`, `evaluation/`, `language/`, `composition/typescript/`, `GitCliRevisionAdapter`, `ContextPackV2Formatter` 等を撤去し、CLI（`knowledge` コマンド / `--strategy knowledge` / `--projection`）・MCP（`strategy: "knowledge"`）・Desktop（`TaskContextPackV2Handler`, `KnowledgeStatusResolver`, `ContextPackWorkingSetView`, `knowledgeDbStatus`）から V2 分岐と評価用ハードコード（`'codeprep-repo'`, `'eval-head'`）を削除。CLI リファレンス（`docs/reference/cli-reference.md`）を再生成。
 - feat(desktop): 前回の作業状態の復元（Phase D）と Phase C の仕上げ。
   - **状態の復元**: 選択ファイル・依頼文とテンプレート・出力形式・パートのサイズ・ZIP の README 設定を `localStorage`（`codeprep:session`）に保存し、次回起動時に復元する。保存するのは UI の設定のみで、解析結果・ファイル内容は保存しない（削除しても再構築不要、表示設定が初期値に戻るだけ）。存在しなくなったファイルの選択は復元しない。ファイル一覧の読み込み前には保存せず、復元前の状態で保存を上書きしない。
   - **`copyPackContent` の秘密情報チェック**: タスクコンテキスト画面の「パックのコピー」にも、コピー前の確認を追加。

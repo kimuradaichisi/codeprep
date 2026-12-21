@@ -181,7 +181,6 @@ describe('OutputCommands (Context Intelligence & Tab Reuse)', () => {
     await outputCommands.generate();
 
     expect(mockEngine.generate).toHaveBeenCalled();
-    const files = mockEngine.generate.mock.calls[0][0];
     // a.ts は skeleton になるか、サイズ超過で除外される（skeleton 化したサイズ: // skeleton: a.ts などが 20B を超えると除外される）
     // いずれにせよ、b.ts は Full のまま残り、a.ts に関する警告が表示されるはず
     expect(vscode.window.showWarningMessage).toHaveBeenCalled();

@@ -11,15 +11,8 @@ const requiredString = (value: unknown, label: string): string => {
   return value.trim();
 };
 
-const parseEntryPoints = (value: unknown, isKnowledge: boolean): readonly string[] | undefined => {
-  if (value === undefined || value === null) {
-    if (isKnowledge) return undefined;
-    throw new Error('At least one entry point is required.');
-  }
-  if (!Array.isArray(value)) {
-    throw new Error('At least one entry point is required.');
-  }
-  if (value.length === 0 && !isKnowledge) {
+const parseEntryPoints = (value: unknown): readonly string[] => {
+  if (!Array.isArray(value) || value.length === 0) {
     throw new Error('At least one entry point is required.');
   }
   const items = value.map((item) => requiredString(item, 'Entry point'));
@@ -36,7 +29,7 @@ const parseTokenLimit = (value: unknown): number | undefined => {
 
 const parseStrategy = (value: unknown): DesktopPackStrategy | undefined => {
   if (value === undefined) return undefined;
-  if (value === 'auto' || value === 'fast' || value === 'standard' || value === 'expanded' || value === 'knowledge') {
+  if (value === 'auto' || value === 'fast' || value === 'standard' || value === 'expanded') {
     return value;
   }
   throw new Error('Invalid strategy.');
@@ -61,7 +54,7 @@ export const toBuildTaskContextRequest = (value: unknown): BuildTaskContextReque
   const projectId = requiredString(value.projectId, 'Project ID');
   const task = requiredString(value.task, 'Task');
   const strategy = parseStrategy(value.strategy);
-  const entryPoints = parseEntryPoints(value.entryPoints, strategy === 'knowledge');
+  const entryPoints = parseEntryPoints(value.entryPoints);
   const tokenLimit = parseTokenLimit(value.tokenLimit);
   const budget = parseBudget(value.budget);
   const explicitPaths = parseExplicitPaths(value.explicitPaths);

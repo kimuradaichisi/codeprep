@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { runShellCommand } from '../commandRunner';
 import { detectChangedFiles } from '../changedFiles';
 import { buildPhaseReport } from '../reportBuilder';
-import { loadKnownPathCases } from '../knownPathsEval';
 
 describe('Development Harness Core Modules', () => {
   it('runShellCommand executes a simple command and returns structured result', () => {
@@ -25,15 +24,6 @@ describe('Development Harness Core Modules', () => {
     expect(Array.isArray(summary.sourceFiles)).toBe(true);
     expect(Array.isArray(summary.testFiles)).toBe(true);
     expect(Array.isArray(summary.docs)).toBe(true);
-  });
-
-  it('loadKnownPathCases loads existing evaluation golden set', () => {
-    const cases = loadKnownPathCases();
-    expect(cases.length).toBeGreaterThanOrEqual(3);
-    const first = cases[0];
-    expect(first?.source).toBeDefined();
-    expect(first?.relation).toBeDefined();
-    expect(first?.target).toBeDefined();
   });
 
   it('buildPhaseReport produces expected markdown with agent review placeholders', () => {

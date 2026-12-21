@@ -5,16 +5,13 @@
 import React from 'react';
 import type { ContextManifest } from '../../../../src/features/repository-context/domain/ContextManifest';
 import type { AdaptivePackMode } from '../../../../src/features/repository-context/domain/ContextConfidence';
-import type { ContextPackV2 } from '../../../../src/features/repository-context/domain/workingset';
 import type { DesktopPreviewTab } from '../types';
-import { ContextPackWorkingSetView } from './ContextPackWorkingSetView';
 
 type Props = Readonly<{
   manifest?: ContextManifest;
-  contextPackV2?: ContextPackV2;
   manifestMarkdown?: string;
   packContent?: string;
-  resolvedStrategy?: AdaptivePackMode | 'knowledge';
+  resolvedStrategy?: AdaptivePackMode;
   activeTab: DesktopPreviewTab;
   isBusy: boolean;
   onTabChange(tab: DesktopPreviewTab): void;
@@ -24,7 +21,6 @@ type Props = Readonly<{
 
 export const ContextPackViewer: React.FC<Props> = ({
   manifest,
-  contextPackV2,
   manifestMarkdown = '',
   packContent = '',
   resolvedStrategy = 'standard',
@@ -34,7 +30,7 @@ export const ContextPackViewer: React.FC<Props> = ({
   onCopy,
   onReset,
 }) => {
-  if (!manifest && !contextPackV2) return null;
+  if (!manifest) return null;
 
   return (
     <div
@@ -51,26 +47,19 @@ export const ContextPackViewer: React.FC<Props> = ({
     >
       <ViewerHeader
         manifest={manifest}
-        packV2={contextPackV2}
         strategy={resolvedStrategy}
         activeTab={activeTab}
         onTabChange={onTabChange}
       />
-      {contextPackV2 ? (
-        <V2MetricsBar packV2={contextPackV2} />
-      ) : (
-        <V1RolesBar manifest={manifest} />
-      )}
+      <V1RolesBar manifest={manifest} />
       <ViewerContentArea
         activeTab={activeTab}
-        packV2={contextPackV2}
         manifestMarkdown={manifestMarkdown}
         packContent={packContent}
         manifest={manifest}
       />
       <ViewerActionsBar
         isBusy={isBusy}
-        hasV2={Boolean(contextPackV2)}
         onCopy={onCopy}
         onReset={onReset}
       />
@@ -79,14 +68,13 @@ export const ContextPackViewer: React.FC<Props> = ({
 };
 
 const ViewerHeader: React.FC<{
-  manifest?: ContextManifest;
-  packV2?: ContextPackV2;
-  strategy: AdaptivePackMode | 'knowledge';
+  manifest: ContextManifest;
+  strategy: AdaptivePackMode;
   activeTab: DesktopPreviewTab;
   onTabChange(tab: DesktopPreviewTab): void;
-}> = ({ manifest, packV2, strategy, activeTab, onTabChange }) => {
-  const fileCount = packV2 ? packV2.metrics.contextFiles : manifest?.entries.length ?? 0;
-  const tokenCount = packV2 ? packV2.metrics.estimatedTokens : manifest?.budget.estimatedTokens ?? 0;
+}> = ({ manifest, strategy, activeTab, onTabChange }) => {
+  const fileCount = manifest.entries.length;
+  const tokenCount = manifest.budget.estimatedTokens;
 
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
@@ -100,7 +88,6 @@ const ViewerHeader: React.FC<{
 
       <div style={{ display: 'flex', gap: '4px' }}>
         <TabButton id="manifest" label="Markdown" current={activeTab} onSelect={onTabChange} />
-        {packV2 && <TabButton id="workingset" label="Working Set" current={activeTab} onSelect={onTabChange} />}
         <TabButton id="context" label="Code" current={activeTab} onSelect={onTabChange} />
         <TabButton id="json" label="JSON" current={activeTab} onSelect={onTabChange} />
       </div>
@@ -124,23 +111,7 @@ const TabButton: React.FC<{
   </button>
 );
 
-const V2MetricsBar: React.FC<{ packV2: ContextPackV2 }> = ({ packV2 }) => {
-  const m = packV2.metrics;
-  const bd = m.budgetDecision;
-  const comp = (m.compressionRatio * 100).toFixed(1);
-
-  return (
-    <div style={{ fontSize: '10px', color: '#94a3b8', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-      <span>Scope: <strong>{bd.scope}</strong></span>
-      <span>Budget: <strong>{bd.source}</strong> (max: {bd.budget.maxEstimatedTokens})</span>
-      <span>Compression: <strong>{comp}%</strong></span>
-      <span>Ranges: <strong>{m.contextRanges}</strong></span>
-    </div>
-  );
-};
-
-const V1RolesBar: React.FC<{ manifest?: ContextManifest }> = ({ manifest }) => {
-  if (!manifest) return null;
+const V1RolesBar: React.FC<{ manifest: ContextManifest }> = ({ manifest }) => {
   const roleCounts = extractRoleCounts(manifest);
   return (
     <div style={{ fontSize: '10px', color: '#888', display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
@@ -156,20 +127,11 @@ const V1RolesBar: React.FC<{ manifest?: ContextManifest }> = ({ manifest }) => {
 
 const ViewerContentArea: React.FC<{
   activeTab: DesktopPreviewTab;
-  packV2?: ContextPackV2;
   manifestMarkdown: string;
   packContent: string;
-  manifest?: ContextManifest;
-}> = ({ activeTab, packV2, manifestMarkdown, packContent, manifest }) => {
-  if (activeTab === 'workingset' && packV2) {
-    return (
-      <div style={{ minHeight: '180px', maxHeight: '380px', overflowY: 'auto' }}>
-        <ContextPackWorkingSetView packV2={packV2} />
-      </div>
-    );
-  }
-
-  const displayText = resolveDisplayText(activeTab, packV2, manifestMarkdown, packContent, manifest);
+  manifest: ContextManifest;
+}> = ({ activeTab, manifestMarkdown, packContent, manifest }) => {
+  const displayText = resolveDisplayText(activeTab, manifestMarkdown, packContent, manifest);
   return (
     <pre
       tabIndex={0}
@@ -196,13 +158,12 @@ const ViewerContentArea: React.FC<{
 
 function resolveDisplayText(
   tab: DesktopPreviewTab,
-  packV2?: ContextPackV2,
   markdown = '',
   content = '',
   manifest?: ContextManifest
 ): string {
   if (tab === 'json') {
-    return JSON.stringify(packV2 ?? manifest, null, 2);
+    return JSON.stringify(manifest, null, 2);
   }
   if (tab === 'context') {
     return content;
@@ -212,10 +173,9 @@ function resolveDisplayText(
 
 const ViewerActionsBar: React.FC<{
   isBusy: boolean;
-  hasV2: boolean;
   onCopy(format?: 'content' | 'markdown' | 'json'): void;
   onReset(): void;
-}> = ({ isBusy, hasV2, onCopy, onReset }) => (
+}> = ({ isBusy, onCopy, onReset }) => (
   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '4px', flexWrap: 'wrap', gap: '6px' }}>
     <div style={{ display: 'flex', gap: '6px' }}>
       <button
@@ -224,7 +184,7 @@ const ViewerActionsBar: React.FC<{
         onClick={() => onCopy('content')}
         style={{ fontSize: '11px', padding: '3px 10px' }}
       >
-        📋 Copy {hasV2 ? 'Pack v2' : 'Context Pack'}
+        📋 Copy Context Pack
       </button>
       <button
         disabled={isBusy}

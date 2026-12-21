@@ -13,24 +13,20 @@ import type { Project } from '../../src/features/repository-context/domain/Proje
 
 import type { ContextConfidence, AdaptivePackMode } from '../../src/features/repository-context/domain/ContextConfidence';
 
-import type { ContextPackV2 } from '../../src/features/repository-context/domain/workingset';
-
 export type DesktopOutput = Readonly<{
   preview: string;
   warning?: string;
   manifest?: readonly Readonly<{ projectId: string; relativePath: string; included: boolean; reasons: readonly string[] }>[];
 }>;
 
-export type DesktopPackStrategy = AdaptivePackMode | 'auto' | 'knowledge';
+export type DesktopPackStrategy = AdaptivePackMode | 'auto';
 
 import type { ContextRequest } from '../../src/features/repository-context/domain/request/ContextRequest';
-import type { ContextProjection } from '../../src/features/repository-context/domain/projection/ContextProjection';
 
 export type BuildTaskContextRequest = Readonly<{
   projectId: string;
   task: string;
   request?: ContextRequest;
-  projection?: boolean;
   entryPoints?: readonly string[];
   tokenLimit?: number;
   strategy?: DesktopPackStrategy;
@@ -61,11 +57,9 @@ export type DesktopTaskContextResult = Readonly<{
   manifest: ContextManifest;
   markdown: string;
   content: string;
-  resolvedStrategy: AdaptivePackMode | 'knowledge';
+  resolvedStrategy: AdaptivePackMode;
   candidates: readonly AnalyzedCandidate[];
   warnings: readonly string[];
-  contextPackV2?: ContextPackV2;
-  contextProjection?: ContextProjection;
 }>;
 
 export type SaveOutputRequest = Readonly<{
@@ -129,8 +123,6 @@ export type StructuredKnowledgeIndexStatus = 'ready' | 'building' | 'degraded' |
 
 export type SemanticIndexStatus = 'ready' | 'building' | 'degraded' | 'not_built';
 
-export type KnowledgeDbStatus = 'ready' | 'missing' | 'stale' | 'dirty' | 'refresh_required';
-
 export type RepositoryIndexStatusResponse = Readonly<{
   status: RepositoryIndexStatus;
   totalFiles: number;
@@ -140,8 +132,6 @@ export type RepositoryIndexStatusResponse = Readonly<{
   knowledgeEntries?: number;
   semanticStatus?: SemanticIndexStatus;
   semanticEntries?: number;
-  knowledgeDbStatus?: KnowledgeDbStatus;
-  knowledgeDbMessage?: string;
 }>;
 
 export type RefreshRepositoryIndexResponse = Readonly<{

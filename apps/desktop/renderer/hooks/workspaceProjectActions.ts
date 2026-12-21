@@ -6,7 +6,7 @@ import type { RecommendationSettings } from '../../../../src/features/repository
 import type { DesktopWorkspace } from '../types';
 import { addProject, desktopErrorMessage, loadProjects, removeProject } from '../DesktopWorkflow';
 import { fileCandidates, analyzeWorkspace } from './workspaceAnalysis';
-import type { SetWorkspace, WorkspaceState } from './workspaceState';
+import type { SetWorkspace } from './workspaceState';
 import { update } from './workspaceState';
 
 export const refreshProjects = async (api: DesktopApi, set: SetWorkspace, useGitignore?: boolean): Promise<void> => {
@@ -105,6 +105,7 @@ export const chooseFolder = async (api: DesktopApi, set: SetWorkspace, useGitign
 };
 
 export const deleteProject = async (api: DesktopApi, set: SetWorkspace, value: string, _useGitignore?: boolean): Promise<void> => {
+  void _useGitignore;
   const projectId = value.trim();
   if (!projectId) return update(set, { projectNotice: 'Select a project to remove.' });
   try {

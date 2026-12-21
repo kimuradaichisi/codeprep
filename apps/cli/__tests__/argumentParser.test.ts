@@ -77,9 +77,13 @@ describe('parseCliArguments', () => {
   });
 
   it('should parse --strategy option correctly and validate', () => {
-    const args = parseCliArguments(['--task', 't', '--strategy', 'knowledge']);
-    expect(args.strategy).toBe('knowledge');
+    const args = parseCliArguments(['--task', 't', '--strategy', 'standard']);
+    expect(args.strategy).toBe('standard');
 
+    const fastArgs = parseCliArguments(['--task', 't', '--strategy', 'fast']);
+    expect(fastArgs.strategy).toBe('fast');
+
+    expect(() => parseCliArguments(['--task', 't', '--strategy', 'knowledge'])).toThrow('Invalid strategy: knowledge');
     expect(() => parseCliArguments(['--task', 't', '--strategy', 'unknown'])).toThrow('Invalid strategy: unknown');
   });
 

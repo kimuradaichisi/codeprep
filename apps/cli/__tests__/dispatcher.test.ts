@@ -83,17 +83,6 @@ describe('CLI Dispatcher Tests', () => {
     expect(parsed.workspaceRoot).toBe(toPosixPath(ws));
   });
 
-  it('runs knowledge status command and outputs structured JSON', async () => {
-    const ws = path.resolve(__dirname, '../../../');
-    await dispatchCli(['knowledge', 'status', '--workspace', ws]);
-    const output = stdoutChunks.join('');
-    const parsed = JSON.parse(output);
-
-    expect(parsed.schemaVersion).toBe(1);
-    expect(parsed.workspace).toBe(toPosixPath(ws));
-  });
-
-
   it('returns exit code 2 and structured JSON error when required args are missing in JSON mode', async () => {
     await dispatchCli(['context', 'pack', '--json']);
     const output = stdoutChunks.join('');
@@ -141,17 +130,5 @@ describe('CLI Dispatcher Tests', () => {
     const output = stdoutChunks.join('');
     const parsed = JSON.parse(output);
     expect(parsed.version).toBe(CODEPREP_CLI_VERSION);
-  });
-
-  it('returns KNOWLEDGE_MISSING error when knowledge strategy requested without db', async () => {
-    const emptyWorkspace = path.resolve(__dirname, 'non-existent-ws');
-    await dispatchCli(['context', 'prepare', '--task', 'test', '--strategy', 'knowledge', '--workspace', emptyWorkspace, '--json']);
-    const output = stdoutChunks.join('');
-    const parsed = JSON.parse(output);
-
-    expect(process.exitCode).toBe(CLI_EXIT_CODES.KNOWLEDGE_MISSING);
-    expect(parsed.ok).toBe(false);
-    expect(parsed.error.code).toBe('KNOWLEDGE_MISSING');
-    expect(parsed.error.suggestedAction).toContain('status');
   });
 });

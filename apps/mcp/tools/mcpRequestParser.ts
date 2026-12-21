@@ -2,7 +2,7 @@
 /*
  * Copyright 2026 CodePrep Contributors
  */
-import type { ContextRequest } from '../../../src/features/repository-context/domain/request/ContextRequest';
+import type { ContextRequest, ContextBudgetOverride } from '../../../src/features/repository-context/domain/request/ContextRequest';
 import { createContextRequest } from '../../../src/features/repository-context/domain/request/ContextRequest';
 import type { ContextIntent } from '../../../src/features/repository-context/domain/request/ContextIntent';
 import { isValidContextIntent } from '../../../src/features/repository-context/domain/request/ContextIntent';
@@ -14,16 +14,13 @@ import {
   createDirectoryAnchor,
 } from '../../../src/features/repository-context/domain/request/ContextAnchor';
 import type { ContextScope } from '../../../src/features/repository-context/domain/request/ContextScope';
-import type { WorkingSetBudget } from '../../../src/features/repository-context/domain/workingset';
-import { createWorkingSetBudget } from '../../../src/features/repository-context/domain/workingset/WorkingSetBudget';
 
 export interface ParsedMcpPrepareInput {
   readonly request: ContextRequest;
   readonly task: string;
-  readonly strategy?: 'fast' | 'standard' | 'knowledge';
-  readonly budget?: WorkingSetBudget;
+  readonly strategy?: 'fast' | 'standard';
+  readonly budget?: ContextBudgetOverride;
   readonly explicitPaths?: readonly string[];
-  readonly projection?: boolean;
   readonly maxCandidates?: number;
   readonly enrichTopN?: number;
   readonly tokenLimit?: number;
@@ -43,7 +40,7 @@ export class McpRequestParser {
       goal,
       anchors: this.resolveAnchors(val),
       scope: this.resolveScope(val.scope),
-      budget: budget ? { maxFiles: budget.maxFiles, tokenLimit: budget.maxEstimatedTokens } : undefined,
+      budget,
     });
     return this.buildResult(val, request, goal, budget, explicitPaths);
   }
@@ -52,20 +49,20 @@ export class McpRequestParser {
     val: Record<string, unknown>,
     request: ContextRequest,
     goal: string,
-    budget?: WorkingSetBudget,
+    budget?: ContextBudgetOverride,
     explicitPaths?: readonly string[]
   ): ParsedMcpPrepareInput {
     const strategy = this.resolveStrategy(val.strategy);
+    const defaultTokenLimit = budget?.tokenLimit ?? 40000;
     return Object.freeze({
       request,
       task: goal,
       strategy,
       budget,
       explicitPaths,
-      projection: Boolean(val.projection),
       maxCandidates: typeof val.maxCandidates === 'number' ? Math.min(Math.max(val.maxCandidates, 1), 50) : 10,
       enrichTopN: typeof val.enrichTopN === 'number' ? Math.max(val.enrichTopN, 1) : 5,
-      tokenLimit: typeof val.tokenLimit === 'number' ? Math.max(val.tokenLimit, 1000) : 40000,
+      tokenLimit: typeof val.tokenLimit === 'number' ? Math.max(val.tokenLimit, 1000) : defaultTokenLimit,
     });
   }
 
@@ -127,13 +124,14 @@ export class McpRequestParser {
     return { kind: 'auto' };
   }
 
-  private static resolveBudget(budgetRaw: unknown): WorkingSetBudget | undefined {
+  private static resolveBudget(budgetRaw: unknown): ContextBudgetOverride | undefined {
     if (!budgetRaw || typeof budgetRaw !== 'object') return undefined;
     const b = budgetRaw as Record<string, unknown>;
     const maxFiles = typeof b.maxFiles === 'number' ? Math.max(1, b.maxFiles) : undefined;
-    const maxTokens = typeof b.maxTokens === 'number' ? Math.max(500, b.maxTokens) : undefined;
-    if (maxFiles === undefined && maxTokens === undefined) return undefined;
-    return createWorkingSetBudget({ maxFiles, maxEstimatedTokens: maxTokens });
+    const rawTokens = typeof b.tokenLimit === 'number' ? b.tokenLimit : b.maxTokens;
+    const tokenLimit = typeof rawTokens === 'number' ? Math.max(500, rawTokens) : undefined;
+    if (maxFiles === undefined && tokenLimit === undefined) return undefined;
+    return Object.freeze({ maxFiles, tokenLimit });
   }
 
   private static resolveExplicitPaths(raw: unknown): readonly string[] | undefined {
@@ -142,7 +140,7 @@ export class McpRequestParser {
     return paths.length > 0 ? Object.freeze(paths) : undefined;
   }
 
-  private static resolveStrategy(raw: unknown): 'fast' | 'standard' | 'knowledge' | undefined {
-    return (raw === 'knowledge' || raw === 'fast' || raw === 'standard') ? raw : undefined;
+  private static resolveStrategy(raw: unknown): 'fast' | 'standard' | undefined {
+    return (raw === 'fast' || raw === 'standard') ? raw : undefined;
   }
 }

@@ -32,9 +32,7 @@ describe('toBuildTaskContextRequest', () => {
     expect(toBuildTaskContextRequest(raw).strategy).toBe('fast');
     const autoRaw = { projectId: 'p1', task: 'Task', entryPoints: ['src/a.ts'], strategy: 'auto' };
     expect(toBuildTaskContextRequest(autoRaw).strategy).toBe('auto');
-    const knowledgeRaw = { projectId: 'p1', task: 'Task', strategy: 'knowledge' };
-    expect(toBuildTaskContextRequest(knowledgeRaw).strategy).toBe('knowledge');
-    expect(toBuildTaskContextRequest(knowledgeRaw).entryPoints).toBeUndefined();
+    expect(() => toBuildTaskContextRequest({ projectId: 'p1', task: 'Task', entryPoints: ['src/a.ts'], strategy: 'knowledge' })).toThrow('Invalid strategy.');
     expect(() => toBuildTaskContextRequest({ projectId: 'p1', task: 'Task', entryPoints: ['src/a.ts'], strategy: 'invalid' })).toThrow('Invalid strategy.');
   });
 
@@ -42,7 +40,8 @@ describe('toBuildTaskContextRequest', () => {
     const raw = {
       projectId: 'p1',
       task: 'Task',
-      strategy: 'knowledge',
+      entryPoints: ['src/a.ts'],
+      strategy: 'standard',
       budget: { maxFiles: 5, maxTokens: 8000 },
       explicitPaths: ['src/a.ts', 'src/b.ts'],
     };

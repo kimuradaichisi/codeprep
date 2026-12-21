@@ -1,7 +1,6 @@
 // apps/desktop/renderer/hooks/workspaceState.ts
 import type { Dispatch, SetStateAction } from 'react';
 import type { AnalyzedCandidate, ContextOutputFormat } from '../../../../src/features/repository-context/application/ports';
-import type { CandidateReason } from '../../../../src/features/repository-context/domain/CandidateFile';
 import type { EntryPointCandidate } from '../../../../src/features/repository-context/domain/EntryPointCandidate';
 import type { EnrichedEntryPointCandidate } from '../../../../src/features/repository-context/domain/CandidateEvidence';
 import type { PackMode } from '../../../../src/features/repository-context/domain/PackMode';
@@ -55,9 +54,8 @@ export type WorkspaceState = Readonly<{
   workflowState: ContextWorkflowState;
   packManifest?: ContextManifest;
   packContent?: string;
-  resolvedStrategy?: import('../../../../src/features/repository-context/domain/ContextConfidence').AdaptivePackMode | 'knowledge';
+  resolvedStrategy?: import('../../../../src/features/repository-context/domain/ContextConfidence').AdaptivePackMode;
   manifestMarkdown?: string;
-  contextPackV2?: import('../../../../src/features/repository-context/domain/workingset').ContextPackV2;
   activePreviewTab: import('../types').DesktopPreviewTab;
 }>;
 
