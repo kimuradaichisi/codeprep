@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "repository": {
+    "id": "changesets-sample",
+    "root": "."
+  },
+  "target": {
+    "targetType": "symbol",
+    "name": "readConfig",
+    "path": "packages/config/src/parse.ts"
+  },
+  "count": 3,
+  "impactCandidates": [
+    {
+      "path": "packages/config/src/index.test.ts",
+      "score": 90,
+      "relevanceScore": 90,
+      "reasons": ["tests:target"],
+      "evidence": [
+        {
+          "kind": "test-execution",
+          "path": "packages/config/src/index.test.ts",
+          "startLine": 45,
+          "detail": "test('reads valid config')"
+        }
+      ]
+    },
+    {
+      "path": "packages/cli/src/commands/add/index.ts",
+      "score": 80,
+      "relevanceScore": 80,
+      "reasons": ["direct-consumer:imports"],
+      "evidence": []
+    },
+    {
+      "path": "docs/modifying-config.md",
+      "score": 30,
+      "relevanceScore": 30,
+      "reasons": ["mentions:doc"],
+      "evidence": [
+        {
+          "kind": "doc-mention",
+          "path": "docs/modifying-config.md",
+          "startLine": 10,
+          "detail": "Use readConfig to inspect the current options."
+        }
+      ]
+    }
+  ]
+}

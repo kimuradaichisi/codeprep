@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "repository": {
+    "id": "changesets-sample",
+    "root": "."
+  },
+  "result": {
+    "target": {
+      "targetType": "symbol",
+      "name": "readConfig",
+      "path": "packages/config/src/parse.ts"
+    },
+    "relations": [
+      {
+        "relationType": "TESTS",
+        "direction": "incoming",
+        "sourcePath": "packages/config/src/index.test.ts",
+        "targetPath": "packages/config/src/parse.ts",
+        "confidence": "high"
+      }
+    ],
+    "evidence": [
+      {
+        "id": "ev-01",
+        "kind": "test-reference",
+        "path": "packages/config/src/index.test.ts",
+        "startLine": 45,
+        "detail": "expect(readConfig(dir)).toEqual(defaultConfig);"
+      }
+    ],
+    "related": [
+      {
+        "path": "packages/config/src/index.test.ts",
+        "score": 90,
+        "relevanceScore": 90,
+        "reasons": ["tests:target"],
+        "evidence": [
+          {
+            "id": "ev-01",
+            "kind": "test-reference",
+            "path": "packages/config/src/index.test.ts",
+            "startLine": 45,
+            "detail": "expect(readConfig(dir)).toEqual(defaultConfig);"
+          }
+        ]
+      },
+      {
+        "path": "packages/config/src/index.ts",
+        "score": 75,
+        "relevanceScore": 75,
+        "reasons": ["reexports:target"],
+        "evidence": []
+      }
+    ]
+  }
+}

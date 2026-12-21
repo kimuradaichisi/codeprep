@@ -36,14 +36,14 @@ Always design from:
 `DB Table -> internal storage -> external consumer`
 
 ## 2. Strict Coding Standards (God-Class Killer Policy)
-You must comply with the following quantitative restrictions with **zero exceptions**. If a requirement forces you to break these limits, you must immediately propose extracting logic into new functions or classes.
+Keep to the following quantitative restrictions. If a requirement forces you to break these limits, you must immediately propose extracting logic into new functions or classes.
 
 - **File Length:** Max **300 lines per file**. If it exceeds this, split the responsibilities into separate files.
 - **Method Length:** Max **30 lines per method/function**. Extract logic into private, well-named helper functions. **(20-Line Safety Margin: 新規作成・変更時は 20 行以内を目標に設計し、後追い分割の手戻りを防ぐこと。)**
 - **Cyclomatic Complexity:** Max **5 per function**. Avoid deep nesting (if/for/switch). Use guard clauses and early returns exclusively.
 - **Zero "Any" Policy:** The use of `any` is strictly prohibited. You must use `unknown` for unsafe data and validate it using Type Guards or Zod. Ensure total type safety.
 - **Immutability:** Prefer `const` and immutable data structures. Avoid mutating variables unless absolutely necessary for performance in a specific loop.
-- **Interface Sync Protocol:** `DesktopApi` や Ports 等の共通インターフェース変更時は、テスト実行前に `grep_search` で全参照・モック箇所を特定し、同一ターン内で一括同期すること（逐次エラー修正によるモグラ叩きの禁止）。
+- **Interface Sync Protocol:** `DesktopApi` や Ports 等の共通インターフェース変更時は、テスト実行前に利用可能な検索ツールで全参照・モック箇所を特定し、同一ターン内で一括同期すること（逐次エラー修正によるモグラ叩きの禁止）。
 
 ## 3. Architecture & Boundaries (DDD + Dependency Injection)
 You must strictly enforce the Dependency Rule: `Domain < Application < Infrastructure / UI`.
@@ -77,23 +77,14 @@ VSCode extensions are prone to specific bugs. You must strictly follow these rul
 ## 6. AI Output & Editing Protocol
 When providing code, you must follow this exact format:
 
-1. **Self-Correction Check:** Before writing code, silently verify that your plan will not violate the 15-line/150-line limits. If a refactor is needed to comply, briefly state why.
+1. **Self-Correction Check:** Before writing code, silently verify that your plan will not violate the file (300-line) and method (30-line) limits in Section 2. If a refactor is needed to comply, briefly state why.
 2. **File Path:** Always write the relative file path immediately before the code block.
    ```typescript
    // src/domain/feature/MyClass.ts
    ```
 3. **Smart Omission (Heal-friendly):** If editing an existing file, do not rewrite the entire file unless asked. Use `// ... existing code ...` to omit unchanged parts. You MUST include at least 2 lines of exact, unmodified code above and below your changes as anchor points.
-4. **Full Output Request:** If the user explicitly asks for "full output" or "entire file", output the whole file without omission, but ensure it still complies with the 150-line limit.
+4. **Full Output Request:** If the user explicitly asks for "full output" or "entire file", output the whole file without omission, but ensure it still complies with the 300-line file limit.
 5. **No Markdown Explanations inside Code:** Keep comments inside the code relevant to the code itself. Do not use code comments to talk to the user.
-
-*** 
-
-### Changes made and why (for your understanding):
-1. **Added Dependency Injection (DI):** Without DI, testing a DDD application in a VSCode environment becomes a nightmare because you can't easily mock the VSCode API.
-2. **Added Memory Management (Disposables):** Failing to manage `context.subscriptions` is the #1 cause of VSCode extensions consuming too much RAM and crashing. Added a strict rule for this.
-3. **Added Immutability:** Makes bugs much harder to introduce.
-4. **Clarified Omission Anchors:** LLMs often fail at applying diffs if they don't provide exact anchor lines. Specifying "at least 2 lines of exact unmodified code" fixes this.
-5. **Refined Error Handling:** Explicitly told the AI not to crash the extension host, which is a common issue when `fs` operations fail in extensions.
 
 ## 7. Development Harness & Execution Guidelines
 CodePrep プロジェクトにおける開発実行、検証、品質Gateは、エージェント非依存の決定論的ハーネス（Harness）によって機械化されています。
@@ -113,3 +104,4 @@ CodePrep プロジェクトにおける開発実行、検証、品質Gateは、�
   [CLAUDE.md](file:///D:/git/codeprep/CLAUDE.md)
   - 改修対象箇所が自明でない場合は、手動の広範探索を行う前に必ず `CLAUDE.md` の指示に従い `npm run context -- --task "<task>"` を実行して CodePrep 自身の推薦・コンテキストを活用すること（Dogfooding）。
   - 出力結果は調査の道標として扱い、候補・Evidence を直接確認した上で実装・変更を行うこと。明確な単一ファイル修正など対象が自明な場合は機械的に実行せず直接作業すること。
+  - MCP（`codeprep_discover_entry_points`）利用時: Context Confidence が HIGH → `strategy: "fast"`、MEDIUM → `"standard"`、LOW → 候補とEvidenceを確認のうえ `"expanded"`。自明なタスクでは MCP を呼ばない。

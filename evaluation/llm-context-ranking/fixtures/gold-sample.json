@@ -1,0 +1,11 @@
+{
+  "taskId": "poc-ranking-task",
+  "target": "packages/config/src/parse.ts::readConfig",
+  "relevantPaths": [
+    "packages/config/src/index.test.ts",
+    "packages/cli/src/commands/add/index.ts"
+  ],
+  "highlyRelevantPaths": [
+    "packages/config/src/index.test.ts"
+  ]
+}

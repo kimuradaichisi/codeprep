@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "repository": {
+    "id": "changesets-sample",
+    "root": "."
+  },
+  "target": {
+    "targetType": "symbol",
+    "name": "readConfig",
+    "path": "packages/config/src/parse.ts"
+  },
+  "direction": "both",
+  "depth": 1,
+  "count": 2,
+  "candidates": [
+    {
+      "path": "packages/config/src/index.test.ts",
+      "score": 90,
+      "relevanceScore": 90,
+      "reasons": ["tests:target"],
+      "evidence": [
+        {
+          "kind": "test-call",
+          "path": "packages/config/src/index.test.ts",
+          "startLine": 45,
+          "detail": "readConfig(dir)"
+        }
+      ]
+    },
+    {
+      "path": "packages/cli/src/commands/add/index.ts",
+      "score": 80,
+      "relevanceScore": 80,
+      "reasons": ["imports:target"],
+      "evidence": [
+        {
+          "kind": "import-binding",
+          "path": "packages/cli/src/commands/add/index.ts",
+          "startLine": 12,
+          "detail": "import { read } from '@changesets/config';"
+        }
+      ]
+    }
+  ]
+}

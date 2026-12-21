@@ -1,0 +1,55 @@
+{
+  "goldSets": {
+    "changesets-readconfig-contract": {
+      "goldDirect": [
+        "packages/config/src/parse.test.ts",
+        "packages/config/src/index.ts",
+        "packages/cli/src/utils/read-config.ts",
+        "packages/get-release-plan/src/index.ts",
+        "packages/cli/src/commands/publish-plan/__tests__/getPublishPlan.test.ts"
+      ],
+      "goldImpact": [
+        "packages/config/src/parse.test.ts",
+        "packages/config/src/index.ts",
+        "packages/cli/src/utils/read-config.ts",
+        "packages/get-release-plan/src/index.ts",
+        "packages/cli/src/commands/publish-plan/__tests__/getPublishPlan.test.ts",
+        "packages/cli/src/commands/add/index.ts",
+        "packages/cli/src/commands/git-tag/index.ts",
+        "packages/cli/src/commands/pack/index.ts",
+        "packages/cli/src/commands/publish-plan/index.ts",
+        "packages/cli/src/commands/publish/index.ts",
+        "packages/cli/src/commands/status/index.ts",
+        "packages/cli/src/commands/version/index.ts"
+      ]
+    },
+    "changesets-getdependentsgraph": {
+      "goldDirect": [
+        "packages/assemble-release-plan/src/index.ts",
+        "packages/cli/src/commands/publish-plan/getPublishPlan.ts",
+        "packages/cli/src/commands/version/index.ts",
+        "packages/config/src/rules.ts",
+        "packages/get-dependents-graph/src/get-dependency-graph.ts"
+      ],
+      "goldImpact": [
+        "packages/assemble-release-plan/src/index.ts",
+        "packages/cli/src/commands/publish-plan/getPublishPlan.ts",
+        "packages/cli/src/commands/version/index.ts",
+        "packages/config/src/rules.ts",
+        "packages/get-dependents-graph/src/get-dependency-graph.ts"
+      ]
+    },
+    "codeprep-evaluatecontextconfidence": {
+      "goldDirect": [
+        "src/features/repository-context/domain/__tests__/ContextConfidenceEvaluator.test.ts",
+        "src/features/repository-context/application/PrepareTaskContextUseCase.ts",
+        "scripts/simulate-phase5b-confidence.ts"
+      ],
+      "goldImpact": [
+        "src/features/repository-context/domain/__tests__/ContextConfidenceEvaluator.test.ts",
+        "src/features/repository-context/application/PrepareTaskContextUseCase.ts",
+        "scripts/simulate-phase5b-confidence.ts"
+      ]
+    }
+  }
+}

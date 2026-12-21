@@ -1,0 +1,52 @@
+{
+  "scenarios": [
+    {
+      "id": "changesets-readconfig-contract",
+      "workspace": "D:/git/changesets",
+      "task": "readConfigの戻り値契約変更時の影響を調査する",
+      "anchor": {
+        "targetType": "symbol",
+        "target": "readConfig",
+        "file": "packages/config/src/parse.ts"
+      },
+      "intent": "impact",
+      "limits": {
+        "maxCandidates": 20,
+        "maxFiles": 8,
+        "maxTokens": 8000
+      }
+    },
+    {
+      "id": "changesets-getdependentsgraph",
+      "workspace": "D:/git/changesets",
+      "task": "getDependentsGraphの依存グラフ構造変更時の波及影響を調査する",
+      "anchor": {
+        "targetType": "symbol",
+        "target": "getDependentsGraph",
+        "file": "packages/get-dependents-graph/src/index.ts"
+      },
+      "intent": "impact",
+      "limits": {
+        "maxCandidates": 20,
+        "maxFiles": 8,
+        "maxTokens": 8000
+      }
+    },
+    {
+      "id": "codeprep-evaluatecontextconfidence",
+      "workspace": "D:/git/codeprep",
+      "task": "evaluateContextConfidenceのシグネチャ変更時の波及影響を調査する",
+      "anchor": {
+        "targetType": "symbol",
+        "target": "evaluateContextConfidence",
+        "file": "src/features/repository-context/domain/ContextConfidenceEvaluator.ts"
+      },
+      "intent": "impact",
+      "limits": {
+        "maxCandidates": 20,
+        "maxFiles": 8,
+        "maxTokens": 8000
+      }
+    }
+  ]
+}

@@ -1,12 +1,16 @@
-## Cost-aware Gemini routing
+@./AGENTS.md
 
-For repository and engineering work, use the `gemini-lean-routing` skill when applicable.
+## Gemini: Model Routing (cost)
+Choose the model by task type. Use the same split as Claude Code: the deciding work runs on the strongest model, bounded edits on a middle one, and mechanical work on the cheapest.
 
-- Prefer deterministic tools before model reasoning.
-- Do not spawn a subagent for a single trivial tool call when direct execution is cheaper.
-- Delegate repetitive, read-heavy, high-volume, or structured extraction work to `cheap-ops`.
-- Delegate tiny exact edits to `cheap-edit`.
-- Delegate small pattern-following implementation to `cheap-coder`.
-- Use `reviewer` or the parent for reasoning-heavy review.
-- Architectureや曖昧な仕様判断は親モデルで処理する。
-- Cheap agentは推測せず、必要なら `ESCALATE` する。
+| Task | Model |
+|------|-------|
+| Design, architecture, review judgments (BLOCKER / SHOULD FIX / DEFER) | `gemini-4-carbon` |
+| Implementation, bounded local edits | `gemini-3.8-flash` |
+| Exploration, test runs, lint/verify output triage, log summaries | `gemini-3.5-flash-lite` |
+
+- Do not use the Pro model to run tests or summarize command output.
+- Do not use Flash-Lite for design decisions or final review judgments.
+- Prefer deterministic tools (the harness commands in AGENTS.md §5 and §7) before model reasoning.
+- Architecture and ambiguous specification decisions stay with the strongest model.
+- Cheaper runs must not guess: if the evidence is insufficient, stop and escalate to the stronger model.

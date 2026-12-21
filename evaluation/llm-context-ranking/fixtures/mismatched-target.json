@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "repository": {
+    "id": "changesets-sample",
+    "root": "."
+  },
+  "target": {
+    "targetType": "symbol",
+    "name": "writeConfig",
+    "path": "packages/config/src/write.ts"
+  },
+  "count": 1,
+  "impactCandidates": []
+}
