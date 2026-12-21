@@ -2,7 +2,7 @@
 import type { DesktopApi, DesktopTaskContextResult } from '../../DesktopApi';
 import type { AnalyzedCandidate } from '../../../../src/features/repository-context/application/ports';
 import type { Project } from '../../../../src/features/repository-context/domain/Project';
-import type { EntryPointCandidate } from '../../../../src/features/repository-context/domain/EntryPointCandidate';
+import type { EntryPointCandidate } from '../../../../src/features/repository-context/domain/discovery/EntryPointCandidate';
 import { desktopErrorMessage } from '../DesktopWorkflow';
 import { candidateKeys } from './workspaceAnalysis';
 
@@ -14,8 +14,8 @@ export type TaskAnalysisResultUpdate = Readonly<{
   preview?: string;
   manifestMarkdown?: string;
   packContent?: string;
-  manifest?: import('../../../../src/features/repository-context/domain/ContextManifest').ContextManifest;
-  resolvedStrategy?: import('../../../../src/features/repository-context/domain/ContextConfidence').AdaptivePackMode;
+  manifest?: import('../../../../src/features/repository-context/domain/context-pack/ContextManifest').ContextManifest;
+  resolvedStrategy?: import('../../../../src/features/repository-context/domain/discovery/ContextConfidence').AdaptivePackMode;
   searchNotice: string | undefined;
 }>;
 
@@ -75,9 +75,9 @@ export const discoverEntryPointsWorkspace = async (
   projects: readonly Project[],
 ): Promise<Readonly<{
   candidates?: readonly EntryPointCandidate[];
-  enrichedCandidates?: readonly import('../../../../src/features/repository-context/domain/CandidateEvidence').EnrichedEntryPointCandidate[];
-  confidence?: import('../../../../src/features/repository-context/domain/ContextConfidence').ContextConfidence;
-  suggestedPackStrategy?: import('../../../../src/features/repository-context/domain/ContextConfidence').AdaptivePackMode;
+  enrichedCandidates?: readonly import('../../../../src/features/repository-context/domain/discovery/CandidateEvidence').EnrichedEntryPointCandidate[];
+  confidence?: import('../../../../src/features/repository-context/domain/discovery/ContextConfidence').ContextConfidence;
+  suggestedPackStrategy?: import('../../../../src/features/repository-context/domain/discovery/ContextConfidence').AdaptivePackMode;
   searchNotice?: string;
 }>> => {
   const primaryProject = projects[0];

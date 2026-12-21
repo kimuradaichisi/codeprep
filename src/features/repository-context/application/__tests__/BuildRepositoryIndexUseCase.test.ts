@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Project } from '../../domain/Project';
-import type { RepositoryIndex } from '../../domain/RepositoryIndex';
-import { BuildRepositoryIndexUseCase } from '../BuildRepositoryIndexUseCase';
+import type { RepositoryIndex } from '../../domain/indexing/RepositoryIndex';
+import { BuildRepositoryIndexUseCase } from '../indexing/BuildRepositoryIndexUseCase';
 import type {
   ClockPort,
   RepositoryFingerprintPort,
   RepositoryIndexStore,
   RepositoryScannerPort,
-} from '../repositoryIndexPorts';
+} from '../indexing/repositoryIndexPorts';
 
 describe('BuildRepositoryIndexUseCase', () => {
   const dummyClock: ClockPort = { nowIso: () => '2026-09-06T12:00:00Z' };

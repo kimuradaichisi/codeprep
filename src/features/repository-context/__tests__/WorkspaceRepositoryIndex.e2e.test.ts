@@ -3,7 +3,7 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Project } from '../domain/Project';
-import { RefreshRepositoryIndexUseCase } from '../application/RefreshRepositoryIndexUseCase';
+import { RefreshRepositoryIndexUseCase } from '../application/indexing/RefreshRepositoryIndexUseCase';
 import { JsonRepositoryIndexStore } from '../infrastructure/filesystem/JsonRepositoryIndexStore';
 import { NodeCryptoFingerprintClient } from '../infrastructure/filesystem/NodeCryptoFingerprintClient';
 import { ProjectScannerClient } from '../infrastructure/filesystem/ProjectScannerClient';

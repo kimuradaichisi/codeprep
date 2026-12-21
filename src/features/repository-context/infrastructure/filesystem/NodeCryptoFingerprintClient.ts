@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { join } from 'node:path';
-import type { RepositoryFingerprintPort } from '../../application/repositoryIndexPorts';
+import type { RepositoryFingerprintPort } from '../../application/indexing/repositoryIndexPorts';
 
 export type ProjectRootResolver = (projectId: string) => Promise<string | undefined> | string | undefined;
 

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { CodeSymbolEntry } from '../../domain/CodeSymbolEntry';
-import type { MarkdownSectionEntry } from '../../domain/MarkdownSectionEntry';
+import type { CodeSymbolEntry } from '../../domain/indexing/CodeSymbolEntry';
+import type { MarkdownSectionEntry } from '../../domain/indexing/MarkdownSectionEntry';
 import {
   CURRENT_EMBEDDING_TEXT_FORMAT_VERSION,
   EmbeddingTextBuilder,
-} from '../EmbeddingTextBuilder';
+} from '../indexing/EmbeddingTextBuilder';
 
 describe('EmbeddingTextBuilder', () => {
   const builder = new EmbeddingTextBuilder();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyContextRole } from '../ContextRoleClassifier';
+import { classifyContextRole } from '../context-pack/ContextRoleClassifier';
 
 describe('ContextRoleClassifier', () => {
   const defaultEntryPoints = ['src/order/OrderService.ts'];

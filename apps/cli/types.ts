@@ -1,7 +1,7 @@
 /*
  * Copyright 2026 CodePrep Contributors
  */
-import type { ContextConfidence } from '../../src/features/repository-context/domain/ContextConfidence';
+import type { ContextConfidence } from '../../src/features/repository-context/domain/discovery/ContextConfidence';
 
 import type {
   CanonicalCandidateDto,

@@ -1,6 +1,6 @@
 // src/features/repository-context/domain/__tests__/TaskSearchTermExtractor.test.ts
 import { describe, expect, it } from 'vitest';
-import { extractTaskSearchTerms } from '../TaskSearchTermExtractor';
+import { extractTaskSearchTerms } from '../discovery/TaskSearchTermExtractor';
 
 describe('TaskSearchTermExtractor', () => {
   it('handles empty or whitespace-only input', () => {

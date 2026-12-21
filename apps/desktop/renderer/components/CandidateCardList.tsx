@@ -1,7 +1,7 @@
 // apps/desktop/renderer/components/CandidateCardList.tsx
 import React from 'react';
-import type { EntryPointCandidate } from '../../../../src/features/repository-context/domain/EntryPointCandidate';
-import type { EnrichedEntryPointCandidate } from '../../../../src/features/repository-context/domain/CandidateEvidence';
+import type { EntryPointCandidate } from '../../../../src/features/repository-context/domain/discovery/EntryPointCandidate';
+import type { EnrichedEntryPointCandidate } from '../../../../src/features/repository-context/domain/discovery/CandidateEvidence';
 import { CandidateCardItem } from './CandidateCardItem';
 
 type Props = Readonly<{

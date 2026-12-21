@@ -11,7 +11,7 @@ import { runInspectCommand, runRelatedCommand, runImpactCommand } from './comman
 import { parseCliArguments } from './argumentParser';
 import { CliError, CLI_EXIT_CODES, createStructuredErrorResponse, resolveExitCode } from './errors/cliError';
 import { logCliError, writeCliResult } from './io/cliOutput';
-import type { AdaptiveStrategyOverride } from '../../src/features/repository-context/domain/ContextConfidence';
+import type { AdaptiveStrategyOverride } from '../../src/features/repository-context/domain/discovery/ContextConfidence';
 
 import { CODEPREP_CLI_VERSION } from './version';
 import { createCliContainer } from './composition';

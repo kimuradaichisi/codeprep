@@ -2,8 +2,8 @@ import {
   CURRENT_SEMANTIC_SCHEMA_VERSION,
   type SemanticIndex,
   type SemanticIndexMetadata,
-} from '../../domain/SemanticIndex';
-import type { SemanticIndexEntry } from '../../domain/SemanticIndexEntry';
+} from '../../domain/indexing/SemanticIndex';
+import type { SemanticIndexEntry } from '../../domain/indexing/SemanticIndexEntry';
 
 interface SerializedEntry {
   readonly knowledgeEntryId: string;

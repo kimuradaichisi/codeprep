@@ -3,8 +3,8 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describe, expect, it, vi } from 'vitest';
-import type { EntryPointCandidate } from '../../../../src/features/repository-context/domain/EntryPointCandidate';
-import type { EnrichedEntryPointCandidate } from '../../../../src/features/repository-context/domain/CandidateEvidence';
+import type { EntryPointCandidate } from '../../../../src/features/repository-context/domain/discovery/EntryPointCandidate';
+import type { EnrichedEntryPointCandidate } from '../../../../src/features/repository-context/domain/discovery/CandidateEvidence';
 import { EntryPointCandidateList } from './EntryPointCandidateList';
 
 describe('EntryPointCandidateList', () => {

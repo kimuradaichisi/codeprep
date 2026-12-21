@@ -8,7 +8,7 @@ import {
   createRepositoryContextContainer,
   type RepositoryContextContainer,
 } from '../../../src/features/repository-context/infrastructure/composition/RepositoryContextContainer';
-import type { EnrichedEntryPointCandidate } from '../../../src/features/repository-context/domain/CandidateEvidence';
+import type { EnrichedEntryPointCandidate } from '../../../src/features/repository-context/domain/discovery/CandidateEvidence';
 import { ThinContextOrchestrator, estimateTokens } from './orchestrator';
 import { calculateMetrics, type GoldDefinition } from './metrics';
 import type {

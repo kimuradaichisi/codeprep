@@ -1,10 +1,10 @@
 import type { Project } from '../../src/features/repository-context/domain/Project';
-import type { RepositoryIndex } from '../../src/features/repository-context/domain/RepositoryIndex';
-import type { RepositoryIndexChangeSet } from '../../src/features/repository-context/domain/RepositoryIndexChangeSet';
-import type { StructuredKnowledgeIndex } from '../../src/features/repository-context/domain/StructuredKnowledgeIndex';
-import { BuildStructuredKnowledgeIndexUseCase } from '../../src/features/repository-context/application/BuildStructuredKnowledgeIndexUseCase';
-import { KnowledgeExtractionService } from '../../src/features/repository-context/application/KnowledgeExtractionService';
-import { RefreshStructuredKnowledgeIndexUseCase } from '../../src/features/repository-context/application/RefreshStructuredKnowledgeIndexUseCase';
+import type { RepositoryIndex } from '../../src/features/repository-context/domain/indexing/RepositoryIndex';
+import type { RepositoryIndexChangeSet } from '../../src/features/repository-context/domain/indexing/RepositoryIndexChangeSet';
+import type { StructuredKnowledgeIndex } from '../../src/features/repository-context/domain/indexing/StructuredKnowledgeIndex';
+import { BuildStructuredKnowledgeIndexUseCase } from '../../src/features/repository-context/application/indexing/BuildStructuredKnowledgeIndexUseCase';
+import { KnowledgeExtractionService } from '../../src/features/repository-context/application/indexing/KnowledgeExtractionService';
+import { RefreshStructuredKnowledgeIndexUseCase } from '../../src/features/repository-context/application/indexing/RefreshStructuredKnowledgeIndexUseCase';
 import { TypeScriptSymbolExtractor } from '../../src/features/repository-context/infrastructure/code/TypeScriptSymbolExtractor';
 import { JsonStructuredKnowledgeIndexStore } from '../../src/features/repository-context/infrastructure/filesystem/JsonStructuredKnowledgeIndexStore';
 import { NodeFsKnowledgeFileReader } from '../../src/features/repository-context/infrastructure/filesystem/NodeFsKnowledgeFileReader';

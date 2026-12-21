@@ -3,8 +3,8 @@ import { dirname, join } from 'path';
 import {
   CURRENT_INDEX_SCHEMA_VERSION,
   type RepositoryIndex,
-} from '../../domain/RepositoryIndex';
-import type { RepositoryIndexStore } from '../../application/repositoryIndexPorts';
+} from '../../domain/indexing/RepositoryIndex';
+import type { RepositoryIndexStore } from '../../application/indexing/repositoryIndexPorts';
 
 export class JsonRepositoryIndexStore implements RepositoryIndexStore {
   public constructor(private readonly baseDirectory: string) {}

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { formatContextManifest } from '../ContextManifestFormatter';
-import { createContextManifest } from '../../../domain/ContextManifest';
-import { createContextEntry } from '../../../domain/ContextEntry';
-import { evaluateBudget } from '../../../domain/ContextBudget';
+import { createContextManifest } from '../../../domain/context-pack/ContextManifest';
+import { createContextEntry } from '../../../domain/context-pack/ContextEntry';
+import { evaluateBudget } from '../../../domain/context-pack/ContextBudget';
 
 describe('ContextManifestFormatter', () => {
   it('formats context manifest to markdown correctly', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AnalyzeProjectsUseCase } from '../AnalyzeProjectsUseCase';
+import { AnalyzeProjectsUseCase } from '../discovery/AnalyzeProjectsUseCase';
 import type { AnalysisWarning, AnalyzeProjectsPorts } from '../ports';
 
 let receivedContextLines: number | undefined;

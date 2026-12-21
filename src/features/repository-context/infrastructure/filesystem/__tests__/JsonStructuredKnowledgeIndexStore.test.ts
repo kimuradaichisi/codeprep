@@ -1,7 +1,7 @@
 import { mkdir, rm, writeFile } from 'fs/promises';
 import { join } from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { CURRENT_KNOWLEDGE_SCHEMA_VERSION, type StructuredKnowledgeIndex } from '../../../domain/StructuredKnowledgeIndex';
+import { CURRENT_KNOWLEDGE_SCHEMA_VERSION, type StructuredKnowledgeIndex } from '../../../domain/indexing/StructuredKnowledgeIndex';
 import { JsonStructuredKnowledgeIndexStore } from '../JsonStructuredKnowledgeIndexStore';
 
 describe('JsonStructuredKnowledgeIndexStore', () => {

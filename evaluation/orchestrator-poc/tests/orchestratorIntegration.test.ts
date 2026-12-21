@@ -20,7 +20,7 @@ describe('ThinContextOrchestrator Integration', () => {
       anchor: {
         targetType: 'symbol',
         target: 'evaluateContextConfidence',
-        file: 'src/features/repository-context/domain/ContextConfidenceEvaluator.ts',
+        file: 'src/features/repository-context/domain/discovery/ContextConfidenceEvaluator.ts',
       },
       intent: 'impact',
       limits: {

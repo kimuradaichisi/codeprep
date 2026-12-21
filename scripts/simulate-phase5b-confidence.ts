@@ -1,10 +1,10 @@
 // scripts/simulate-phase5b-confidence.ts
 import { readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
-import { DiscoverEntryPointCandidatesUseCase } from '../src/features/repository-context/application/DiscoverEntryPointCandidatesUseCase';
-import { EnrichEntryPointCandidatesUseCase } from '../src/features/repository-context/application/EnrichEntryPointCandidatesUseCase';
-import { evaluateContextConfidence } from '../src/features/repository-context/domain/ContextConfidenceEvaluator';
-import { resolveAdaptivePackMode } from '../src/features/repository-context/application/AdaptiveContextStrategy';
+import { DiscoverEntryPointCandidatesUseCase } from '../src/features/repository-context/application/discovery/DiscoverEntryPointCandidatesUseCase';
+import { EnrichEntryPointCandidatesUseCase } from '../src/features/repository-context/application/discovery/EnrichEntryPointCandidatesUseCase';
+import { evaluateContextConfidence } from '../src/features/repository-context/domain/discovery/ContextConfidenceEvaluator';
+import { resolveAdaptivePackMode } from '../src/features/repository-context/application/context-pack/AdaptiveContextStrategy';
 import { RipgrepClient } from '../src/features/repository-context/infrastructure/search/RipgrepClient';
 import { DependencyScanner } from '../src/features/engine/application/DependencyScanner';
 import { GitCoChangeClient } from '../src/features/repository-context/infrastructure/git/GitCoChangeClient';

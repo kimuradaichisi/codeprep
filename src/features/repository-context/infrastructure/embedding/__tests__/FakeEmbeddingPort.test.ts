@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cosineSimilarity } from '../../../domain/cosineSimilarity';
+import { cosineSimilarity } from '../../../domain/indexing/cosineSimilarity';
 import { FakeEmbeddingPort } from '../FakeEmbeddingPort';
 
 describe('FakeEmbeddingPort', () => {

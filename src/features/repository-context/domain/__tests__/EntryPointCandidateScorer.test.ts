@@ -5,8 +5,8 @@ import {
   mergeCandidateEvidences,
   sortEntryPointCandidates,
   filterEntryPointCandidates,
-} from '../EntryPointCandidateScorer';
-import type { EntryPointCandidate, EntryPointCandidateEvidence } from '../EntryPointCandidate';
+} from '../discovery/EntryPointCandidateScorer';
+import type { EntryPointCandidate, EntryPointCandidateEvidence } from '../discovery/EntryPointCandidate';
 
 describe('EntryPointCandidateScorer', () => {
   it('calculates score with no duplicate reasons', () => {

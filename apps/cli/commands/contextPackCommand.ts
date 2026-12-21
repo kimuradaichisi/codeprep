@@ -7,9 +7,9 @@ import { writeCliResult, logCliProgress } from '../io/cliOutput';
 import { CliError, CLI_EXIT_CODES } from '../errors/cliError';
 import { validateSafeRelativePaths } from '../../mcp/security';
 import type { DesktopContextFile } from '../../../src/features/repository-context/application/ports';
-import type { AdaptiveStrategyOverride, AdaptivePackMode } from '../../../src/features/repository-context/domain/ContextConfidence';
-import type { ContextManifest } from '../../../src/features/repository-context/domain/ContextManifest';
-import type { BuildTaskContextResult } from '../../../src/features/repository-context/application/taskContextPorts';
+import type { AdaptiveStrategyOverride, AdaptivePackMode } from '../../../src/features/repository-context/domain/discovery/ContextConfidence';
+import type { ContextManifest } from '../../../src/features/repository-context/domain/context-pack/ContextManifest';
+import type { BuildTaskContextResult } from '../../../src/features/repository-context/application/context-pack/taskContextPorts';
 
 export interface ContextPackArgs {
   readonly task?: string;

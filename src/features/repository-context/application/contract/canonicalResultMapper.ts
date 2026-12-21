@@ -2,8 +2,8 @@
 /*
  * Copyright 2026 CodePrep Contributors
  */
-import type { EnrichedEntryPointCandidate, CandidateEvidence } from '../../domain/CandidateEvidence';
-import { toCanonicalReasonName } from '../../domain/EntryPointCandidate';
+import type { EnrichedEntryPointCandidate, CandidateEvidence } from '../../domain/discovery/CandidateEvidence';
+import { toCanonicalReasonName } from '../../domain/discovery/EntryPointCandidate';
 import { toRepositoryRelativePosixPath } from '../../../../shared/path/pathNormalization';
 import type { CanonicalCandidateDto, CanonicalEvidenceDto } from './CanonicalResultModel';
 

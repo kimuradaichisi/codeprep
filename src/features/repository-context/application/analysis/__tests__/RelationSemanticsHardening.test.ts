@@ -3,9 +3,9 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import type { Project } from '../../../domain/Project';
-import type { EntryPointCandidate } from '../../../domain/EntryPointCandidate';
+import type { EntryPointCandidate } from '../../../domain/discovery/EntryPointCandidate';
 import { classifyArtifactRole } from '../RepositoryTargetResolver';
-import { extractRelatedTestEvidences } from '../../CandidateEvidenceExtractors';
+import { extractRelatedTestEvidences } from '../../discovery/CandidateEvidenceExtractors';
 import { aggregateCandidates, type RawRelationCandidate } from '../CandidateAggregator';
 import { DEFAULT_EXCLUDED_DIR_NAMES } from '../../../../../shared/filesystem/defaultExcludes';
 import { AnalyzeImpactUseCase } from '../AnalyzeImpactUseCase';

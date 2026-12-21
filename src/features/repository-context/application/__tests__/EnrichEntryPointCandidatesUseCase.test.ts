@@ -1,10 +1,10 @@
 // src/features/repository-context/application/__tests__/EnrichEntryPointCandidatesUseCase.test.ts
 import { describe, expect, it, vi } from 'vitest';
 import type { DependencyScanner } from '../../../engine/application/DependencyScanner';
-import type { EntryPointCandidate } from '../../domain/EntryPointCandidate';
+import type { EntryPointCandidate } from '../../domain/discovery/EntryPointCandidate';
 import type { Project } from '../../domain/Project';
-import type { CandidateEvidencePorts } from '../candidateEvidencePorts';
-import { EnrichEntryPointCandidatesUseCase } from '../EnrichEntryPointCandidatesUseCase';
+import type { CandidateEvidencePorts } from '../discovery/candidateEvidencePorts';
+import { EnrichEntryPointCandidatesUseCase } from '../discovery/EnrichEntryPointCandidatesUseCase';
 
 describe('EnrichEntryPointCandidatesUseCase', () => {
   const project: Project = {

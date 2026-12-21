@@ -2,8 +2,8 @@ import type { ProjectRegistryStore } from '../../src/features/repository-context
 import { JsonRepositoryIndexStore } from '../../src/features/repository-context/infrastructure/filesystem/JsonRepositoryIndexStore';
 import { ProjectScannerClient } from '../../src/features/repository-context/infrastructure/filesystem/ProjectScannerClient';
 import { NodeCryptoFingerprintClient } from '../../src/features/repository-context/infrastructure/filesystem/NodeCryptoFingerprintClient';
-import { RefreshRepositoryIndexUseCase } from '../../src/features/repository-context/application/RefreshRepositoryIndexUseCase';
-import type { EmbeddingPort } from '../../src/features/repository-context/application/semanticIndexPorts';
+import { RefreshRepositoryIndexUseCase } from '../../src/features/repository-context/application/indexing/RefreshRepositoryIndexUseCase';
+import type { EmbeddingPort } from '../../src/features/repository-context/application/indexing/semanticIndexPorts';
 import type {
   RepositoryIndexStatusResponse,
   RefreshRepositoryIndexResponse,

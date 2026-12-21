@@ -1,8 +1,8 @@
 // src/features/repository-context/domain/__tests__/CandidateSupportScorer.test.ts
 import { describe, expect, it } from 'vitest';
-import type { CandidateEvidence } from '../CandidateEvidence';
-import { deduplicateCandidateEvidences } from '../CandidateEvidence';
-import { calculateCandidateSupportScore } from '../CandidateSupportScorer';
+import type { CandidateEvidence } from '../discovery/CandidateEvidence';
+import { deduplicateCandidateEvidences } from '../discovery/CandidateEvidence';
+import { calculateCandidateSupportScore } from '../discovery/CandidateSupportScorer';
 
 describe('CandidateSupportScorer', () => {
   it('returns 0 for empty evidences', () => {

@@ -1,7 +1,7 @@
 // src/features/repository-context/infrastructure/formatting/ContextManifestFormatter.ts
-import type { ContextManifest } from '../../domain/ContextManifest';
-import type { ContextEntry } from '../../domain/ContextEntry';
-import type { CandidateEvidence } from '../../domain/CandidateEvidence';
+import type { ContextManifest } from '../../domain/context-pack/ContextManifest';
+import type { ContextEntry } from '../../domain/context-pack/ContextEntry';
+import type { CandidateEvidence } from '../../domain/discovery/CandidateEvidence';
 
 export const formatContextManifest = (manifest: ContextManifest): string => {
   const sections = [

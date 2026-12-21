@@ -2,8 +2,8 @@
 /*
  * Copyright 2026 CodePrep Contributors
  */
-import type { ContextConfidence, AdaptivePackMode } from '../../domain/ContextConfidence';
-import type { ContextManifest } from '../../domain/ContextManifest';
+import type { ContextConfidence, AdaptivePackMode } from '../../domain/discovery/ContextConfidence';
+import type { ContextManifest } from '../../domain/context-pack/ContextManifest';
 
 export type CanonicalArtifactRole = 'IMPLEMENTATION' | 'TEST' | 'DOC' | 'CONFIG' | 'OTHER';
 export type CanonicalProjectionRole = 'PRIMARY' | 'SUPPORTING' | 'RECALL_RESERVE';

@@ -1,10 +1,10 @@
 // src/features/repository-context/__tests__/EntryPointCandidateDiscovery.e2e.test.ts
 import { describe, expect, it, vi } from 'vitest';
-import { DiscoverEntryPointCandidatesUseCase } from '../application/DiscoverEntryPointCandidatesUseCase';
-import { BuildTaskContextUseCase } from '../application/BuildTaskContextUseCase';
+import { DiscoverEntryPointCandidatesUseCase } from '../application/discovery/DiscoverEntryPointCandidatesUseCase';
+import { BuildTaskContextUseCase } from '../application/context-pack/BuildTaskContextUseCase';
 import { formatContextManifest } from '../infrastructure/formatting/ContextManifestFormatter';
-import type { DiscoverEntryPointCandidatesPorts } from '../application/entryPointCandidatePorts';
-import type { BuildTaskContextPorts } from '../application/taskContextPorts';
+import type { DiscoverEntryPointCandidatesPorts } from '../application/discovery/entryPointCandidatePorts';
+import type { BuildTaskContextPorts } from '../application/context-pack/taskContextPorts';
 import type { Project } from '../domain/Project';
 
 describe('Phase 2: Entry Point Candidate Discovery E2E Scenario', () => {

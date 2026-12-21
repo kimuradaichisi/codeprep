@@ -1,6 +1,6 @@
 import ts from 'typescript';
-import type { CodeSymbolExtractorPort } from '../../application/structuredKnowledgePorts';
-import type { CodeSymbolEntry } from '../../domain/CodeSymbolEntry';
+import type { CodeSymbolExtractorPort } from '../../application/indexing/structuredKnowledgePorts';
+import type { CodeSymbolEntry } from '../../domain/indexing/CodeSymbolEntry';
 import {
   handleClass,
   handleEnum,

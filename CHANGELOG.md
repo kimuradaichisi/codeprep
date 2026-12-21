@@ -3,6 +3,9 @@
 All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
+- refactor: `repository-context` の責務別サブディレクトリ再編および CLI 互換シムの整理（Phase 3）。
+  - **ディレクトリ再編**: `src/features/repository-context/` の `domain/`・`application/` 直下にフラット配置されていた 73 ファイルを責務別サブディレクトリ（`indexing/`, `discovery/`, `context-pack/`）へ整理（直下は共通コア `Project.ts` / `CandidateFile.ts` / `SourceExcerpt.ts` および `ports.ts` のみに集約）。
+  - **CLI 互換シム削除**: 再エクスポート専用だった `apps/cli/contextCommand.ts` を削除し、参照元を `apps/cli/commands/contextCommand` へ統一。
 - refactor: DDD 依存方向チェックの機械化および境界違反・`SkeletonService` 二重実装の解消（Phase 2）。
   - **DDD 依存方向チェック自動化**: `scripts/check-standards.ts` に AST ベースの import 境界検査（`domain`→上位層/Node組み込み/`vscode`、`application`→`infrastructure`/`vscode`、および違反時の非 0 終了）を追加（既存の VSCode 拡張 Application 層 5 ファイルは縮小専用の既知例外として明示）。
   - **`SkeletonService` 一本化と `engine` 境界是正**: `ISkeletonGenerator` ドメインポートを新設し、`OutputEngine` / `BudgetOptimizer` の infrastructure 直接依存を解消。同名の `domain/SkeletonService` を `RegexSkeletonExtractor` へリネームして二重実装を解消。

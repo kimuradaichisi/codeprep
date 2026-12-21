@@ -1,6 +1,6 @@
 // apps/desktop/TaskContextHandler.ts
-import type { BuildTaskContextPorts, BuildTaskContextResult } from '../../src/features/repository-context/application/taskContextPorts';
-import { BuildTaskContextUseCase } from '../../src/features/repository-context/application/BuildTaskContextUseCase';
+import type { BuildTaskContextPorts, BuildTaskContextResult } from '../../src/features/repository-context/application/context-pack/taskContextPorts';
+import { BuildTaskContextUseCase } from '../../src/features/repository-context/application/context-pack/BuildTaskContextUseCase';
 import { formatContextManifest } from '../../src/features/repository-context/infrastructure/formatting/ContextManifestFormatter';
 import { DependencyScanner } from '../../src/features/engine/application/DependencyScanner';
 import { MarkdownRecommendationClient } from '../../src/features/repository-context/infrastructure/recommendation/MarkdownRecommendationClient';
@@ -10,9 +10,9 @@ import { canReadProjectFile, readProjectFile, getProjectFileSize } from '../../s
 import { listProjectFiles } from '../../src/features/repository-context/infrastructure/filesystem/ProjectFileTree';
 import type { ProjectRegistryStore } from '../../src/features/repository-context/infrastructure/filesystem/ProjectRegistryStore';
 import type { AnalyzedCandidate } from '../../src/features/repository-context/application/ports';
-import type { ContextEntry } from '../../src/features/repository-context/domain/ContextEntry';
+import type { ContextEntry } from '../../src/features/repository-context/domain/context-pack/ContextEntry';
 import type { Project } from '../../src/features/repository-context/domain/Project';
-import type { AdaptivePackMode } from '../../src/features/repository-context/domain/ContextConfidence';
+import type { AdaptivePackMode } from '../../src/features/repository-context/domain/discovery/ContextConfidence';
 import type { BuildTaskContextRequest, DesktopTaskContextResult } from './DesktopApi';
 import { toBuildTaskContextRequest } from './TaskContextRequestParser';
 import { resolveTaskContextStrategy } from './TaskContextStrategyResolver';

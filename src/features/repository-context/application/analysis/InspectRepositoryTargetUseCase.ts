@@ -1,4 +1,4 @@
-import type { EntryPointCandidate } from '../../domain/EntryPointCandidate';
+import type { EntryPointCandidate } from '../../domain/discovery/EntryPointCandidate';
 import type { CanonicalCandidateDto, CanonicalEvidenceDto } from '../contract/CanonicalResultModel';
 import type { RepositoryAnalysisPorts } from './analysisPorts';
 import type {
@@ -8,7 +8,7 @@ import type {
   ResolvedTargetDto,
 } from './analysisTypes';
 import { classifyArtifactRole, RepositoryTargetResolver } from './RepositoryTargetResolver';
-import { extractRelatedTestEvidences } from '../CandidateEvidenceExtractors';
+import { extractRelatedTestEvidences } from '../discovery/CandidateEvidenceExtractors';
 import { toRepositoryRelativePosixPath } from '../../../../shared/path/pathNormalization';
 import {
   compareEvidenceDeterministically,

@@ -1,10 +1,10 @@
 // src/features/repository-context/__tests__/TaskDrivenContextPack.e2e.test.ts
 import { describe, expect, it, vi } from 'vitest';
-import { BuildTaskContextUseCase } from '../application/BuildTaskContextUseCase';
+import { BuildTaskContextUseCase } from '../application/context-pack/BuildTaskContextUseCase';
 import { formatContextManifest } from '../infrastructure/formatting/ContextManifestFormatter';
-import type { BuildTaskContextPorts } from '../application/taskContextPorts';
+import type { BuildTaskContextPorts } from '../application/context-pack/taskContextPorts';
 import type { Project } from '../domain/Project';
-import { createRecommendation } from '../domain/Recommendation';
+import { createRecommendation } from '../domain/context-pack/Recommendation';
 
 describe('Task-driven Context Pack E2E Scenario', () => {
   const project: Project = { id: 'order-system', name: 'OrderSystem', rootPath: '/app' };

@@ -1,8 +1,8 @@
 // apps/desktop/DesktopAnalysisHandlers.ts
 import { clipboard } from 'electron';
-import { AnalyzeProjectsUseCase } from '../../src/features/repository-context/application/AnalyzeProjectsUseCase';
-import { DiscoverFilesUseCase } from '../../src/features/repository-context/application/DiscoverFilesUseCase';
-import { BuildDesktopContextUseCase } from '../../src/features/repository-context/application/BuildDesktopContextUseCase';
+import { AnalyzeProjectsUseCase } from '../../src/features/repository-context/application/discovery/AnalyzeProjectsUseCase';
+import { DiscoverFilesUseCase } from '../../src/features/repository-context/application/discovery/DiscoverFilesUseCase';
+import { BuildDesktopContextUseCase } from '../../src/features/repository-context/application/context-pack/BuildDesktopContextUseCase';
 import type { Project } from '../../src/features/repository-context/domain/Project';
 import { GitMetadataClient } from '../../src/features/repository-context/infrastructure/git/GitMetadataClient';
 import { GitHistoryReader } from '../../src/features/repository-context/infrastructure/git/GitHistoryReader';

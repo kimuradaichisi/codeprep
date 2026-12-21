@@ -1,7 +1,7 @@
 import { mkdir, readFile, rename, rm, writeFile } from 'fs/promises';
 import { dirname, join } from 'path';
-import type { SemanticIndexStore } from '../../application/semanticIndexPorts';
-import type { SemanticIndex } from '../../domain/SemanticIndex';
+import type { SemanticIndexStore } from '../../application/indexing/semanticIndexPorts';
+import type { SemanticIndex } from '../../domain/indexing/SemanticIndex';
 import {
   deserializeSemanticIndex,
   serializeSemanticIndex,

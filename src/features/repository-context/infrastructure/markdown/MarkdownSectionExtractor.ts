@@ -1,8 +1,8 @@
-import type { MarkdownSectionExtractorPort } from '../../application/structuredKnowledgePorts';
+import type { MarkdownSectionExtractorPort } from '../../application/indexing/structuredKnowledgePorts';
 import {
   buildMarkdownSectionEntryId,
   type MarkdownSectionEntry,
-} from '../../domain/MarkdownSectionEntry';
+} from '../../domain/indexing/MarkdownSectionEntry';
 import {
   isFenceLine,
   parseHeadingLine,

@@ -1,5 +1,5 @@
 // apps/desktop/renderer/components/ConfidenceBadge.tsx
-import type { ContextConfidence, ContextConfidenceReason, AdaptivePackMode, AdaptiveStrategyOverride } from '../../../../src/features/repository-context/domain/ContextConfidence';
+import type { ContextConfidence, ContextConfidenceReason, AdaptivePackMode, AdaptiveStrategyOverride } from '../../../../src/features/repository-context/domain/discovery/ContextConfidence';
 
 type ConfidenceBadgeProps = Readonly<{
   confidence?: ContextConfidence;

@@ -1,13 +1,13 @@
 // apps/desktop/renderer/hooks/workspaceState.ts
 import type { Dispatch, SetStateAction } from 'react';
 import type { AnalyzedCandidate, ContextOutputFormat } from '../../../../src/features/repository-context/application/ports';
-import type { EntryPointCandidate } from '../../../../src/features/repository-context/domain/EntryPointCandidate';
-import type { EnrichedEntryPointCandidate } from '../../../../src/features/repository-context/domain/CandidateEvidence';
-import type { PackMode } from '../../../../src/features/repository-context/domain/PackMode';
-import { defaultRecommendationSettings, type RecommendationSettings } from '../../../../src/features/repository-context/domain/Recommendation';
-import type { SearchRecipeKind } from '../../../../src/features/repository-context/domain/SearchRecipe';
+import type { EntryPointCandidate } from '../../../../src/features/repository-context/domain/discovery/EntryPointCandidate';
+import type { EnrichedEntryPointCandidate } from '../../../../src/features/repository-context/domain/discovery/CandidateEvidence';
+import type { PackMode } from '../../../../src/features/repository-context/domain/context-pack/PackMode';
+import { defaultRecommendationSettings, type RecommendationSettings } from '../../../../src/features/repository-context/domain/context-pack/Recommendation';
+import type { SearchRecipeKind } from '../../../../src/features/repository-context/domain/discovery/SearchRecipe';
 import type { DesktopWorkspace, DiscoveryMode, OutputTab, ScenarioPresetKind, ContextWorkflowState } from '../types';
-import type { ContextManifest } from '../../../../src/features/repository-context/domain/ContextManifest';
+import type { ContextManifest } from '../../../../src/features/repository-context/domain/context-pack/ContextManifest';
 import type { RequestKind } from '../../../../src/features/repository-context/domain/handoff/RequestTemplates';
 
 export type WorkspaceState = Readonly<{
@@ -47,14 +47,14 @@ export type WorkspaceState = Readonly<{
   activePreviewFile?: Readonly<{ projectId: string; relativePath: string }>;
   entryPointCandidates?: readonly EntryPointCandidate[];
   enrichedCandidates?: readonly EnrichedEntryPointCandidate[];
-  confidence?: import('../../../../src/features/repository-context/domain/ContextConfidence').ContextConfidence;
-  suggestedPackStrategy?: import('../../../../src/features/repository-context/domain/ContextConfidence').AdaptivePackMode;
+  confidence?: import('../../../../src/features/repository-context/domain/discovery/ContextConfidence').ContextConfidence;
+  suggestedPackStrategy?: import('../../../../src/features/repository-context/domain/discovery/ContextConfidence').AdaptivePackMode;
   adaptiveStrategy?: import('../types').DesktopStrategy;
   isDiscoveringEntryPoints?: boolean;
   workflowState: ContextWorkflowState;
   packManifest?: ContextManifest;
   packContent?: string;
-  resolvedStrategy?: import('../../../../src/features/repository-context/domain/ContextConfidence').AdaptivePackMode;
+  resolvedStrategy?: import('../../../../src/features/repository-context/domain/discovery/ContextConfidence').AdaptivePackMode;
   manifestMarkdown?: string;
   activePreviewTab: import('../types').DesktopPreviewTab;
 }>;

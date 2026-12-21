@@ -4,7 +4,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import * as fs from 'fs';
 import * as path from 'path';
-import { runContextCommand } from '../contextCommand';
+import { runContextCommand } from '../commands/contextCommand';
 import type { RepositoryContextContainer } from '../../../src/features/repository-context/infrastructure/composition/RepositoryContextContainer';
 import type { CliContextResult } from '../types';
 

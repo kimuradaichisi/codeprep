@@ -1,6 +1,6 @@
 // apps/desktop/renderer/components/ConfidenceSummary.tsx
 import React from 'react';
-import type { ContextConfidence, ContextConfidenceReason, AdaptivePackMode } from '../../../../src/features/repository-context/domain/ContextConfidence';
+import type { ContextConfidence, ContextConfidenceReason, AdaptivePackMode } from '../../../../src/features/repository-context/domain/discovery/ContextConfidence';
 
 import type { DesktopStrategy } from '../types';
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DesktopOutputBuilder } from '../DesktopOutputBuilder';
+import { DesktopOutputBuilder } from '../context-pack/DesktopOutputBuilder';
 import { createCandidateFile } from '../../domain/CandidateFile';
 import type { FileContentPort } from '../ports';
 import { RegexSkeletonExtractor } from '../../../engine/domain/RegexSkeletonExtractor';

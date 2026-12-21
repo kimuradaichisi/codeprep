@@ -1,7 +1,7 @@
 // src/features/repository-context/application/__tests__/ExpandContextFromEvidence.test.ts
 import { describe, expect, it } from 'vitest';
-import type { CandidateEvidence } from '../../domain/CandidateEvidence';
-import { expandContextFromEvidence } from '../ExpandContextFromEvidence';
+import type { CandidateEvidence } from '../../domain/discovery/CandidateEvidence';
+import { expandContextFromEvidence } from '../context-pack/ExpandContextFromEvidence';
 
 describe('expandContextFromEvidence', () => {
   it('expands candidates from evidence related paths with appropriate reasons', () => {

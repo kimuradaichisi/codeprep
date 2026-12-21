@@ -1,12 +1,12 @@
 import { mkdir, rm, writeFile } from 'fs/promises';
 import { join } from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BuildStructuredKnowledgeIndexUseCase } from '../application/BuildStructuredKnowledgeIndexUseCase';
-import { KnowledgeExtractionService } from '../application/KnowledgeExtractionService';
-import { RefreshStructuredKnowledgeIndexUseCase } from '../application/RefreshStructuredKnowledgeIndexUseCase';
-import type { MarkdownSectionEntry } from '../domain/MarkdownSectionEntry';
-import type { RepositoryIndex, RepositoryIndexEntry } from '../domain/RepositoryIndex';
-import type { RepositoryIndexChangeSet } from '../domain/RepositoryIndexChangeSet';
+import { BuildStructuredKnowledgeIndexUseCase } from '../application/indexing/BuildStructuredKnowledgeIndexUseCase';
+import { KnowledgeExtractionService } from '../application/indexing/KnowledgeExtractionService';
+import { RefreshStructuredKnowledgeIndexUseCase } from '../application/indexing/RefreshStructuredKnowledgeIndexUseCase';
+import type { MarkdownSectionEntry } from '../domain/indexing/MarkdownSectionEntry';
+import type { RepositoryIndex, RepositoryIndexEntry } from '../domain/indexing/RepositoryIndex';
+import type { RepositoryIndexChangeSet } from '../domain/indexing/RepositoryIndexChangeSet';
 import { TypeScriptSymbolExtractor } from '../infrastructure/code/TypeScriptSymbolExtractor';
 import { JsonStructuredKnowledgeIndexStore } from '../infrastructure/filesystem/JsonStructuredKnowledgeIndexStore';
 import { NodeFsKnowledgeFileReader } from '../infrastructure/filesystem/NodeFsKnowledgeFileReader';

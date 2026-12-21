@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { RepositoryIndexChangeSet } from '../../domain/RepositoryIndexChangeSet';
-import type { StructuredKnowledgeIndex } from '../../domain/StructuredKnowledgeIndex';
+import type { RepositoryIndexChangeSet } from '../../domain/indexing/RepositoryIndexChangeSet';
+import type { StructuredKnowledgeIndex } from '../../domain/indexing/StructuredKnowledgeIndex';
 import { FakeEmbeddingPort } from '../../infrastructure/embedding/FakeEmbeddingPort';
-import { BuildSemanticIndexUseCase } from '../BuildSemanticIndexUseCase';
-import { RefreshSemanticIndexUseCase } from '../RefreshSemanticIndexUseCase';
-import { SemanticSearchUseCase } from '../SemanticSearchUseCase';
-import type { SemanticIndexStore } from '../semanticIndexPorts';
-import type { SemanticIndex } from '../../domain/SemanticIndex';
+import { BuildSemanticIndexUseCase } from '../indexing/BuildSemanticIndexUseCase';
+import { RefreshSemanticIndexUseCase } from '../indexing/RefreshSemanticIndexUseCase';
+import { SemanticSearchUseCase } from '../indexing/SemanticSearchUseCase';
+import type { SemanticIndexStore } from '../indexing/semanticIndexPorts';
+import type { SemanticIndex } from '../../domain/indexing/SemanticIndex';
 
 describe('SemanticIndex UseCases', () => {
   const workspaceId = 'ws-test';

@@ -1,8 +1,8 @@
 import type { DesktopApi } from '../../DesktopApi';
 import type { AnalyzedCandidate } from '../../../../src/features/repository-context/application/ports';
 import type { Project } from '../../../../src/features/repository-context/domain/Project';
-import type { SearchRecipeKind } from '../../../../src/features/repository-context/domain/SearchRecipe';
-import type { RecommendationSettings } from '../../../../src/features/repository-context/domain/Recommendation';
+import type { SearchRecipeKind } from '../../../../src/features/repository-context/domain/discovery/SearchRecipe';
+import type { RecommendationSettings } from '../../../../src/features/repository-context/domain/context-pack/Recommendation';
 import type { DesktopWorkspace } from '../types';
 import { addProject, desktopErrorMessage, loadProjects, removeProject } from '../DesktopWorkflow';
 import { fileCandidates, analyzeWorkspace } from './workspaceAnalysis';

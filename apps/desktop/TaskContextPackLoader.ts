@@ -1,8 +1,8 @@
 // apps/desktop/TaskContextPackLoader.ts
 import type { Project } from '../../src/features/repository-context/domain/Project';
-import type { ContextEntry } from '../../src/features/repository-context/domain/ContextEntry';
+import type { ContextEntry } from '../../src/features/repository-context/domain/context-pack/ContextEntry';
 import type { DesktopContextFile } from '../../src/features/repository-context/application/ports';
-import type { AdaptivePackMode } from '../../src/features/repository-context/domain/ContextConfidence';
+import type { AdaptivePackMode } from '../../src/features/repository-context/domain/discovery/ContextConfidence';
 import { readProjectFile } from '../../src/features/repository-context/infrastructure/filesystem/ProjectFileContentReader';
 import { DesktopContextFormatter } from '../../src/features/repository-context/infrastructure/formatting/DesktopContextFormatter';
 import { buildTaskContextPromptHeader } from './TaskContextPromptHeader';

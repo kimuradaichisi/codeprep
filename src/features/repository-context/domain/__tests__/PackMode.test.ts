@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isPackMode } from '../PackMode';
+import { isPackMode } from '../context-pack/PackMode';
 
 describe('isPackMode', () => {
   it('accepts supported pack modes only', () => {

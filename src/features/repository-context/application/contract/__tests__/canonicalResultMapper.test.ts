@@ -4,7 +4,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { toCanonicalCandidate, toCanonicalCandidates } from '../canonicalResultMapper';
-import type { EnrichedEntryPointCandidate } from '../../../domain/CandidateEvidence';
+import type { EnrichedEntryPointCandidate } from '../../../domain/discovery/CandidateEvidence';
 
 describe('canonicalResultMapper', () => {
   it('maps candidate to canonical format with POSIX path, dual aliases, and normalized reasons', () => {

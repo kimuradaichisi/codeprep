@@ -5,10 +5,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { SearchPanel } from '../components/SearchPanel';
 import type { DesktopApi } from '../../DesktopApi';
 import type { DesktopStrategy, DesktopPreviewTab } from '../types';
-import type { EntryPointCandidate } from '../../../../src/features/repository-context/domain/EntryPointCandidate';
-import type { ContextConfidence, AdaptivePackMode } from '../../../../src/features/repository-context/domain/ContextConfidence';
-import type { ContextManifest } from '../../../../src/features/repository-context/domain/ContextManifest';
-import { defaultRecommendationSettings } from '../../../../src/features/repository-context/domain/Recommendation';
+import type { EntryPointCandidate } from '../../../../src/features/repository-context/domain/discovery/EntryPointCandidate';
+import type { ContextConfidence, AdaptivePackMode } from '../../../../src/features/repository-context/domain/discovery/ContextConfidence';
+import type { ContextManifest } from '../../../../src/features/repository-context/domain/context-pack/ContextManifest';
+import { defaultRecommendationSettings } from '../../../../src/features/repository-context/domain/context-pack/Recommendation';
 
 const createWorkflowE2EProps = (api: DesktopApi) => {
   let task = '返品時に二重返金される問題を調査する';

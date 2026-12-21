@@ -1,7 +1,7 @@
 // src/features/repository-context/application/__tests__/DiscoverEntryPointCandidatesUseCase.test.ts
 import { describe, expect, it, vi } from 'vitest';
-import { DiscoverEntryPointCandidatesUseCase } from '../DiscoverEntryPointCandidatesUseCase';
-import type { DiscoverEntryPointCandidatesPorts } from '../entryPointCandidatePorts';
+import { DiscoverEntryPointCandidatesUseCase } from '../discovery/DiscoverEntryPointCandidatesUseCase';
+import type { DiscoverEntryPointCandidatesPorts } from '../discovery/entryPointCandidatePorts';
 import type { Project } from '../../domain/Project';
 
 describe('DiscoverEntryPointCandidatesUseCase', () => {

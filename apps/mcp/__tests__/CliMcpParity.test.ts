@@ -4,7 +4,7 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import type { RepositoryContextContainer } from '../../../src/features/repository-context/infrastructure/composition/RepositoryContextContainer';
-import type { PrepareContextResult } from '../../../src/features/repository-context/application/PrepareTaskContextUseCase';
+import type { PrepareContextResult } from '../../../src/features/repository-context/application/context-pack/PrepareTaskContextUseCase';
 import type { McpContextContainer } from '../composition';
 import { runContextCommand } from '../../cli/commands/contextCommand';
 import { runStatusCommand } from '../../cli/commands/statusCommand';
@@ -95,9 +95,9 @@ describe('CLI / MCP Parity Oracle', () => {
     const mockContainer = {
       project: { id: 'test-p', name: 'Test', rootPath: 'D:/test-ws', excludePatterns: [] },
       filesPort: { list: vi.fn().mockResolvedValue([{ relativePath: 'a.ts' }]) } as unknown as import('../../../src/features/repository-context/application/ports').ProjectFilePort,
-      structuredKnowledgeStore: { load: vi.fn().mockResolvedValue({ nodes: [] }) } as unknown as import('../../../src/features/repository-context/application/structuredKnowledgePorts').StructuredKnowledgeIndexStore,
-      semanticStore: { load: vi.fn().mockResolvedValue({ embeddings: [] }) } as unknown as import('../../../src/features/repository-context/application/semanticIndexPorts').SemanticIndexStore,
-      embeddingAdapter: { embed: vi.fn().mockResolvedValue([[0.1]]) } as unknown as import('../../../src/features/repository-context/application/semanticIndexPorts').EmbeddingPort,
+      structuredKnowledgeStore: { load: vi.fn().mockResolvedValue({ nodes: [] }) } as unknown as import('../../../src/features/repository-context/application/indexing/structuredKnowledgePorts').StructuredKnowledgeIndexStore,
+      semanticStore: { load: vi.fn().mockResolvedValue({ embeddings: [] }) } as unknown as import('../../../src/features/repository-context/application/indexing/semanticIndexPorts').SemanticIndexStore,
+      embeddingAdapter: { embed: vi.fn().mockResolvedValue([[0.1]]) } as unknown as import('../../../src/features/repository-context/application/indexing/semanticIndexPorts').EmbeddingPort,
       checkStatus: vi.fn().mockResolvedValue(mockStatusResult),
     } as unknown as McpContextContainer & RepositoryContextContainer;
 

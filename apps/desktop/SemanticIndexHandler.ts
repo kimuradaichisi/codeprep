@@ -1,8 +1,8 @@
-import type { RepositoryIndexChangeSet } from '../../src/features/repository-context/domain/RepositoryIndexChangeSet';
-import type { StructuredKnowledgeIndex } from '../../src/features/repository-context/domain/StructuredKnowledgeIndex';
-import { BuildSemanticIndexUseCase } from '../../src/features/repository-context/application/BuildSemanticIndexUseCase';
-import { RefreshSemanticIndexUseCase } from '../../src/features/repository-context/application/RefreshSemanticIndexUseCase';
-import type { EmbeddingPort } from '../../src/features/repository-context/application/semanticIndexPorts';
+import type { RepositoryIndexChangeSet } from '../../src/features/repository-context/domain/indexing/RepositoryIndexChangeSet';
+import type { StructuredKnowledgeIndex } from '../../src/features/repository-context/domain/indexing/StructuredKnowledgeIndex';
+import { BuildSemanticIndexUseCase } from '../../src/features/repository-context/application/indexing/BuildSemanticIndexUseCase';
+import { RefreshSemanticIndexUseCase } from '../../src/features/repository-context/application/indexing/RefreshSemanticIndexUseCase';
+import type { EmbeddingPort } from '../../src/features/repository-context/application/indexing/semanticIndexPorts';
 import {
   HttpEmbeddingAdapter,
   type HttpEmbeddingConfig,

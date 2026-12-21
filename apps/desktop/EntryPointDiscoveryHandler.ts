@@ -1,14 +1,14 @@
 // apps/desktop/EntryPointDiscoveryHandler.ts
-import { DiscoverEntryPointCandidatesUseCase } from '../../src/features/repository-context/application/DiscoverEntryPointCandidatesUseCase';
-import type { DiscoverEntryPointCandidatesPorts } from '../../src/features/repository-context/application/entryPointCandidatePorts';
+import { DiscoverEntryPointCandidatesUseCase } from '../../src/features/repository-context/application/discovery/DiscoverEntryPointCandidatesUseCase';
+import type { DiscoverEntryPointCandidatesPorts } from '../../src/features/repository-context/application/discovery/entryPointCandidatePorts';
 import { canReadProjectFile, readProjectFile, getProjectFileSize } from '../../src/features/repository-context/infrastructure/filesystem/ProjectFileContentReader';
 import { listProjectFiles } from '../../src/features/repository-context/infrastructure/filesystem/ProjectFileTree';
 import type { ProjectRegistryStore } from '../../src/features/repository-context/infrastructure/filesystem/ProjectRegistryStore';
 import { RipgrepClient } from '../../src/features/repository-context/infrastructure/search/RipgrepClient';
-import type { EntryPointCandidate } from '../../src/features/repository-context/domain/EntryPointCandidate';
-import type { EnrichedEntryPointCandidate } from '../../src/features/repository-context/domain/CandidateEvidence';
-import { EnrichEntryPointCandidatesUseCase } from '../../src/features/repository-context/application/EnrichEntryPointCandidatesUseCase';
-import type { CandidateEvidencePorts } from '../../src/features/repository-context/application/candidateEvidencePorts';
+import type { EntryPointCandidate } from '../../src/features/repository-context/domain/discovery/EntryPointCandidate';
+import type { EnrichedEntryPointCandidate } from '../../src/features/repository-context/domain/discovery/CandidateEvidence';
+import { EnrichEntryPointCandidatesUseCase } from '../../src/features/repository-context/application/discovery/EnrichEntryPointCandidatesUseCase';
+import type { CandidateEvidencePorts } from '../../src/features/repository-context/application/discovery/candidateEvidencePorts';
 import { DependencyScanner } from '../../src/features/engine/application/DependencyScanner';
 import { GitCoChangeClient } from '../../src/features/repository-context/infrastructure/git/GitCoChangeClient';
 import { DirectoryProximityClient } from '../../src/features/repository-context/infrastructure/recommendation/DirectoryProximityClient';
@@ -16,8 +16,8 @@ import { MarkdownRecommendationClient } from '../../src/features/repository-cont
 import type { Project } from '../../src/features/repository-context/domain/Project';
 import type { DiscoverEntryPointCandidatesResponse } from './DesktopApi';
 import { toDiscoverEntryPointCandidatesRequest } from './TaskContextRequestParser';
-import { evaluateContextConfidence } from '../../src/features/repository-context/domain/ContextConfidenceEvaluator';
-import { resolveAdaptivePackMode } from '../../src/features/repository-context/application/AdaptiveContextStrategy';
+import { evaluateContextConfidence } from '../../src/features/repository-context/domain/discovery/ContextConfidenceEvaluator';
+import { resolveAdaptivePackMode } from '../../src/features/repository-context/application/context-pack/AdaptiveContextStrategy';
 
 export const handleDiscoverEntryPointCandidates = async (
   registry: ProjectRegistryStore,

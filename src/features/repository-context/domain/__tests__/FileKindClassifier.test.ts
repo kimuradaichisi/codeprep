@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyFileKind } from '../FileKindClassifier';
+import { classifyFileKind } from '../discovery/FileKindClassifier';
 
 describe('classifyFileKind', () => {
   it('classifies test files correctly', () => {

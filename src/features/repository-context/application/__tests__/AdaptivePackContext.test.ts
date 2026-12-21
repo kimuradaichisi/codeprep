@@ -1,10 +1,10 @@
 // src/features/repository-context/application/__tests__/AdaptivePackContext.test.ts
 import { describe, expect, it, vi } from 'vitest';
-import { BuildTaskContextUseCase } from '../BuildTaskContextUseCase';
-import { createTaskContext } from '../../domain/TaskContext';
-import type { BuildTaskContextPorts } from '../taskContextPorts';
+import { BuildTaskContextUseCase } from '../context-pack/BuildTaskContextUseCase';
+import { createTaskContext } from '../../domain/context-pack/TaskContext';
+import type { BuildTaskContextPorts } from '../context-pack/taskContextPorts';
 import type { Project } from '../../domain/Project';
-import { createRecommendation } from '../../domain/Recommendation';
+import { createRecommendation } from '../../domain/context-pack/Recommendation';
 
 describe('AdaptivePackContext execution', () => {
   const project: Project = { id: 'p1', name: 'proj', rootPath: '/repo' };

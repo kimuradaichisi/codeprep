@@ -1,5 +1,5 @@
 // evaluation/agent-context/types.ts
-import type { RepositoryFileKind } from '../../src/features/repository-context/domain/RepositoryIndex';
+import type { RepositoryFileKind } from '../../src/features/repository-context/domain/indexing/RepositoryIndex';
 
 export type { RepositoryFileKind };
 

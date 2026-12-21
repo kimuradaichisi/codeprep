@@ -7,7 +7,7 @@ import { TaskInputArea } from './TaskInputArea';
 import { ConfidenceSummary } from './ConfidenceSummary';
 import { CandidateCardList } from './CandidateCardList';
 import { ContextPackViewer } from './ContextPackViewer';
-import type { ContextManifest } from '../../../../src/features/repository-context/domain/ContextManifest';
+import type { ContextManifest } from '../../../../src/features/repository-context/domain/context-pack/ContextManifest';
 
 describe('TaskContextComponents', () => {
   describe('WorkspaceStatusHeader', () => {

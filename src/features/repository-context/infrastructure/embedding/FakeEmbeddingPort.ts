@@ -1,5 +1,5 @@
-import type { EmbeddingPort } from '../../application/semanticIndexPorts';
-import type { EmbeddingVector } from '../../domain/EmbeddingVector';
+import type { EmbeddingPort } from '../../application/indexing/semanticIndexPorts';
+import type { EmbeddingVector } from '../../domain/indexing/EmbeddingVector';
 
 const SYNONYMS: Readonly<Record<string, string>> = {
   返金: 'refund',

@@ -1,11 +1,11 @@
 import { mkdir, rm, writeFile } from 'fs/promises';
 import { join } from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { SemanticSearchUseCase } from '../../../application/SemanticSearchUseCase';
+import { SemanticSearchUseCase } from '../../../application/indexing/SemanticSearchUseCase';
 import {
   CURRENT_SEMANTIC_SCHEMA_VERSION,
   type SemanticIndex,
-} from '../../../domain/SemanticIndex';
+} from '../../../domain/indexing/SemanticIndex';
 import { FakeEmbeddingPort } from '../../embedding/FakeEmbeddingPort';
 import { JsonSemanticIndexStore } from '../JsonSemanticIndexStore';
 

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { RecommendationSource } from '../Recommendation';
+import type { RecommendationSource } from '../context-pack/Recommendation';
 import {
   createRecommendation,
   defaultRecommendationSettings,
   isRecommendationSource,
-} from '../Recommendation';
+} from '../context-pack/Recommendation';
 
 describe('Recommendation', () => {
   it('accepts the recommendation sources and enables fallback sources by default', () => {

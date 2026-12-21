@@ -3,8 +3,8 @@ import {
   CURRENT_KNOWLEDGE_SCHEMA_VERSION,
   sortKnowledgeEntries,
   type StructuredKnowledgeEntry,
-} from '../StructuredKnowledgeIndex';
-import { calculateKnowledgeMetrics } from '../StructuredKnowledgeMetrics';
+} from '../indexing/StructuredKnowledgeIndex';
+import { calculateKnowledgeMetrics } from '../indexing/StructuredKnowledgeMetrics';
 
 describe('StructuredKnowledgeIndex Domain', () => {
   it('schema version is 1', () => {

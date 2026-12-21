@@ -1,6 +1,6 @@
 import { useState, type ChangeEvent, type MouseEvent } from 'react';
 import type { AnalyzedCandidate } from '../../../../src/features/repository-context/application/ports';
-import { isPackMode } from '../../../../src/features/repository-context/domain/PackMode';
+import { isPackMode } from '../../../../src/features/repository-context/domain/context-pack/PackMode';
 import type { CandidateTreeProps } from '../types';
 import type { CandidateTreeNode as TreeNode } from '../model/candidateTree';
 import { budgetSummary, candidateKey, selectedTokenTotal } from '../model/tokenBudget';

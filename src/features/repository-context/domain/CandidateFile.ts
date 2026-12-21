@@ -1,7 +1,7 @@
 import type { ProjectId } from './Project';
 import type { SourceExcerpt } from './SourceExcerpt';
 
-import type { PackMode } from './PackMode';
+import type { PackMode } from './context-pack/PackMode';
 
 export type CandidateReason =
   | 'rgMatch'

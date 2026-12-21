@@ -5,9 +5,9 @@ import { buildCandidateTree, sortCandidateTree, toggleTreeNode as toggleNode } f
 import type { CandidateTreeNode, TreeSort } from '../model/candidateTree';
 import { candidateKey } from '../model/tokenBudget';
 import type { DesktopWorkspace, ScenarioPresetKind, OutputTab, DiscoveryMode } from '../types';
-import type { SearchRecipeKind } from '../../../../src/features/repository-context/domain/SearchRecipe';
-import type { PackMode } from '../../../../src/features/repository-context/domain/PackMode';
-import type { RecommendationSettings } from '../../../../src/features/repository-context/domain/Recommendation';
+import type { SearchRecipeKind } from '../../../../src/features/repository-context/domain/discovery/SearchRecipe';
+import type { PackMode } from '../../../../src/features/repository-context/domain/context-pack/PackMode';
+import type { RecommendationSettings } from '../../../../src/features/repository-context/domain/context-pack/Recommendation';
 import { useWorkspaceRepositoryIndex } from './workspaceRepositoryIndex';
 import { initialWorkspaceState, loadFavorites, update, type SetWorkspace, type WorkspaceState } from './workspaceState';
 import { buildPresetPatch } from './workspacePresets';
@@ -116,7 +116,7 @@ const buildWorkspace = (
     presetKind: state.presetKind, useGitignore: state.useGitignore, recommendationSettings: state.recommendationSettings,
     isAnalyzing: state.isAnalyzing, entryPointCandidates: state.entryPointCandidates, enrichedCandidates: state.enrichedCandidates,
     confidence: state.confidence, suggestedPackStrategy: state.suggestedPackStrategy, adaptiveStrategy: state.adaptiveStrategy,
-    setAdaptiveStrategy: (s: import('../../../../src/features/repository-context/domain/ContextConfidence').AdaptiveStrategyOverride) => update(set, { adaptiveStrategy: s }),
+    setAdaptiveStrategy: (s: import('../../../../src/features/repository-context/domain/discovery/ContextConfidence').AdaptiveStrategyOverride) => update(set, { adaptiveStrategy: s }),
     isDiscoveringEntryPoints: state.isDiscoveringEntryPoints, workflowState: state.workflowState,
     packManifest: state.packManifest, packContent: state.packContent, resolvedStrategy: state.resolvedStrategy,
     preview: state.preview, activePreviewTab: state.activePreviewTab,

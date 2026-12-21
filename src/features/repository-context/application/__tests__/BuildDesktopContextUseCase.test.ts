@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BuildDesktopContextUseCase } from '../BuildDesktopContextUseCase';
+import { BuildDesktopContextUseCase } from '../context-pack/BuildDesktopContextUseCase';
 import type { BuildDesktopContextPorts, ContextFormatterPort } from '../ports';
 
 const project = { id: 'project-1', name: 'Demo', rootPath: '/demo' };

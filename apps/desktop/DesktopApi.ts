@@ -6,12 +6,12 @@ import type {
   ContextOutputFormat,
   DiscoverFilesInput,
 } from '../../src/features/repository-context/application/ports';
-import type { ContextManifest } from '../../src/features/repository-context/domain/ContextManifest';
-import type { EntryPointCandidate } from '../../src/features/repository-context/domain/EntryPointCandidate';
-import type { EnrichedEntryPointCandidate } from '../../src/features/repository-context/domain/CandidateEvidence';
+import type { ContextManifest } from '../../src/features/repository-context/domain/context-pack/ContextManifest';
+import type { EntryPointCandidate } from '../../src/features/repository-context/domain/discovery/EntryPointCandidate';
+import type { EnrichedEntryPointCandidate } from '../../src/features/repository-context/domain/discovery/CandidateEvidence';
 import type { Project } from '../../src/features/repository-context/domain/Project';
 
-import type { ContextConfidence, AdaptivePackMode } from '../../src/features/repository-context/domain/ContextConfidence';
+import type { ContextConfidence, AdaptivePackMode } from '../../src/features/repository-context/domain/discovery/ContextConfidence';
 
 export type DesktopOutput = Readonly<{
   preview: string;

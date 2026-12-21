@@ -2,7 +2,7 @@
 import type { CandidateFile } from '../domain/CandidateFile';
 import type { Project, ProjectId } from '../domain/Project';
 import type { SourceExcerpt } from '../domain/SourceExcerpt';
-import type { RecommendationReason } from '../domain/Recommendation';
+import type { RecommendationReason } from '../domain/context-pack/Recommendation';
 
 export type AnalysisWarningKind =
   | 'missingRg'
@@ -96,5 +96,5 @@ export type AnalyzeProjectsPorts = Readonly<{
   fileSize: FileSizePort;
 }>;
 
-export * from './buildContextPorts';
-export * from './discoverFilesPorts';
+export * from './context-pack/buildContextPorts';
+export * from './discovery/discoverFilesPorts';

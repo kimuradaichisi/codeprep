@@ -5,7 +5,7 @@ import { describe, it, expect } from 'vitest';
 import * as path from 'path';
 import { createCliContainer } from '../composition';
 import { createMcpContainer } from '../../mcp/composition';
-import { PrepareTaskContextUseCase } from '../../../src/features/repository-context/application/PrepareTaskContextUseCase';
+import { PrepareTaskContextUseCase } from '../../../src/features/repository-context/application/context-pack/PrepareTaskContextUseCase';
 
 describe('CLI & MCP Shared Composition', () => {
   const ws = path.resolve(__dirname, '../../../');

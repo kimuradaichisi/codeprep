@@ -2,7 +2,7 @@ import ts from 'typescript';
 import {
   buildCodeSymbolEntryId,
   type CodeSymbolEntry,
-} from '../../domain/CodeSymbolEntry';
+} from '../../domain/indexing/CodeSymbolEntry';
 import {
   extractDocComment,
   extractSignature,

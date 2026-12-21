@@ -3,8 +3,8 @@
  * Copyright 2026 CodePrep Contributors
  */
 import React from 'react';
-import type { ContextManifest } from '../../../../src/features/repository-context/domain/ContextManifest';
-import type { AdaptivePackMode } from '../../../../src/features/repository-context/domain/ContextConfidence';
+import type { ContextManifest } from '../../../../src/features/repository-context/domain/context-pack/ContextManifest';
+import type { AdaptivePackMode } from '../../../../src/features/repository-context/domain/discovery/ContextConfidence';
 import type { DesktopPreviewTab } from '../types';
 
 type Props = Readonly<{

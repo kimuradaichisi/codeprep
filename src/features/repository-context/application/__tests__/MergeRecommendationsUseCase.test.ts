@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AnalyzedCandidate } from '../ports';
-import { createRecommendation, type RecommendationRecord } from '../../domain/Recommendation';
-import { mergeRecommendations } from '../MergeRecommendationsUseCase';
+import { createRecommendation, type RecommendationRecord } from '../../domain/context-pack/Recommendation';
+import { mergeRecommendations } from '../discovery/MergeRecommendationsUseCase';
 
 const baseCandidate = (
   projectId: string,

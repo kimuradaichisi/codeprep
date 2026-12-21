@@ -1,7 +1,7 @@
 // src/features/repository-context/application/__tests__/AdaptiveContextStrategy.test.ts
 import { describe, expect, it } from 'vitest';
-import { createContextConfidence } from '../../domain/ContextConfidence';
-import { createAdaptivePackPolicy, resolveAdaptivePackMode } from '../AdaptiveContextStrategy';
+import { createContextConfidence } from '../../domain/discovery/ContextConfidence';
+import { createAdaptivePackPolicy, resolveAdaptivePackMode } from '../context-pack/AdaptiveContextStrategy';
 
 describe('AdaptiveContextStrategy', () => {
   it('maps HIGH confidence to fast pack mode by default', () => {

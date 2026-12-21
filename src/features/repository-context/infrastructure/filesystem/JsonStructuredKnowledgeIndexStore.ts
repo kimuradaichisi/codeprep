@@ -1,10 +1,10 @@
 import { mkdir, readFile, rename, rm, writeFile } from 'fs/promises';
 import { dirname, join } from 'path';
-import type { StructuredKnowledgeIndexStore } from '../../application/structuredKnowledgePorts';
+import type { StructuredKnowledgeIndexStore } from '../../application/indexing/structuredKnowledgePorts';
 import {
   CURRENT_KNOWLEDGE_SCHEMA_VERSION,
   type StructuredKnowledgeIndex,
-} from '../../domain/StructuredKnowledgeIndex';
+} from '../../domain/indexing/StructuredKnowledgeIndex';
 
 export class JsonStructuredKnowledgeIndexStore implements StructuredKnowledgeIndexStore {
   public constructor(private readonly baseDirectory: string) {}

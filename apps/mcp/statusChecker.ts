@@ -1,8 +1,8 @@
 // apps/mcp/statusChecker.ts
 import type { Project } from '../../src/features/repository-context/domain/Project';
 import type { ProjectFilePort } from '../../src/features/repository-context/application/ports';
-import type { StructuredKnowledgeIndexStore } from '../../src/features/repository-context/application/structuredKnowledgePorts';
-import type { SemanticIndexStore, EmbeddingPort } from '../../src/features/repository-context/application/semanticIndexPorts';
+import type { StructuredKnowledgeIndexStore } from '../../src/features/repository-context/application/indexing/structuredKnowledgePorts';
+import type { SemanticIndexStore, EmbeddingPort } from '../../src/features/repository-context/application/indexing/semanticIndexPorts';
 import type { McpIndexState, McpWorkspaceStatusResult } from './types';
 import { toPosixPath } from '../../src/shared/path/pathNormalization';
 

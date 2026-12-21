@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createTaskContext } from '../TaskContext';
+import { createTaskContext } from '../context-pack/TaskContext';
 
 describe('TaskContext', () => {
   it('creates valid TaskContext with single entry point', () => {

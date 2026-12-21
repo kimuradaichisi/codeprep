@@ -1,11 +1,11 @@
 // src/features/repository-context/application/__tests__/CollectCandidateEvidenceUseCase.test.ts
 import { describe, expect, it, vi } from 'vitest';
 import type { DependencyScanner } from '../../../engine/application/DependencyScanner';
-import type { EntryPointCandidate } from '../../domain/EntryPointCandidate';
+import type { EntryPointCandidate } from '../../domain/discovery/EntryPointCandidate';
 import type { Project } from '../../domain/Project';
-import type { StructuredKnowledgeIndex } from '../../domain/StructuredKnowledgeIndex';
-import type { CandidateEvidencePorts } from '../candidateEvidencePorts';
-import { CollectCandidateEvidenceUseCase } from '../CollectCandidateEvidenceUseCase';
+import type { StructuredKnowledgeIndex } from '../../domain/indexing/StructuredKnowledgeIndex';
+import type { CandidateEvidencePorts } from '../discovery/candidateEvidencePorts';
+import { CollectCandidateEvidenceUseCase } from '../discovery/CollectCandidateEvidenceUseCase';
 
 describe('CollectCandidateEvidenceUseCase', () => {
   const project: Project = { id: 'p1', rootPath: '/workspace', name: 'test' };

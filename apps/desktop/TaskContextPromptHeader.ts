@@ -1,6 +1,6 @@
 // apps/desktop/TaskContextPromptHeader.ts
-import type { ContextEntry } from '../../src/features/repository-context/domain/ContextEntry';
-import type { AdaptivePackMode } from '../../src/features/repository-context/domain/ContextConfidence';
+import type { ContextEntry } from '../../src/features/repository-context/domain/context-pack/ContextEntry';
+import type { AdaptivePackMode } from '../../src/features/repository-context/domain/discovery/ContextConfidence';
 
 export const buildTaskContextPromptHeader = (
   task: string,

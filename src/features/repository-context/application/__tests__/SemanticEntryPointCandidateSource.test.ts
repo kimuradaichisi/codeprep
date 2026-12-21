@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Project } from '../../domain/Project';
-import { SemanticEntryPointCandidateSource } from '../SemanticEntryPointCandidateSource';
-import type { SemanticSearchHit, SemanticSearchUseCase } from '../SemanticSearchUseCase';
+import { SemanticEntryPointCandidateSource } from '../discovery/SemanticEntryPointCandidateSource';
+import type { SemanticSearchHit, SemanticSearchUseCase } from '../indexing/SemanticSearchUseCase';
 
 describe('SemanticEntryPointCandidateSource', () => {
   const project: Project = {

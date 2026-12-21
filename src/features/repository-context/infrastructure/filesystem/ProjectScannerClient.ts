@@ -2,7 +2,7 @@
 import { readdir, stat } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import type { Project } from '../../domain/Project';
-import type { RepositoryScannerPort, ScannedProjectFile } from '../../application/repositoryIndexPorts';
+import type { RepositoryScannerPort, ScannedProjectFile } from '../../application/indexing/repositoryIndexPorts';
 import { GitignoreMatcher } from '../../../../shared/filesystem/GitignoreMatcher';
 import { DEFAULT_EXCLUDED_PATTERNS } from '../../../../shared/filesystem/defaultExcludes';
 

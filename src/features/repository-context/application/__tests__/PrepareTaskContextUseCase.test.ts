@@ -1,9 +1,9 @@
 // src/features/repository-context/application/__tests__/PrepareTaskContextUseCase.test.ts
 import { describe, expect, it, vi } from 'vitest';
-import { PrepareTaskContextUseCase } from '../PrepareTaskContextUseCase';
-import type { DiscoverEntryPointCandidatesUseCase } from '../DiscoverEntryPointCandidatesUseCase';
-import type { EnrichEntryPointCandidatesUseCase } from '../EnrichEntryPointCandidatesUseCase';
-import type { BuildTaskContextUseCase } from '../BuildTaskContextUseCase';
+import { PrepareTaskContextUseCase } from '../context-pack/PrepareTaskContextUseCase';
+import type { DiscoverEntryPointCandidatesUseCase } from '../discovery/DiscoverEntryPointCandidatesUseCase';
+import type { EnrichEntryPointCandidatesUseCase } from '../discovery/EnrichEntryPointCandidatesUseCase';
+import type { BuildTaskContextUseCase } from '../context-pack/BuildTaskContextUseCase';
 import type { ContextFormatterPort, FileContentPort } from '../ports';
 import { Project } from '../../domain/Project';
 

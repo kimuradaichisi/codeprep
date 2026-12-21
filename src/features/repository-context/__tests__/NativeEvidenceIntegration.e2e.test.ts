@@ -1,14 +1,14 @@
 // src/features/repository-context/__tests__/NativeEvidenceIntegration.e2e.test.ts
 import { describe, expect, it, vi } from 'vitest';
 import type { DependencyScanner } from '../../engine/application/DependencyScanner';
-import { expandContextFromEvidence } from '../application/ExpandContextFromEvidence';
-import type { EntryPointCandidate } from '../domain/EntryPointCandidate';
+import { expandContextFromEvidence } from '../application/context-pack/ExpandContextFromEvidence';
+import type { EntryPointCandidate } from '../domain/discovery/EntryPointCandidate';
 import type { Project } from '../domain/Project';
-import type { CandidateEvidencePorts } from '../application/candidateEvidencePorts';
-import { EnrichEntryPointCandidatesUseCase } from '../application/EnrichEntryPointCandidatesUseCase';
+import type { CandidateEvidencePorts } from '../application/discovery/candidateEvidencePorts';
+import { EnrichEntryPointCandidatesUseCase } from '../application/discovery/EnrichEntryPointCandidatesUseCase';
 import { formatContextManifest } from '../infrastructure/formatting/ContextManifestFormatter';
-import { createContextManifest } from '../domain/ContextManifest';
-import { evaluateBudget } from '../domain/ContextBudget';
+import { createContextManifest } from '../domain/context-pack/ContextManifest';
+import { evaluateBudget } from '../domain/context-pack/ContextBudget';
 
 describe('NativeEvidenceIntegration (Phase 4 E2E)', () => {
   const project: Project = { id: 'test-project', rootPath: '/app', name: 'order-system' };

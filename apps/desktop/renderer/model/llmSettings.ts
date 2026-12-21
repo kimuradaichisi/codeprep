@@ -1,5 +1,5 @@
 import type { ContextOutputFormat } from '../../../../src/features/repository-context/application/ports';
-import type { PackMode } from '../../../../src/features/repository-context/domain/PackMode';
+import type { PackMode } from '../../../../src/features/repository-context/domain/context-pack/PackMode';
 
 export type LlmSettings = Readonly<{
   embeddingEndpoint: string;

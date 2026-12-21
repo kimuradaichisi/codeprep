@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { validateEmbeddingVector } from '../EmbeddingVector';
-import { cosineSimilarity } from '../cosineSimilarity';
+import { validateEmbeddingVector } from '../indexing/EmbeddingVector';
+import { cosineSimilarity } from '../indexing/cosineSimilarity';
 import {
   CURRENT_SEMANTIC_SCHEMA_VERSION,
   sortSemanticEntries,
-} from '../SemanticIndex';
-import type { SemanticIndexEntry } from '../SemanticIndexEntry';
+} from '../indexing/SemanticIndex';
+import type { SemanticIndexEntry } from '../indexing/SemanticIndexEntry';
 
 describe('SemanticIndex Domain', () => {
   describe('validateEmbeddingVector', () => {

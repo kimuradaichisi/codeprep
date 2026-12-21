@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildTaskContextPromptHeader } from './TaskContextPromptHeader';
-import type { ContextEntry } from '../../src/features/repository-context/domain/ContextEntry';
+import type { ContextEntry } from '../../src/features/repository-context/domain/context-pack/ContextEntry';
 
 describe('TaskContextPromptHeader', () => {
   it('returns empty string when task is empty', () => {

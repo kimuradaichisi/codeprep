@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createSearchRecipe } from '../SearchRecipe';
+import { createSearchRecipe } from '../discovery/SearchRecipe';
 
 describe('createSearchRecipe', () => {
   it('normalizes comma-separated extensions', () => {

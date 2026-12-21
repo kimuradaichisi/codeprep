@@ -3,8 +3,8 @@ import type { McpContextContainer } from '../composition';
 import type { McpDiscoverEntryPointsResult } from '../types';
 import { transformCandidates } from './candidateTransformer';
 import { stderrLog, stderrError } from '../logger';
-import { evaluateContextConfidence } from '../../../src/features/repository-context/domain/ContextConfidenceEvaluator';
-import { resolveAdaptivePackMode } from '../../../src/features/repository-context/application/AdaptiveContextStrategy';
+import { evaluateContextConfidence } from '../../../src/features/repository-context/domain/discovery/ContextConfidenceEvaluator';
+import { resolveAdaptivePackMode } from '../../../src/features/repository-context/application/context-pack/AdaptiveContextStrategy';
 
 export const DISCOVER_ENTRY_POINTS_TOOL_NAME = 'codeprep_discover_entry_points';
 

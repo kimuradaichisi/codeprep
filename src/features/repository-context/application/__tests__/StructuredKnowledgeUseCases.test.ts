@@ -1,19 +1,19 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { RepositoryIndex, RepositoryIndexEntry } from '../../domain/RepositoryIndex';
-import type { RepositoryIndexChangeSet } from '../../domain/RepositoryIndexChangeSet';
+import type { RepositoryIndex, RepositoryIndexEntry } from '../../domain/indexing/RepositoryIndex';
+import type { RepositoryIndexChangeSet } from '../../domain/indexing/RepositoryIndexChangeSet';
 import {
   type StructuredKnowledgeEntry,
   type StructuredKnowledgeIndex,
-} from '../../domain/StructuredKnowledgeIndex';
-import { BuildStructuredKnowledgeIndexUseCase } from '../BuildStructuredKnowledgeIndexUseCase';
-import { KnowledgeExtractionService } from '../KnowledgeExtractionService';
-import { RefreshStructuredKnowledgeIndexUseCase } from '../RefreshStructuredKnowledgeIndexUseCase';
+} from '../../domain/indexing/StructuredKnowledgeIndex';
+import { BuildStructuredKnowledgeIndexUseCase } from '../indexing/BuildStructuredKnowledgeIndexUseCase';
+import { KnowledgeExtractionService } from '../indexing/KnowledgeExtractionService';
+import { RefreshStructuredKnowledgeIndexUseCase } from '../indexing/RefreshStructuredKnowledgeIndexUseCase';
 import type {
   CodeSymbolExtractorPort,
   KnowledgeFileReaderPort,
   MarkdownSectionExtractorPort,
   StructuredKnowledgeIndexStore,
-} from '../structuredKnowledgePorts';
+} from '../indexing/structuredKnowledgePorts';
 
 describe('StructuredKnowledgeIndex UseCases', () => {
   const projectId = 'test-proj';

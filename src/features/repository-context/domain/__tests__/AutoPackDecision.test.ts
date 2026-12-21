@@ -1,8 +1,8 @@
 // src/features/repository-context/domain/__tests__/AutoPackDecision.test.ts
 import { describe, expect, it } from 'vitest';
-import { resolveAutoPackDecision } from '../AutoPackDecision';
-import { createContextConfidence } from '../ContextConfidence';
-import type { EnrichedEntryPointCandidate } from '../CandidateEvidence';
+import { resolveAutoPackDecision } from '../discovery/AutoPackDecision';
+import { createContextConfidence } from '../discovery/ContextConfidence';
+import type { EnrichedEntryPointCandidate } from '../discovery/CandidateEvidence';
 
 describe('AutoPackDecision', () => {
   const dummyCandidate = (file: string, score: number): EnrichedEntryPointCandidate => ({

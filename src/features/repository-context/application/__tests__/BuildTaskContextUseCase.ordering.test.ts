@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { BuildTaskContextUseCase } from '../BuildTaskContextUseCase';
-import { createTaskContext } from '../../domain/TaskContext';
-import type { BuildTaskContextPorts } from '../taskContextPorts';
+import { BuildTaskContextUseCase } from '../context-pack/BuildTaskContextUseCase';
+import { createTaskContext } from '../../domain/context-pack/TaskContext';
+import type { BuildTaskContextPorts } from '../context-pack/taskContextPorts';
 import type { Project } from '../../domain/Project';
 
 describe('BuildTaskContextUseCase Ordering and Multi-entry', () => {

@@ -1,4 +1,4 @@
-import type { EntryPointCandidate } from '../domain/EntryPointCandidate';
+import type { EntryPointCandidate } from '../domain/discovery/EntryPointCandidate';
 
 export interface GoldenTask {
   readonly task: string;

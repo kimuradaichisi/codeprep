@@ -1,11 +1,11 @@
 // apps/desktop/TaskContextStrategyResolver.ts
-import type { AdaptiveStrategyOverride, AdaptivePackMode } from '../../src/features/repository-context/domain/ContextConfidence';
+import type { AdaptiveStrategyOverride, AdaptivePackMode } from '../../src/features/repository-context/domain/discovery/ContextConfidence';
 import type { ProjectRegistryStore } from '../../src/features/repository-context/infrastructure/filesystem/ProjectRegistryStore';
 import type { Project } from '../../src/features/repository-context/domain/Project';
-import { DiscoverEntryPointCandidatesUseCase } from '../../src/features/repository-context/application/DiscoverEntryPointCandidatesUseCase';
-import { EnrichEntryPointCandidatesUseCase } from '../../src/features/repository-context/application/EnrichEntryPointCandidatesUseCase';
-import { evaluateContextConfidence } from '../../src/features/repository-context/domain/ContextConfidenceEvaluator';
-import { resolveAdaptivePackMode } from '../../src/features/repository-context/application/AdaptiveContextStrategy';
+import { DiscoverEntryPointCandidatesUseCase } from '../../src/features/repository-context/application/discovery/DiscoverEntryPointCandidatesUseCase';
+import { EnrichEntryPointCandidatesUseCase } from '../../src/features/repository-context/application/discovery/EnrichEntryPointCandidatesUseCase';
+import { evaluateContextConfidence } from '../../src/features/repository-context/domain/discovery/ContextConfidenceEvaluator';
+import { resolveAdaptivePackMode } from '../../src/features/repository-context/application/context-pack/AdaptiveContextStrategy';
 import { createDiscoveryPorts, createEnrichmentPorts } from './EntryPointDiscoveryHandler';
 
 export const resolveTaskContextStrategy = async (

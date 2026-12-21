@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { describe, expect, it, vi } from 'vitest';
 import { SearchPanel } from './SearchPanel';
 import type { SearchPanelProps } from '../types';
-import { defaultRecommendationSettings } from '../../../../src/features/repository-context/domain/Recommendation';
+import { defaultRecommendationSettings } from '../../../../src/features/repository-context/domain/context-pack/Recommendation';
 
 describe('SearchPanel', () => {
   it('disables Analyze button and shows Analyzing... when isAnalyzing is true', () => {

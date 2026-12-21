@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { evaluateBudget } from '../ContextBudget';
+import { evaluateBudget } from '../context-pack/ContextBudget';
 
 describe('evaluateBudget', () => {
   it('estimates one token for every four bytes', () => {

@@ -3,12 +3,12 @@ import type { RequestKind } from '../../../src/features/repository-context/domai
 import type { DesktopApi } from '../DesktopApi';
 import type { AnalyzedCandidate, ContextOutputFormat } from '../../../src/features/repository-context/application/ports';
 import type { Project } from '../../../src/features/repository-context/domain/Project';
-import type { EntryPointCandidate } from '../../../src/features/repository-context/domain/EntryPointCandidate';
-import type { EnrichedEntryPointCandidate } from '../../../src/features/repository-context/domain/CandidateEvidence';
+import type { EntryPointCandidate } from '../../../src/features/repository-context/domain/discovery/EntryPointCandidate';
+import type { EnrichedEntryPointCandidate } from '../../../src/features/repository-context/domain/discovery/CandidateEvidence';
 import type { CandidateTreeNode, TreeSort } from './model/candidateTree';
-import type { SearchRecipeKind } from '../../../src/features/repository-context/domain/SearchRecipe';
-import type { PackMode } from '../../../src/features/repository-context/domain/PackMode';
-import type { RecommendationSettings } from '../../../src/features/repository-context/domain/Recommendation';
+import type { SearchRecipeKind } from '../../../src/features/repository-context/domain/discovery/SearchRecipe';
+import type { PackMode } from '../../../src/features/repository-context/domain/context-pack/PackMode';
+import type { RecommendationSettings } from '../../../src/features/repository-context/domain/context-pack/Recommendation';
 
 declare global {
   interface Window { codeprep?: DesktopApi; }
@@ -34,8 +34,8 @@ export type ContextWorkflowState =
   | 'packReady'
   | 'error';
 
-import type { ContextConfidence, AdaptivePackMode, AdaptiveStrategyOverride } from '../../../src/features/repository-context/domain/ContextConfidence';
-import type { ContextManifest } from '../../../src/features/repository-context/domain/ContextManifest';
+import type { ContextConfidence, AdaptivePackMode, AdaptiveStrategyOverride } from '../../../src/features/repository-context/domain/discovery/ContextConfidence';
+import type { ContextManifest } from '../../../src/features/repository-context/domain/context-pack/ContextManifest';
 
 export type DesktopStrategy = AdaptiveStrategyOverride;
 export type DesktopPreviewTab = 'manifest' | 'context' | 'json';

@@ -4,9 +4,9 @@ import type { McpBuildContextPackResult } from '../types';
 import type { DesktopContextFile } from '../../../src/features/repository-context/application/ports';
 import { validateSafeRelativePaths } from '../security';
 import { stderrLog, stderrError } from '../logger';
-import type { AdaptiveStrategyOverride, AdaptivePackMode } from '../../../src/features/repository-context/domain/ContextConfidence';
-import { evaluateContextConfidence } from '../../../src/features/repository-context/domain/ContextConfidenceEvaluator';
-import { resolveAdaptivePackMode } from '../../../src/features/repository-context/application/AdaptiveContextStrategy';
+import type { AdaptiveStrategyOverride, AdaptivePackMode } from '../../../src/features/repository-context/domain/discovery/ContextConfidence';
+import { evaluateContextConfidence } from '../../../src/features/repository-context/domain/discovery/ContextConfidenceEvaluator';
+import { resolveAdaptivePackMode } from '../../../src/features/repository-context/application/context-pack/AdaptiveContextStrategy';
 
 export const BUILD_CONTEXT_PACK_TOOL_NAME = 'codeprep_build_context_pack';
 

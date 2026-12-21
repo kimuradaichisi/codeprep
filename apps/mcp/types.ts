@@ -1,5 +1,5 @@
 // apps/mcp/types.ts
-import type { ContextConfidence, AdaptivePackMode } from '../../src/features/repository-context/domain/ContextConfidence';
+import type { ContextConfidence, AdaptivePackMode } from '../../src/features/repository-context/domain/discovery/ContextConfidence';
 
 import type {
   CanonicalCandidateDto,

@@ -3,11 +3,11 @@ import {
   CURRENT_INDEX_SCHEMA_VERSION,
   sortIndexEntries,
   type RepositoryIndexEntry,
-} from '../RepositoryIndex';
+} from '../indexing/RepositoryIndex';
 import {
   createEmptyChangeSet,
   toIndexMetrics,
-} from '../RepositoryIndexChangeSet';
+} from '../indexing/RepositoryIndexChangeSet';
 
 describe('RepositoryIndex', () => {
   it('sorts entries by projectId ASC then relativePath ASC', () => {

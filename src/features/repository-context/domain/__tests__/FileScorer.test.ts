@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 
 import type { CandidateReason } from '../CandidateFile';
-import { scoreCandidate } from '../FileScorer';
+import { scoreCandidate } from '../discovery/FileScorer';
 
 it('scores rg and git signals higher than path-only matches', () => {
   const scored = scoreCandidate({

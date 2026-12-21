@@ -1,6 +1,6 @@
 import { readFile } from 'fs/promises';
 import { isAbsolute, resolve } from 'path';
-import type { KnowledgeFileReaderPort } from '../../application/structuredKnowledgePorts';
+import type { KnowledgeFileReaderPort } from '../../application/indexing/structuredKnowledgePorts';
 
 export class NodeFsKnowledgeFileReader implements KnowledgeFileReaderPort {
   public constructor(

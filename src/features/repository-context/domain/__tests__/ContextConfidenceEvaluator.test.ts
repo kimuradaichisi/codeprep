@@ -1,7 +1,7 @@
 // src/features/repository-context/domain/__tests__/ContextConfidenceEvaluator.test.ts
 import { describe, expect, it } from 'vitest';
-import type { EnrichedEntryPointCandidate } from '../CandidateEvidence';
-import { evaluateContextConfidence } from '../ContextConfidenceEvaluator';
+import type { EnrichedEntryPointCandidate } from '../discovery/CandidateEvidence';
+import { evaluateContextConfidence } from '../discovery/ContextConfidenceEvaluator';
 
 function makeCandidate(
   path: string,

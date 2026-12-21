@@ -3,12 +3,12 @@
  */
 import { join } from 'path';
 import type { Project } from '../../domain/Project';
-import { DiscoverEntryPointCandidatesUseCase } from '../../application/DiscoverEntryPointCandidatesUseCase';
-import { EnrichEntryPointCandidatesUseCase } from '../../application/EnrichEntryPointCandidatesUseCase';
-import { BuildTaskContextUseCase } from '../../application/BuildTaskContextUseCase';
-import { PrepareTaskContextUseCase } from '../../application/PrepareTaskContextUseCase';
-import { SemanticEntryPointCandidateSource } from '../../application/SemanticEntryPointCandidateSource';
-import { SemanticSearchUseCase } from '../../application/SemanticSearchUseCase';
+import { DiscoverEntryPointCandidatesUseCase } from '../../application/discovery/DiscoverEntryPointCandidatesUseCase';
+import { EnrichEntryPointCandidatesUseCase } from '../../application/discovery/EnrichEntryPointCandidatesUseCase';
+import { BuildTaskContextUseCase } from '../../application/context-pack/BuildTaskContextUseCase';
+import { PrepareTaskContextUseCase } from '../../application/context-pack/PrepareTaskContextUseCase';
+import { SemanticEntryPointCandidateSource } from '../../application/discovery/SemanticEntryPointCandidateSource';
+import { SemanticSearchUseCase } from '../../application/indexing/SemanticSearchUseCase';
 import { HttpEmbeddingAdapter } from '../embedding/HttpEmbeddingAdapter';
 import { DependencyScanner } from '../../../engine/application/DependencyScanner';
 import { DesktopContextFormatter } from '../formatting/DesktopContextFormatter';

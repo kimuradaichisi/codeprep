@@ -3,7 +3,7 @@ import type {
   ProjectFilePort,
   RecommendationSourcePort,
 } from '../../application/ports';
-import { createRecommendation, type RecommendationRecord } from '../../domain/Recommendation';
+import { createRecommendation, type RecommendationRecord } from '../../domain/context-pack/Recommendation';
 import type { Project } from '../../domain/Project';
 import {
   extractMarkdownRecommendations,

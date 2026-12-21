@@ -1,9 +1,9 @@
 import { mkdir, writeFile } from 'fs/promises';
 import { join } from 'path';
 import type { Project } from '../domain/Project';
-import type { RepositoryIndex } from '../domain/RepositoryIndex';
-import { BuildStructuredKnowledgeIndexUseCase } from '../application/BuildStructuredKnowledgeIndexUseCase';
-import { KnowledgeExtractionService } from '../application/KnowledgeExtractionService';
+import type { RepositoryIndex } from '../domain/indexing/RepositoryIndex';
+import { BuildStructuredKnowledgeIndexUseCase } from '../application/indexing/BuildStructuredKnowledgeIndexUseCase';
+import { KnowledgeExtractionService } from '../application/indexing/KnowledgeExtractionService';
 import { TypeScriptSymbolExtractor } from '../infrastructure/code/TypeScriptSymbolExtractor';
 import { JsonStructuredKnowledgeIndexStore } from '../infrastructure/filesystem/JsonStructuredKnowledgeIndexStore';
 import { NodeFsKnowledgeFileReader } from '../infrastructure/filesystem/NodeFsKnowledgeFileReader';

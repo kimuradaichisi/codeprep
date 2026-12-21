@@ -1,6 +1,6 @@
 // src/features/repository-context/application/__tests__/ClipboardPathResolver.test.ts
 import { describe, expect, it } from 'vitest';
-import { ClipboardPathResolver, extractCandidatePaths } from '../ClipboardPathResolver';
+import { ClipboardPathResolver, extractCandidatePaths } from '../discovery/ClipboardPathResolver';
 import type { Project } from '../../domain/Project';
 
 describe('ClipboardPathResolver', () => {

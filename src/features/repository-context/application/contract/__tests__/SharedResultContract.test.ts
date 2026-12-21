@@ -4,7 +4,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { toCanonicalCandidates } from '../canonicalResultMapper';
-import type { EnrichedEntryPointCandidate } from '../../../domain/CandidateEvidence';
+import type { EnrichedEntryPointCandidate } from '../../../domain/discovery/CandidateEvidence';
 import type { CanonicalCandidateDto } from '../CanonicalResultModel';
 
 describe('SharedResultContract', () => {
