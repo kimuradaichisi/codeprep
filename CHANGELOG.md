@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
+- refactor(desktop): Desktop Main の DI 統一・グローバル状態排除および Renderer Hooks の責務分割（Phase 4）。
+  - **Composition Root 新設**: `apps/desktop/DesktopComposition.ts` を新設し、共通インフラクライアント・ポート生成（`createDesktopMainServices`）とセッション状態（`createDesktopSessionState`）を集約。`DesktopAnalysisHandlers`, `TaskContextHandler`, `TaskContextPackLoader`, `EntryPointDiscoveryHandler`, `TaskContextStrategyResolver`, `DesktopHandlers` へ DI 統一。
+  - **グローバル状態排除**: `DesktopHandlers.ts` のモジュールグローバル可変状態（`lastChosenPath`, `activeScanController`, `currentScannedCount`）を `DesktopSessionState` へカプセル化。
+  - **Renderer Hooks 分割**: `apps/desktop/renderer/hooks/useDesktopWorkspace.ts` からパネルビューモデル構築・アクション束ねを `workspacePanelBuilders.ts` へ分離（176行 → 85行）。
 - refactor: `repository-context` の責務別サブディレクトリ再編および CLI 互換シムの整理（Phase 3）。
   - **ディレクトリ再編**: `src/features/repository-context/` の `domain/`・`application/` 直下にフラット配置されていた 73 ファイルを責務別サブディレクトリ（`indexing/`, `discovery/`, `context-pack/`）へ整理（直下は共通コア `Project.ts` / `CandidateFile.ts` / `SourceExcerpt.ts` および `ports.ts` のみに集約）。
   - **CLI 互換シム削除**: 再エクスポート専用だった `apps/cli/contextCommand.ts` を削除し、参照元を `apps/cli/commands/contextCommand` へ統一。

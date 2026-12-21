@@ -12,7 +12,8 @@ vi.mock('electron', () => ({
   ipcMain: { handle: (channel: string, handler: (event: unknown, value?: unknown, value2?: unknown) => unknown) => electron.handlers.set(channel, handler) },
 }));
 
-import { registerDesktopHandlers, saveOutput } from './DesktopHandlers';
+import { createChooseProjectFolderHandler, registerDesktopHandlers, saveOutput } from './DesktopHandlers';
+import { createDesktopSessionState } from './DesktopComposition';
 import type { OutputFileDependencies } from './OutputFileSaver';
 
 describe('Desktop handlers', () => {
@@ -76,6 +77,21 @@ describe('Desktop handlers', () => {
     const handler = registeredFolderHandler();
 
     await expect(handler({})).rejects.toThrow('Unable to choose a project folder.');
+  });
+
+  it('isolates lastChosenPath per DesktopSessionState instance', async () => {
+    const openDialogA = vi.fn().mockResolvedValue({ canceled: false, filePaths: ['C:/project-a'] });
+    const openDialogB = vi.fn().mockResolvedValue({ canceled: false, filePaths: ['C:/project-b'] });
+    const handlerA = createChooseProjectFolderHandler(openDialogA, createDesktopSessionState());
+    const handlerB = createChooseProjectFolderHandler(openDialogB, createDesktopSessionState());
+
+    await handlerA();
+    await handlerB();
+    await handlerA();
+
+    expect(openDialogA).toHaveBeenNthCalledWith(1, undefined);
+    expect(openDialogB).toHaveBeenNthCalledWith(1, undefined);
+    expect(openDialogA).toHaveBeenNthCalledWith(2, 'C:/project-a');
   });
 
   describe('saveOutput', () => {

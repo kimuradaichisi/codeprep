@@ -2,18 +2,13 @@
 import type { BuildTaskContextPorts, BuildTaskContextResult } from '../../src/features/repository-context/application/context-pack/taskContextPorts';
 import { BuildTaskContextUseCase } from '../../src/features/repository-context/application/context-pack/BuildTaskContextUseCase';
 import { formatContextManifest } from '../../src/features/repository-context/infrastructure/formatting/ContextManifestFormatter';
-import { DependencyScanner } from '../../src/features/engine/application/DependencyScanner';
-import { MarkdownRecommendationClient } from '../../src/features/repository-context/infrastructure/recommendation/MarkdownRecommendationClient';
-import { GitCoChangeClient } from '../../src/features/repository-context/infrastructure/git/GitCoChangeClient';
-import { DirectoryProximityClient } from '../../src/features/repository-context/infrastructure/recommendation/DirectoryProximityClient';
-import { canReadProjectFile, readProjectFile, getProjectFileSize } from '../../src/features/repository-context/infrastructure/filesystem/ProjectFileContentReader';
-import { listProjectFiles } from '../../src/features/repository-context/infrastructure/filesystem/ProjectFileTree';
 import type { ProjectRegistryStore } from '../../src/features/repository-context/infrastructure/filesystem/ProjectRegistryStore';
 import type { AnalyzedCandidate } from '../../src/features/repository-context/application/ports';
 import type { ContextEntry } from '../../src/features/repository-context/domain/context-pack/ContextEntry';
 import type { Project } from '../../src/features/repository-context/domain/Project';
 import type { AdaptivePackMode } from '../../src/features/repository-context/domain/discovery/ContextConfidence';
 import type { BuildTaskContextRequest, DesktopTaskContextResult } from './DesktopApi';
+import { createDesktopMainServices, type DesktopMainServices } from './DesktopComposition';
 import { toBuildTaskContextRequest } from './TaskContextRequestParser';
 import { resolveTaskContextStrategy } from './TaskContextStrategyResolver';
 import { loadPackContent } from './TaskContextPackLoader';
@@ -21,12 +16,13 @@ import { loadPackContent } from './TaskContextPackLoader';
 export const handleBuildTaskContext = async (
   registry: ProjectRegistryStore,
   value: unknown,
+  services: DesktopMainServices = createDesktopMainServices(),
 ): Promise<DesktopTaskContextResult> => {
   const request = toBuildTaskContextRequest(value);
   const project = await findProject(registry, request.projectId);
-  const resolvedStrategy = await resolveTaskContextStrategy(registry, project, request.task, request.strategy);
-  const result = await executeUseCase(project, registry, request, resolvedStrategy);
-  const content = await loadPackContent(project, result.manifest.entries, request.task, resolvedStrategy);
+  const resolvedStrategy = await resolveTaskContextStrategy(registry, project, request.task, request.strategy, services);
+  const result = await executeUseCase(project, registry, request, resolvedStrategy, services);
+  const content = await loadPackContent(project, result.manifest.entries, request.task, resolvedStrategy, services);
   return formatResult(result, content, resolvedStrategy);
 };
 
@@ -43,9 +39,9 @@ const executeUseCase = async (
   registry: ProjectRegistryStore,
   request: BuildTaskContextRequest,
   strategy: AdaptivePackMode,
+  services: DesktopMainServices,
 ): Promise<BuildTaskContextResult> => {
-  const ports = createTaskContextPorts(registry);
-  const useCase = new BuildTaskContextUseCase(ports);
+  const useCase = new BuildTaskContextUseCase(createTaskContextPorts(registry, services));
   return useCase.execute({
     taskContext: { projectId: project.id, task: request.task, entryPoints: request.entryPoints ?? [] },
     tokenLimit: request.tokenLimit,
@@ -77,26 +73,13 @@ const toAnalyzedCandidate = (entry: ContextEntry): AnalyzedCandidate => ({
   excerpts: entry.excerpts,
 });
 
-const createFilePort = () => ({
-  list: async (p: Project) => {
-    const paths = await listProjectFiles(p.rootPath);
-    return Promise.all(paths.map(async rel => ({ relativePath: rel, size: await getProjectFileSize(p, rel) })));
-  },
+const createTaskContextPorts = (
+  registry: ProjectRegistryStore,
+  services: DesktopMainServices,
+): BuildTaskContextPorts => ({
+  projects: registry,
+  files: services.files,
+  fileContent: services.fileContent,
+  dependencyScanner: services.dependencyScanner,
+  recommendations: services.recommendations,
 });
-
-const createTaskContextPorts = (registry: ProjectRegistryStore): BuildTaskContextPorts => {
-  const filePort = createFilePort();
-  const contentPort = { read: readProjectFile, canRead: canReadProjectFile };
-  return {
-    projects: registry,
-    files: filePort,
-    fileContent: contentPort,
-    dependencyScanner: new DependencyScanner(),
-    recommendations: {
-      markdownLink: new MarkdownRecommendationClient(contentPort, filePort, 'markdownLink'),
-      nameHeading: new MarkdownRecommendationClient(contentPort, filePort, 'nameHeading'),
-      gitCoChange: new GitCoChangeClient(),
-      directoryProximity: new DirectoryProximityClient(filePort),
-    },
-  };
-};

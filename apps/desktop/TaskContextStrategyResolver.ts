@@ -6,6 +6,7 @@ import { DiscoverEntryPointCandidatesUseCase } from '../../src/features/reposito
 import { EnrichEntryPointCandidatesUseCase } from '../../src/features/repository-context/application/discovery/EnrichEntryPointCandidatesUseCase';
 import { evaluateContextConfidence } from '../../src/features/repository-context/domain/discovery/ContextConfidenceEvaluator';
 import { resolveAdaptivePackMode } from '../../src/features/repository-context/application/context-pack/AdaptiveContextStrategy';
+import { createDesktopMainServices, type DesktopMainServices } from './DesktopComposition';
 import { createDiscoveryPorts, createEnrichmentPorts } from './EntryPointDiscoveryHandler';
 
 export const resolveTaskContextStrategy = async (
@@ -13,10 +14,11 @@ export const resolveTaskContextStrategy = async (
   project: Project,
   task: string,
   strategy?: AdaptiveStrategyOverride,
+  services: DesktopMainServices = createDesktopMainServices(),
 ): Promise<AdaptivePackMode> => {
   if (strategy && strategy !== 'auto') return strategy;
-  const discUseCase = new DiscoverEntryPointCandidatesUseCase(createDiscoveryPorts(registry));
-  const enrichUseCase = new EnrichEntryPointCandidatesUseCase(createEnrichmentPorts(registry));
+  const discUseCase = new DiscoverEntryPointCandidatesUseCase(createDiscoveryPorts(registry, services));
+  const enrichUseCase = new EnrichEntryPointCandidatesUseCase(createEnrichmentPorts(registry, services));
 
   const disc = await discUseCase.execute({ task, projectIds: [project.id], maxCandidates: 10 });
   const enriched = await enrichUseCase.execute({

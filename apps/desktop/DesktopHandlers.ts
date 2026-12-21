@@ -13,7 +13,12 @@ import { handleListChangedFiles } from './ChangedFilesHandler';
 import { handleScanFilesForSecrets } from './SecretScanHandler';
 import { handleFindRelatedFiles } from './RelatedFilesHandler';
 import { createRelatedFilesDependencies } from './RelatedFilesWiring';
-import { GitChangedFilesReader } from '../../src/features/repository-context/infrastructure/git/GitChangedFilesReader';
+import {
+  createDesktopMainServices,
+  createDesktopSessionState,
+  type DesktopMainServices,
+  type DesktopSessionState,
+} from './DesktopComposition';
 
 import { handleBuildTaskContext } from './TaskContextHandler';
 import { handleDiscoverEntryPointCandidates } from './EntryPointDiscoveryHandler';
@@ -28,22 +33,40 @@ import {
   handleRefreshRepositoryIndex,
 } from './RepositoryIndexHandler';
 
-const gitChangedFilesReader = new GitChangedFilesReader();
-
 export const registerDesktopHandlers = (registryPath: string): void => {
   const registry = new ProjectRegistryStore(registryPath);
   const indexesDir = join(dirname(registryPath), 'indexes');
-  ipcMain.handle('chooseProjectFolder', createChooseProjectFolderHandler(openFolderDialog));
-  ipcMain.handle('listProjectFiles', (_e, pId: unknown, opt: unknown) => listFiles(registry, pId, opt));
+  const services = createDesktopMainServices();
+  const session = createDesktopSessionState();
+  registerProjectAndFileHandlers(registry, session);
+  registerAnalysisAndContextHandlers(registry, indexesDir, services);
+};
+
+const registerProjectAndFileHandlers = (
+  registry: ProjectRegistryStore,
+  session: DesktopSessionState,
+): void => {
+  ipcMain.handle('chooseProjectFolder', createChooseProjectFolderHandler(openFolderDialog, session));
+  ipcMain.handle('listProjectFiles', (_e, pId: unknown, opt: unknown) => listFiles(registry, session, pId, opt));
   ipcMain.handle('listProjects', () => listProjects(registry));
   ipcMain.handle('addProject', (_e, value: unknown) => addProject(registry, value));
   ipcMain.handle('removeProject', (_e, value: unknown) => removeProject(registry, value));
-  ipcMain.handle('analyzeProjects', (_e, value: unknown) => handleAnalyzeProjects(registry, value));
-  ipcMain.handle('discoverFiles', (_e, value: unknown) => handleDiscoverFiles(registry, value));
-  ipcMain.handle('generateOutput', (_e, value: unknown) => handleGenerateOutput(registry, value));
   ipcMain.handle('copyOutput', (_e, value: unknown) => copyOutput(value));
   ipcMain.handle('saveOutput', (_e, value: unknown) => saveOutput(value));
   ipcMain.handle('saveFilesZip', (_e, value: unknown) => saveFilesZip(registry, value));
+  ipcMain.handle('readFileContent', (_e, pId: unknown, rel: unknown) => readFileContent(registry, pId, rel));
+  ipcMain.handle('cancelScanProjectFiles', () => cancelScanFiles(session));
+  ipcMain.handle('getScanProgress', () => getScanProgress(session));
+};
+
+const registerAnalysisAndContextHandlers = (
+  registry: ProjectRegistryStore,
+  indexesDir: string,
+  services: DesktopMainServices,
+): void => {
+  ipcMain.handle('analyzeProjects', (_e, value: unknown) => handleAnalyzeProjects(registry, value, services));
+  ipcMain.handle('discoverFiles', (_e, value: unknown) => handleDiscoverFiles(registry, value, services));
+  ipcMain.handle('generateOutput', (_e, value: unknown) => handleGenerateOutput(registry, value, services));
   ipcMain.handle('findRelatedFiles', (_e, pId: unknown, value: unknown) => handleFindRelatedFiles(createRelatedFilesDependencies(() => listProjects(registry)), pId, value));
   ipcMain.handle('scanFilesForSecrets', (_e, value: unknown) => handleScanFilesForSecrets({
     listProjects: () => listProjects(registry),
@@ -51,27 +74,25 @@ export const registerDesktopHandlers = (registryPath: string): void => {
   }, value));
   ipcMain.handle('listChangedFiles', (_e, pId: unknown, value: unknown) => handleListChangedFiles({
     listProjects: () => listProjects(registry),
-    listChanged: (root, query) => gitChangedFilesReader.list(root, query),
+    listChanged: (root, query) => services.gitChangedFiles.list(root, query),
   }, pId, value));
-  ipcMain.handle('readFileContent', (_e, pId: unknown, rel: unknown) => readFileContent(registry, pId, rel));
-  ipcMain.handle('buildTaskContext', (_e, value: unknown) => handleBuildTaskContext(registry, value));
-  ipcMain.handle('discoverEntryPointCandidates', (_e, val: unknown) => handleDiscoverEntryPointCandidates(registry, val));
+  ipcMain.handle('buildTaskContext', (_e, value: unknown) => handleBuildTaskContext(registry, value, services));
+  ipcMain.handle('discoverEntryPointCandidates', (_e, val: unknown) => handleDiscoverEntryPointCandidates(registry, val, services));
   ipcMain.handle('getRepositoryIndexStatus', (_e, wsId: unknown) => handleGetRepositoryIndexStatus(indexesDir, wsId));
   ipcMain.handle('refreshRepositoryIndex', (_e, wsId: unknown) => handleRefreshRepositoryIndex(registry, indexesDir, wsId));
-  ipcMain.handle('cancelScanProjectFiles', () => cancelScanFiles());
-  ipcMain.handle('getScanProgress', () => getScanProgress());
 };
-
-let lastChosenPath: string | undefined = undefined;
 
 export type OpenFolderDialog = (defaultPath?: string) => Promise<Readonly<{ canceled: boolean; filePaths: readonly string[] }>>;
 
-export const createChooseProjectFolderHandler = (openDialog: OpenFolderDialog) =>
+export const createChooseProjectFolderHandler = (
+  openDialog: OpenFolderDialog,
+  session: DesktopSessionState = createDesktopSessionState(),
+) =>
   async (): Promise<string | undefined> => {
     try {
-      const res = await openDialog(lastChosenPath);
+      const res = await openDialog(session.getLastChosenPath());
       const chosen = res.canceled ? undefined : res.filePaths[0];
-      if (chosen) lastChosenPath = chosen;
+      if (chosen) session.setLastChosenPath(chosen);
       return chosen;
     } catch {
       throw new Error('Unable to choose a project folder.');
@@ -89,40 +110,39 @@ const requiredString = (value: unknown, label: string): string => {
   return value;
 };
 
-let activeScanController: AbortController | undefined = undefined;
-let currentScannedCount = 0;
-
-const cancelScanFiles = async (): Promise<void> => {
-  if (activeScanController) {
-    activeScanController.abort();
-    activeScanController = undefined;
-  }
+const cancelScanFiles = async (session: DesktopSessionState): Promise<void> => {
+  session.cancelScan();
 };
 
-const getScanProgress = async (): Promise<Readonly<{ count: number }>> => ({
-  count: currentScannedCount,
+const getScanProgress = async (session: DesktopSessionState): Promise<Readonly<{ count: number }>> => ({
+  count: session.getScanCount(),
 });
 
-const listFiles = async (registry: ProjectRegistryStore, pIdVal: unknown, optVal: unknown) => {
+const parseUseGitignore = (optVal: unknown): boolean | undefined =>
+  optVal && typeof optVal === 'object' && typeof (optVal as { useGitignore?: unknown }).useGitignore === 'boolean'
+    ? (optVal as { useGitignore?: boolean }).useGitignore
+    : undefined;
+
+const listFiles = async (
+  registry: ProjectRegistryStore,
+  session: DesktopSessionState,
+  pIdVal: unknown,
+  optVal: unknown,
+) => {
   const projectId = requiredString(pIdVal, 'Project id');
-  const useGitignore = optVal && typeof optVal === 'object' && typeof (optVal as { useGitignore?: unknown }).useGitignore === 'boolean'
-    ? (optVal as { useGitignore?: boolean }).useGitignore : undefined;
+  const useGitignore = parseUseGitignore(optVal);
   const project = (await listProjects(registry)).find(item => item.id === projectId);
   if (!project) throw new Error('Project was not found.');
-  const controller = new AbortController();
-  activeScanController = controller;
-  currentScannedCount = 0;
+  const controller = session.startScan();
   try {
     const relativePaths = await listProjectFiles(project.rootPath, {
       useGitignore,
       signal: controller.signal,
-      onProgress: (count) => { currentScannedCount = count; },
+      onProgress: (count) => { session.updateScanProgress(count); },
     });
     return await fetchFileSizes(project, relativePaths, controller.signal);
   } finally {
-    if (activeScanController === controller) {
-      activeScanController = undefined;
-    }
+    session.finishScan(controller);
   }
 };
 
