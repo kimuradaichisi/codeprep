@@ -19,6 +19,7 @@ export type WorkspaceState = Readonly<{
   query: string;
   contextLines: number;
   candidates: readonly AnalyzedCandidate[];
+  projectFiles: readonly AnalyzedCandidate[];
   selectedKeys: readonly string[];
   format: ContextOutputFormat;
   packMode: PackMode;
@@ -90,6 +91,7 @@ export const initialWorkspaceState: WorkspaceState = {
   query: '',
   contextLines: 3,
   candidates: [],
+  projectFiles: [],
   selectedKeys: [],
   format: 'markdown',
   packMode: 'full',

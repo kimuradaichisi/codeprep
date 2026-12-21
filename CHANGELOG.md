@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
+- feat(desktop): ファイル選択ツール「Select files by…」を追加（候補ツリー上部の折りたたみパネル）。
+  - **パス貼り付け選択**: ログ・スタックトレース・LLM の回答を貼ると、含まれるファイルパスを選択（置き換え / 追加）。絶対パス・Windows パス・JSON エスケープ・日本語文中のパスに対応し、曖昧なパスと見つからないパスは通知する。照合ロジックは domain 層 `selection/PathReferenceMatcher`。
+  - **git 差分選択**: 未コミット変更（HEAD 比較）またはベースブランチ（自動: main/master、指定可）との差分ファイルを選択。未追跡ファイルを含み、削除ファイルは除外。プロジェクトがリポジトリのサブフォルダでも `--relative` で正しく解決。`GitChangedFilesReader`（`shell: false`、ブランチ名を検証）。
+  - **テスト自動ペア**: 選択中ファイルに対応するテスト（`*.test.*` / `*.spec.*` / `__tests__` / `tests/` ミラー / `test_*.py` / `*_test.go`）を追加。domain 層 `selection/TestCounterpartFinder`。
+  - **選択セット**: 現在の選択に名前を付けて保存し、読み込み（置き換え / 追加）・削除。localStorage に保存し、存在しなくなったファイルは読み込み時に通知。
+  - 検索結果の表示中でも全ファイルと照合できるよう、画面側の状態にプロジェクトの全ファイル一覧（`projectFiles`）を保持。
 - feat(desktop): 選択ファイルを ZIP で保存する機能を追加（出力パネルの「Save files as ZIP」）。ブラウザの LLM チャットへのアップロード用途。原本をフォルダ構成のまま格納し、複数プロジェクト選択時はプロジェクト名を接頭辞にする。読めないファイルは保存後に Skipped として通知。ZIP 生成は `node:zlib`（deflateRaw / crc32）のみで実装し、依存追加なし（ZIP64 非対応のため 65,535 ファイル / 4GB が上限）。
 - build(desktop): Windows 配布ターゲットに `zip` を追加。portable 版は起動のたびに自己展開するため毎回 6〜8 秒かかる（実測）。zip 版は初回の解凍のみで、展開後の起動は win-unpacked と同等（実測 0.5〜2.3 秒）。
 - ci(release): GitHub Release のアップロード対象に `dist-desktop/*.zip` を追加。

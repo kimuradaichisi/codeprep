@@ -4,6 +4,8 @@ import type { DesktopApi } from '../DesktopApi';
 import type { AppProps } from './types';
 import { AppShell } from './components/AppShell';
 import { CandidateTree } from './components/CandidateTree';
+import { SelectionToolsPanel } from './components/SelectionToolsPanel';
+import { useSelectionTools } from './hooks/useSelectionTools';
 import { OutputPanel } from './components/OutputPanel';
 import { ProjectPanel } from './components/ProjectPanel';
 import { SearchPanel } from './components/SearchPanel';
@@ -16,6 +18,7 @@ const unavailableApi = createFallbackDesktopApi();
 
 export const App = ({ api = defaultApi() }: AppProps) => {
   const workspace = useDesktopWorkspace(api);
+  const selectionTools = useSelectionTools(api, workspace);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
 
@@ -24,7 +27,7 @@ export const App = ({ api = defaultApi() }: AppProps) => {
       <AppShell
         projects={<ProjectPanel {...workspace.projectPanel} />}
         search={<SearchPanel {...workspace.searchPanel} openSettings={() => setIsSettingsOpen(true)} />}
-        tree={<CandidateTree {...workspace.treePanel} />}
+        tree={<><SelectionToolsPanel {...selectionTools} /><CandidateTree {...workspace.treePanel} /></>}
         output={<OutputPanel {...workspace.outputPanel} />}
         isProjectsOpen={workspace.isProjectsOpen}
         toggleProjects={workspace.toggleProjects}

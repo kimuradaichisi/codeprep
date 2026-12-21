@@ -19,6 +19,7 @@ export const refreshProjects = async (api: DesktopApi, set: SetWorkspace, useGit
       ...current,
       projects,
       candidates,
+      projectFiles: candidates,
       projectNotice: undefined,
     }));
   } catch (error) {
@@ -74,6 +75,7 @@ export const saveProject = async (api: DesktopApi, set: SetWorkspace, value: str
       ...current,
       projects,
       candidates: mergeCandidates(current.candidates, target, newCandidates),
+      projectFiles: mergeCandidates(current.projectFiles, target, newCandidates),
       projectNotice: undefined,
     }));
   } catch (error) {
@@ -111,6 +113,7 @@ export const deleteProject = async (api: DesktopApi, set: SetWorkspace, value: s
       ...current,
       projects,
       candidates: current.candidates.filter(c => c.projectId !== projectId),
+      projectFiles: current.projectFiles.filter(c => c.projectId !== projectId),
       selectedKeys: current.selectedKeys.filter(k => !k.startsWith(`${projectId}:`)),
       projectNotice: undefined,
     }));

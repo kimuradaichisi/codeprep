@@ -97,6 +97,16 @@ export type SaveFilesZipResult =
       status: 'cancelled';
     }>;
 
+export type ChangedFilesRequest = Readonly<{
+  mode: 'working' | 'base';
+  baseRef?: string;
+}>;
+
+export type ChangedFilesResponse = Readonly<{
+  paths: readonly string[];
+  comparedTo: string;
+}>;
+
 export type RepositoryIndexStatus = 'ready' | 'updating' | 'degraded' | 'not_indexed';
 
 export type StructuredKnowledgeIndexStatus = 'ready' | 'building' | 'degraded' | 'not_built';
@@ -146,6 +156,7 @@ export type DesktopApi = Readonly<{
   copyOutput(text: string): Promise<void>;
   saveOutput(request: SaveOutputRequest): Promise<SaveOutputResult>;
   saveFilesZip(request: SaveFilesZipRequest): Promise<SaveFilesZipResult>;
+  listChangedFiles(projectId: string, request: ChangedFilesRequest): Promise<ChangedFilesResponse>;
   readFileContent(projectId: string, relativePath: string): Promise<string>;
   buildTaskContext(request: BuildTaskContextRequest): Promise<DesktopTaskContextResult>;
   discoverEntryPointCandidates(request: DiscoverEntryPointCandidatesRequest): Promise<DiscoverEntryPointCandidatesResponse>;

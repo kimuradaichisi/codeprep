@@ -7,8 +7,16 @@ describe('IPC allowlist', () => {
 
     expect(Object.keys(api).sort()).toEqual([
       'addProject', 'analyzeProjects', 'buildTaskContext', 'cancelScanProjectFiles', 'chooseProjectFolder', 'copyOutput', 'discoverEntryPointCandidates', 'discoverFiles',
-      'generateOutput', 'getRepositoryIndexStatus', 'getScanProgress', 'listProjectFiles', 'listProjects', 'readFileContent', 'refreshRepositoryIndex', 'removeProject', 'saveFilesZip', 'saveOutput',
+      'generateOutput', 'getRepositoryIndexStatus', 'getScanProgress', 'listChangedFiles', 'listProjectFiles', 'listProjects', 'readFileContent', 'refreshRepositoryIndex', 'removeProject', 'saveFilesZip', 'saveOutput',
     ]);
+  });
+
+  it('invokes listChangedFiles through the safe channel with project id and request', async () => {
+    const invoke = vi.fn(async () => ({ paths: ['a.ts'], comparedTo: 'HEAD' }));
+    const api = createDesktopApi(createSafeIpcInvoker(invoke));
+
+    await expect(api.listChangedFiles('p1', { mode: 'working' })).resolves.toEqual({ paths: ['a.ts'], comparedTo: 'HEAD' });
+    expect(invoke).toHaveBeenCalledWith('listChangedFiles', 'p1', { mode: 'working' });
   });
 
   it('invokes saveFilesZip through the safe channel with request', async () => {

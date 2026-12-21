@@ -9,6 +9,10 @@ import { listProjectFiles } from '../../src/features/repository-context/infrastr
 import { toSaveOutputRequest } from './DesktopRequestParser';
 import { saveOutputFile, type OutputFileDependencies } from './OutputFileSaver';
 import { NO_READABLE_FILES, saveSelectedFilesZip, toSaveFilesZipRequest } from './SelectedFilesZipSaver';
+import { handleListChangedFiles } from './ChangedFilesHandler';
+import { GitChangedFilesReader } from '../../src/features/repository-context/infrastructure/git/GitChangedFilesReader';
+
+const gitChangedFilesReader = new GitChangedFilesReader();
 import { handleBuildTaskContext } from './TaskContextHandler';
 import { handleDiscoverEntryPointCandidates } from './EntryPointDiscoveryHandler';
 import {
@@ -36,6 +40,10 @@ export const registerDesktopHandlers = (registryPath: string): void => {
   ipcMain.handle('copyOutput', (_e, value: unknown) => copyOutput(value));
   ipcMain.handle('saveOutput', (_e, value: unknown) => saveOutput(value));
   ipcMain.handle('saveFilesZip', (_e, value: unknown) => saveFilesZip(registry, value));
+  ipcMain.handle('listChangedFiles', (_e, pId: unknown, value: unknown) => handleListChangedFiles({
+    listProjects: () => listProjects(registry),
+    listChanged: (root, query) => gitChangedFilesReader.list(root, query),
+  }, pId, value));
   ipcMain.handle('readFileContent', (_e, pId: unknown, rel: unknown) => readFileContent(registry, pId, rel));
   ipcMain.handle('buildTaskContext', (_e, value: unknown) => handleBuildTaskContext(registry, value));
   ipcMain.handle('discoverEntryPointCandidates', (_e, val: unknown) => handleDiscoverEntryPointCandidates(registry, val));

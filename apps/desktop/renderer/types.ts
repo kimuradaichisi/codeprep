@@ -115,6 +115,8 @@ export type DesktopWorkspace = Readonly<{
   discoveryMode: DiscoveryMode; taskInput: string; entryPointInput: string;
   recipeKind: SearchRecipeKind; projects: readonly Project[]; query: string; contextLines: number;
   candidates: readonly AnalyzedCandidate[]; selectedKeys: readonly string[]; format: ContextOutputFormat;
+  projectFiles: readonly AnalyzedCandidate[];
+  selectFiles(files: readonly import('../../../src/features/repository-context/domain/selection/PathReferenceMatcher').FileRef[], mode: import('./hooks/workspaceSelection').SelectionMode): void;
   packMode: PackMode; tokenLimit: number; preview: string; includeDependencies: boolean;
   includeRelatedDocs: boolean; autoOptimize: boolean; presetKind: ScenarioPresetKind; activeTab: OutputTab;
   isProjectsOpen: boolean; useGitignore: boolean; recommendationSettings: RecommendationSettings;
