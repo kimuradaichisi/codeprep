@@ -4,6 +4,7 @@ import { copyOutput, desktopErrorMessage } from '../DesktopWorkflow';
 import { analyzeTaskWorkspace, discoverEntryPointsWorkspace } from './workspaceTaskContext';
 import type { SetWorkspace, WorkspaceState } from './workspaceState';
 import { update } from './workspaceState';
+import { CANCELLED_FOR_SECRETS, browserConfirm, confirmSafeText, type ConfirmFn } from './handoffSafety';
 
 export const analyzeTask = async (api: DesktopApi, set: SetWorkspace, state: WorkspaceState): Promise<void> => {
   if (state.adaptiveStrategy !== 'knowledge' && !state.entryPointInput.trim()) {
@@ -60,10 +61,12 @@ export const copyPackContent = async (
   api: DesktopApi,
   set: SetWorkspace,
   state: WorkspaceState,
-  format: 'content' | 'markdown' | 'json' = 'content'
+  format: 'content' | 'markdown' | 'json' = 'content',
+  confirm: ConfirmFn = browserConfirm,
 ): Promise<void> => {
   const content = resolveCopyContent(state, format);
   if (!content) return update(set, { searchNotice: 'Build a context pack before copying.' });
+  if (!confirmSafeText(content, 'copying the context pack', confirm)) return update(set, { searchNotice: CANCELLED_FOR_SECRETS });
   try {
     await copyOutput(api, content);
     update(set, { searchNotice: `Context pack (${format}) copied to clipboard.` });

@@ -34,6 +34,15 @@ describe('addRelatedFiles', () => {
     expect(notice).toBe('All 1 imported files for src/app.ts are already selected.');
   });
 
+  it('tells the user when ambiguous import paths were skipped', async () => {
+    const files = [...projectFiles, { projectId: 'p1', relativePath: 'src/dup.ts' }, { projectId: 'p1', relativePath: 'src/dup.tsx' }];
+    const findRelatedFiles = vi.fn(async () => ({ paths: ['src/dup', 'src/util.ts'] }));
+    const select = vi.fn();
+    const notice = await addRelatedFiles(createMockDesktopApi({ findRelatedFiles }), target, 'imports', { projectFiles: files, selectedKeys: [], select });
+    expect(select).toHaveBeenCalledWith([{ projectId: 'p1', relativePath: 'src/util.ts' }]);
+    expect(notice).toBe('Added 1 imported files for src/app.ts. 1 ambiguous paths were skipped.');
+  });
+
   it('does not re-add files that are already selected', async () => {
     const findRelatedFiles = vi.fn(async () => ({ paths: ['src/util.ts', 'src/other.ts'] }));
     const { select, notice } = await run(createMockDesktopApi({ findRelatedFiles }), 'importedBy', ['p1:src/util.ts']);
@@ -67,10 +76,10 @@ describe('resolveKnownPaths', () => {
   const known = ['src/b.ts', 'src/util/index.ts', 'src/dup.ts', 'src/dup.tsx', 'src/c.ts'];
 
   it('keeps exact paths and resolves extensionless specifiers and directory indexes', () => {
-    expect(resolveKnownPaths(['src/c.ts', 'src/b', 'src/util'], known)).toEqual(['src/c.ts', 'src/b.ts', 'src/util/index.ts']);
+    expect(resolveKnownPaths(['src/c.ts', 'src/b', 'src/util'], known)).toEqual({ paths: ['src/c.ts', 'src/b.ts', 'src/util/index.ts'], ambiguous: 0 });
   });
 
   it('drops unknown paths and ambiguous stems, and removes duplicates', () => {
-    expect(resolveKnownPaths(['node_modules/x', 'src/dup', 'src/b', 'src/b.ts'], known)).toEqual(['src/b.ts']);
+    expect(resolveKnownPaths(['node_modules/x', 'src/dup', 'src/b', 'src/b.ts'], known)).toEqual({ paths: ['src/b.ts'], ambiguous: 1 });
   });
 });

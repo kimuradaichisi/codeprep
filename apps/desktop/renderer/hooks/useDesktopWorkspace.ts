@@ -17,6 +17,7 @@ import { analyzeTask, copyPackContent, discoverEntryPoints, resetTaskContext, to
 import { clearSearch, copy, generate, save, saveZip } from './workspaceOutputActions';
 import { applyFileSelection } from './workspaceSelection';
 import { browserConfirm, type ConfirmFn } from './handoffSafety';
+import { useSessionRestore } from './useSessionRestore';
 import { applyPartTokenLimit, applyRequestKind, copyPart, handoffParts } from './workspaceHandoffActions';
 import { estimateTokens } from '../../../../src/features/repository-context/domain/handoff/OutputSplitter';
 
@@ -56,6 +57,7 @@ export const useDesktopWorkspace = (api: DesktopApi, confirm: ConfirmFn = browse
   };
 
   const indexInfo = useWorkspaceRepositoryIndex(api);
+  useSessionRestore(state, setState);
   const partTokenCounts = useMemo(
     () => handoffParts({ requestText: state.requestText, preview: state.preview, partTokenLimit: state.partTokenLimit }).map(estimateTokens),
     [state.requestText, state.preview, state.partTokenLimit]
@@ -127,7 +129,7 @@ const buildWorkspace = (
     setRecommendationSettings: (r: RecommendationSettings) => update(set, { recommendationSettings: r }),
     analyze: actions.analyze, analyzeTask: actions.analyzeTask, discoverEntryPoints: actions.discoverEntryPoints,
     toggleEntryPointCandidate: actions.toggleEntryPointCandidate, clearSearch: actions.clearSearch,
-    copyPackContent: (format?: 'content' | 'markdown' | 'json') => copyPackContent(api, set, state, format), resetTaskContext: () => resetTaskContext(set),
+    copyPackContent: (format?: 'content' | 'markdown' | 'json') => copyPackContent(api, set, state, format, ctx.confirm), resetTaskContext: () => resetTaskContext(set),
     refreshIndex: ctx.indexInfo.refreshIndex,
   };
 

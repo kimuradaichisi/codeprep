@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
+- feat(desktop): 前回の作業状態の復元（Phase D）と Phase C の仕上げ。
+  - **状態の復元**: 選択ファイル・依頼文とテンプレート・出力形式・パートのサイズ・ZIP の README 設定を `localStorage`（`codeprep:session`）に保存し、次回起動時に復元する。保存するのは UI の設定のみで、解析結果・ファイル内容は保存しない（削除しても再構築不要、表示設定が初期値に戻るだけ）。存在しなくなったファイルの選択は復元しない。ファイル一覧の読み込み前には保存せず、復元前の状態で保存を上書きしない。
+  - **`copyPackContent` の秘密情報チェック**: タスクコンテキスト画面の「パックのコピー」にも、コピー前の確認を追加。
+  - **曖昧な import 先の通知**: 拡張子なしの import 先が複数のファイルに該当してスキップした場合、その件数を通知する。
 - feat(desktop): 関連ファイルの追加と選択内訳の表示（Phase C）。
   - **右クリックで関連ファイルを追加**: 候補ツリーのファイル行を右クリックすると「import しているファイル / import されているファイル / テストファイル / 影響範囲」を選んで選択に追加できる。解析は CLI / MCP と同じ `RelatedRepositoryTargetsUseCase` / `AnalyzeImpactUseCase` を再利用（IPC `findRelatedFiles`、最大30件）。拡張子なしの import 先（`src/b` → `src/b.ts`、ディレクトリは `index.*`）は既知のファイルに解決し、曖昧なものは追加しない。テストの検出は Phase A の `findTestCounterparts` を再利用。
   - **選択の内訳表示**: 選択中のファイルをフォルダ別・拡張子別に件数と推定トークン数で表示（上位7件＋その他）。サイズ不明のファイルは 0 として数え、その旨を表示する。通知はパネルを閉じていても見える位置に移動。
