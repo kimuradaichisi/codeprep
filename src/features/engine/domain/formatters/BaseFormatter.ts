@@ -3,10 +3,10 @@
  */
 import { OutputOptions } from '../OutputOptions';
 import { IFormatter } from './IFormatter';
-import { SkeletonService } from '../SkeletonService';
+import { RegexSkeletonExtractor } from '../RegexSkeletonExtractor';
 
 export abstract class BaseFormatter implements IFormatter {
-    private readonly skeletonService = new SkeletonService();
+    private readonly skeletonExtractor = new RegexSkeletonExtractor();
 
     abstract format(files: { path: string; content: string }[], options: OutputOptions, prompt?: string): string;
 
@@ -20,7 +20,7 @@ export abstract class BaseFormatter implements IFormatter {
 
     private applyContentFilters(file: { content: string; skeleton?: boolean }, options: OutputOptions): string {
         let content = file.content;
-        if (options.skeletonMode || file.skeleton) content = this.skeletonService.extract(content);
+        if (options.skeletonMode || file.skeleton) content = this.skeletonExtractor.extract(content);
         if (options.removeComments) content = this.stripComments(content);
         if (!options.includeEmptyLines) content = this.stripEmptyLines(content);
         return content;

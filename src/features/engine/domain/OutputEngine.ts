@@ -7,13 +7,13 @@ import { IFormatter } from './formatters/IFormatter';
 import { MarkdownFormatter } from './formatters/MarkdownFormatter';
 import { XmlFormatter } from './formatters/XmlFormatter';
 import { JsonFormatter } from './formatters/JsonFormatter';
-import { SkeletonService } from '../infrastructure/SkeletonService';
+import type { ISkeletonGenerator } from './ISkeletonGenerator';
 
 export class OutputEngine {
   private readonly formatters: Map<string, IFormatter>;
-  private readonly skeletonService: SkeletonService;
+  private readonly skeletonService: ISkeletonGenerator;
 
-  constructor(skeletonService: SkeletonService) {
+  constructor(skeletonService: ISkeletonGenerator) {
     this.skeletonService = skeletonService;
     this.formatters = new Map<string, IFormatter>([
       ['markdown', new MarkdownFormatter()],

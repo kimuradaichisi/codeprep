@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DesktopOutputBuilder } from '../DesktopOutputBuilder';
 import { createCandidateFile } from '../../domain/CandidateFile';
 import type { FileContentPort } from '../ports';
-import { SkeletonService } from '../../../engine/domain/SkeletonService';
+import { RegexSkeletonExtractor } from '../../../engine/domain/RegexSkeletonExtractor';
 import { DependencyScanner } from '../../../engine/application/DependencyScanner';
 
 const project = { id: 'p1', name: 'App', rootPath: '/repo' };
@@ -15,7 +15,7 @@ const mockFileContent = (content: string): FileContentPort => ({
 
 describe('DesktopOutputBuilder', () => {
   it('maps excerpts to snippets format and issues warnings for missing excerpts', async () => {
-    const builder = new DesktopOutputBuilder(mockFileContent('physical content'), new SkeletonService(), new DependencyScanner());
+    const builder = new DesktopOutputBuilder(mockFileContent('physical content'), new RegexSkeletonExtractor(), new DependencyScanner());
     const candidates = [
       createCandidateFile('p1', 'src/app.ts', ['rgMatch'], [
         { startLine: 10, endLine: 12, content: 'a\nb\nc\n' }
@@ -39,7 +39,7 @@ describe('DesktopOutputBuilder', () => {
   });
 
   it('preserves existing full mode behavior', async () => {
-    const builder = new DesktopOutputBuilder(mockFileContent('full content'), new SkeletonService(), new DependencyScanner());
+    const builder = new DesktopOutputBuilder(mockFileContent('full content'), new RegexSkeletonExtractor(), new DependencyScanner());
     const candidates = [createCandidateFile('p1', 'src/app.ts', ['rgMatch'])];
 
     const result = await builder.build(candidates, projects, 500, 'full');
@@ -59,7 +59,7 @@ describe('DesktopOutputBuilder', () => {
       canRead: async () => true,
       read: async (p, rel) => filesMap[rel]
     };
-    const builder = new DesktopOutputBuilder(fileContentMock, new SkeletonService(), new DependencyScanner());
+    const builder = new DesktopOutputBuilder(fileContentMock, new RegexSkeletonExtractor(), new DependencyScanner());
     const candidates = [createCandidateFile('p1', 'src/app.ts', ['rgMatch'])];
 
     const result = await builder.build(candidates, projects, 500, 'full', true);
@@ -79,7 +79,7 @@ describe('DesktopOutputBuilder', () => {
       canRead: async () => true,
       read: async (p, rel) => filesMap[rel]
     };
-    const builder = new DesktopOutputBuilder(fileContentMock, new SkeletonService(), new DependencyScanner());
+    const builder = new DesktopOutputBuilder(fileContentMock, new RegexSkeletonExtractor(), new DependencyScanner());
     const candidates = [
       createCandidateFile('p1', 'src/pinned.ts', ['manualPin']),
       createCandidateFile('p1', 'src/match.ts', ['extensionMatch'])
@@ -102,7 +102,7 @@ describe('DesktopOutputBuilder', () => {
       canRead: async () => true,
       read: async (p, rel) => filesMap[rel]
     };
-    const builder = new DesktopOutputBuilder(fileContentMock, new SkeletonService(), new DependencyScanner());
+    const builder = new DesktopOutputBuilder(fileContentMock, new RegexSkeletonExtractor(), new DependencyScanner());
     const candidates = [
       createCandidateFile('p1', 'src/pinned.ts', ['manualPin']),
       createCandidateFile('p1', 'src/match.ts', ['extensionMatch'])
@@ -132,7 +132,7 @@ describe('DesktopOutputBuilder', () => {
       canRead: async () => true,
       read: async (p, rel) => filesMap[rel]
     };
-    const builder = new DesktopOutputBuilder(fileContentMock, new SkeletonService(), new DependencyScanner());
+    const builder = new DesktopOutputBuilder(fileContentMock, new RegexSkeletonExtractor(), new DependencyScanner());
     const candidates = [
       createCandidateFile('p1', 'src/pinned.ts', ['manualPin']),
       createCandidateFile('p1', 'src/match.ts', ['extensionMatch'])

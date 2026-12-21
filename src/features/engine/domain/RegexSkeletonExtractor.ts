@@ -1,7 +1,7 @@
 /*
  * Copyright 2026 CodePrep Contributors
  */
-export class SkeletonService {
+export class RegexSkeletonExtractor {
   // メソッドシグネチャを広範にカバー
   private readonly SIG_RE = /^(export\s+)?(public\s+|private\s+|protected\s+|static\s+|abstract\s+|async\s+)?(class|interface|type|enum|function|const|let|var|import|from|get\s+|set\s+|constructor|(\w+\s*\(.*?\)\s*(:|\{)))/;
 

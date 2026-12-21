@@ -2,8 +2,7 @@
  * Copyright 2026 CodePrep Contributors
  */
 import type { Project } from '../../domain/Project';
-import type { ProjectFilePort, RipgrepMatch } from '../ports';
-import type { RipgrepClient } from '../../infrastructure/search/RipgrepClient';
+import type { ProjectFilePort, RipgrepMatch, RipgrepPort } from '../ports';
 import { toRepositoryRelativePosixPath } from '../../../../shared/path/pathNormalization';
 import type { CanonicalArtifactRole } from '../contract/CanonicalResultModel';
 import type { ResolvedTargetDto, AnalysisTargetType } from './analysisTypes';
@@ -192,7 +191,7 @@ async function resolveSymbolTarget(
   target: string,
   project: Project,
   filesPort?: ProjectFilePort,
-  ripgrep?: RipgrepClient,
+  ripgrep?: RipgrepPort,
   declaringFile?: string
 ): Promise<ResolvedTargetDto> {
   if (!ripgrep) {
@@ -221,7 +220,7 @@ export class RepositoryTargetResolver {
     target: string,
     project: Project,
     filesPort: ProjectFilePort,
-    ripgrep?: RipgrepClient,
+    ripgrep?: RipgrepPort,
     declaringFile?: string
   ): Promise<ResolvedTargetDto> {
     if (!target || target.trim().length === 0) {

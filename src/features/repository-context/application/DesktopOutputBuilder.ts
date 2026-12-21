@@ -7,7 +7,7 @@ import type {
   DesktopContextFile,
   FileContentPort,
 } from './ports';
-import type { SkeletonService } from '../../engine/domain/SkeletonService';
+import type { RegexSkeletonExtractor } from '../../engine/domain/RegexSkeletonExtractor';
 import { DependencyScanner } from '../../engine/application/DependencyScanner';
 import {
   budgetExcludedWarning,
@@ -35,7 +35,7 @@ type BudgetPackState = {
 export class DesktopOutputBuilder {
   constructor(
     private readonly fileContent: FileContentPort,
-    private readonly skeletonService: SkeletonService,
+    private readonly skeletonExtractor: RegexSkeletonExtractor,
     private readonly dependencyScanner: DependencyScanner
   ) {}
 
@@ -176,7 +176,7 @@ export class DesktopOutputBuilder {
     warnings: AnalysisWarning[],
     autoOptimize?: boolean
   ): void {
-    const skeletonContent = this.skeletonService.extract(content);
+    const skeletonContent = this.skeletonExtractor.extract(content);
     const skeletonSize = estimateFilePayloadSize(candidate.relativePath, skeletonContent);
 
     if (autoOptimize && state.accumulatedBytes + skeletonSize > state.byteLimit) {

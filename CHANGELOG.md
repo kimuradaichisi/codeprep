@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
+- refactor: DDD 依存方向チェックの機械化および境界違反・`SkeletonService` 二重実装の解消（Phase 2）。
+  - **DDD 依存方向チェック自動化**: `scripts/check-standards.ts` に AST ベースの import 境界検査（`domain`→上位層/Node組み込み/`vscode`、`application`→`infrastructure`/`vscode`、および違反時の非 0 終了）を追加（既存の VSCode 拡張 Application 層 5 ファイルは縮小専用の既知例外として明示）。
+  - **`SkeletonService` 一本化と `engine` 境界是正**: `ISkeletonGenerator` ドメインポートを新設し、`OutputEngine` / `BudgetOptimizer` の infrastructure 直接依存を解消。同名の `domain/SkeletonService` を `RegexSkeletonExtractor` へリネームして二重実装を解消。
+  - **`repository-context` 逆依存解消**: `analysisPorts.ts` / `RepositoryTargetResolver.ts` の具象クライアント型（`RipgrepClient` / `GitCoChangeClient`）参照を `RipgrepPort` / `RecommendationSourcePort` へ置換。
 - refactor: 規約違反・Lint 警告の解消および SQLite Knowledge Graph (V2) 一式の撤去による軽量化（Phase 0 / Phase 1）。
   - **保全ブランチ**: 撤去前のフル状態を `archive/knowledge-graph-v2` ブランチへ保全。
   - **規約違反・Lint 解消**: `DesktopOutputBuilder.ts`（`DesktopOutputHelpers.ts` へ責務分離）、`PatchTargetResolver.ts`、`OmitHealer.ts`、`apps/cli/dispatcher.ts` のファイル長・メソッド長超過を解消し、ESLint の未使用変数・import 警告および空ディレクトリ `src/features/scratch` を整理。

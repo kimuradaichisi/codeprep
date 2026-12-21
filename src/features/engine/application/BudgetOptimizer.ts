@@ -1,7 +1,7 @@
 /*
  * Copyright 2026 CodePrep Contributors
  */
-import { SkeletonService } from '../infrastructure/SkeletonService';
+import type { ISkeletonGenerator } from '../domain/ISkeletonGenerator';
 
 export interface OptimizeInput {
   files: Array<{ path: string; content: string; skeleton?: boolean }>;
@@ -16,7 +16,7 @@ interface ScoredFile {
 }
 
 export class BudgetOptimizer {
-  constructor(private readonly skeletonService: SkeletonService) {}
+  constructor(private readonly skeletonService: ISkeletonGenerator) {}
 
   public optimize(
     input: OptimizeInput,

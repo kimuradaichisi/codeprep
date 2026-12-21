@@ -3,12 +3,12 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { BudgetOptimizer } from '../BudgetOptimizer';
-import { SkeletonService } from '../../infrastructure/SkeletonService';
+import type { ISkeletonGenerator } from '../../domain/ISkeletonGenerator';
 
 describe('BudgetOptimizer', () => {
-  const mockSkeletonService = {
-    generateSkeleton: vi.fn((filename) => `// skeleton: ${filename}`)
-  } as unknown as SkeletonService;
+  const mockSkeletonService: ISkeletonGenerator = {
+    generateSkeleton: vi.fn((filename: string) => `// skeleton: ${filename}`)
+  };
 
   it('preserves files under budget limit', () => {
     const optimizer = new BudgetOptimizer(mockSkeletonService);
