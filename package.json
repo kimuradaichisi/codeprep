@@ -536,7 +536,8 @@
     "win": {
       "target": [
         "nsis",
-        "portable"
+        "portable",
+        "zip"
       ],
       "icon": "assets/icon.ico"
     }

@@ -31,5 +31,7 @@ jobs:
       - name: Upload Windows executable to Release
         uses: softprops/action-gh-release@v2
         with:
-          files: "dist-desktop/*.exe"
+          files: |
+            dist-desktop/*.exe
+            dist-desktop/*.zip
           token: ${{ secrets.GITHUB_TOKEN }}

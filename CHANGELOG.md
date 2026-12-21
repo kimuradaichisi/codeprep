@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+- build(desktop): Windows 配布ターゲットに `zip` を追加。portable 版は起動のたびに自己展開するため毎回 6〜8 秒かかる（実測）。zip 版は初回の解凍のみで、展開後の起動は win-unpacked と同等（実測 0.5〜2.3 秒）。
+- ci(release): GitHub Release のアップロード対象に `dist-desktop/*.zip` を追加。
+
 ## [0.8.28] - 2026-09-26
 - feat(analysis): Phase 7N-E Workspace Package Symbol Resolution + Symbol-Preserving Impact Graph
   - **Workspace Package Resolution**:
