@@ -28,6 +28,7 @@ const createContextMocks = () => ({
   saveOutput: vi.fn(async () => ({ status: 'saved' as const, filePath: '/mock/path.md' })),
   saveFilesZip: vi.fn(async () => ({ status: 'saved' as const, filePath: '/mock/files.zip', fileCount: 0, skippedPaths: [] })),
   listChangedFiles: vi.fn(async () => ({ paths: [], comparedTo: 'HEAD' })),
+  scanFilesForSecrets: vi.fn(async () => ({ findings: [] })),
   buildTaskContext: vi.fn(async () => ({ manifest: defaultManifest, markdown: '', content: '', resolvedStrategy: 'standard' as const, candidates: [], warnings: [] })),
   discoverEntryPointCandidates: vi.fn(async () => ({ candidates: [], terms: [], warnings: [] })),
 });
@@ -54,6 +55,7 @@ const defaultFallbackApi: DesktopApi = {
   saveOutput: async () => ({ status: 'cancelled' as const }),
   saveFilesZip: async () => ({ status: 'cancelled' as const }),
   listChangedFiles: async () => ({ paths: [], comparedTo: 'HEAD' }),
+  scanFilesForSecrets: async () => ({ findings: [] }),
   readFileContent: async () => '',
   buildTaskContext: async () => ({ manifest: defaultManifest, markdown: '', content: '', resolvedStrategy: 'standard' as const, candidates: [], warnings: [] }),
   discoverEntryPointCandidates: async () => ({ candidates: [], terms: [], warnings: [] }),

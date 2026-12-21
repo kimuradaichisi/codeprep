@@ -1,6 +1,7 @@
 import type { OutputPanelProps } from '../types';
 import { InlineNotice } from './InlineNotice';
 import { HelpContent } from './OutputHelp';
+import { HandoffSection } from './HandoffSection';
 
 export const OutputPanel = (props: OutputPanelProps) => (
   <section style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
@@ -14,6 +15,7 @@ export const OutputPanel = (props: OutputPanelProps) => (
     {props.activeTab === 'preview' ? (
       <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
         <OutputConfig {...props} />
+        <HandoffSection {...props} />
         <OutputActions {...props} />
         <InlineNotice message={props.outputNotice} />
         <pre className="preview" style={{ flex: 1, margin: '14px 0 0' }}>{props.preview || 'Generated context will appear here.'}</pre>

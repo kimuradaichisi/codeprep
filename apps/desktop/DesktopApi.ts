@@ -84,7 +84,16 @@ export type SaveOutputResult =
 
 export type SaveFilesZipRequest = Readonly<{
   files: readonly Readonly<{ projectId: string; relativePath: string }>[];
+  readme?: string;
 }>;
+
+export type ScanSecretsRequest = Readonly<{
+  files: readonly Readonly<{ projectId: string; relativePath: string }>[];
+}>;
+
+export type FileSecretFinding = Readonly<{ projectId: string; relativePath: string; rule: string; line?: number }>;
+
+export type ScanSecretsResponse = Readonly<{ findings: readonly FileSecretFinding[] }>;
 
 export type SaveFilesZipResult =
   | Readonly<{
@@ -157,6 +166,7 @@ export type DesktopApi = Readonly<{
   saveOutput(request: SaveOutputRequest): Promise<SaveOutputResult>;
   saveFilesZip(request: SaveFilesZipRequest): Promise<SaveFilesZipResult>;
   listChangedFiles(projectId: string, request: ChangedFilesRequest): Promise<ChangedFilesResponse>;
+  scanFilesForSecrets(request: ScanSecretsRequest): Promise<ScanSecretsResponse>;
   readFileContent(projectId: string, relativePath: string): Promise<string>;
   buildTaskContext(request: BuildTaskContextRequest): Promise<DesktopTaskContextResult>;
   discoverEntryPointCandidates(request: DiscoverEntryPointCandidatesRequest): Promise<DiscoverEntryPointCandidatesResponse>;

@@ -3,6 +3,11 @@
 All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
+- feat(desktop): ブラウザ LLM への受け渡し機能（Phase B）を追加。
+  - **秘密情報チェック**: 出力のコピー・保存・パートのコピー・ZIP 保存の前に、秘密鍵・AWS/GitHub/LLM/Google/Slack/Stripe のキー・JWT・URL 内の資格情報・`password=` 等の代入、および `.env` / 鍵ファイル / 資格情報ファイルを検出し、確認ダイアログを表示（キャンセルで中止）。通知にはルール名と位置のみを表示し、値は出さない。ZIP は main プロセスで対象ファイルを検査（`scanFilesForSecrets`、2MB 超・バイナリは対象外）。判定は domain 層 `safety/SecretDetector`。
+  - **出力の分割**: 1 パートの上限トークン数（既定 20,000、最小 1,000）を指定すると、ファイル境界（`## File:` / `<file path=...>`）で分割し、パートごとにコピー可能。各パートに `[Part i/n]` と「最後まで回答を待つ」指示を付与。1 ファイルが上限を超える場合は行単位で分割。domain 層 `handoff/OutputSplitter`。
+  - **依頼文テンプレート**: バグ調査 / コードレビュー / 設計相談 / コード解説のテンプレートを選んで編集でき、コピー・保存・最初のパート・ZIP の README の先頭に付与。
+  - **ZIP の README 同梱**: ZIP に `README_FOR_LLM.md`（依頼文・ファイル一覧とサイズ・ディレクトリツリー）を同梱（チェックで無効化可）。同名ファイルを選択している場合は `_codeprep/` 配下に置く。
 - feat(desktop): ファイル選択ツール「Select files by…」を追加（候補ツリー上部の折りたたみパネル）。
   - **パス貼り付け選択**: ログ・スタックトレース・LLM の回答を貼ると、含まれるファイルパスを選択（置き換え / 追加）。絶対パス・Windows パス・JSON エスケープ・日本語文中のパスに対応し、曖昧なパスと見つからないパスは通知する。照合ロジックは domain 層 `selection/PathReferenceMatcher`。
   - **git 差分選択**: 未コミット変更（HEAD 比較）またはベースブランチ（自動: main/master、指定可）との差分ファイルを選択。未追跡ファイルを含み、削除ファイルは除外。プロジェクトがリポジトリのサブフォルダでも `--relative` で正しく解決。`GitChangedFilesReader`（`shell: false`、ブランチ名を検証）。

@@ -2,6 +2,7 @@ import type { Project } from '../../src/features/repository-context/domain/Proje
 import type { SaveFilesZipRequest, SaveFilesZipResult } from './DesktopApi';
 import { formatTimestamp, type SaveDialogOptions, type SaveDialogResult } from './OutputFileSaver';
 import { createZipArchive, type ZipEntry } from './zip/ZipArchiveWriter';
+import { HANDOFF_README_NAME } from '../../src/features/repository-context/domain/handoff/HandoffReadme';
 
 export type FilesZipDependencies = Readonly<{
   listProjects(): Promise<readonly Project[]>;
@@ -21,11 +22,22 @@ type CollectedEntries = Readonly<{
 export const INVALID_ZIP_REQUEST = 'Invalid save zip request.';
 export const NO_READABLE_FILES = 'None of the selected files could be read.';
 
-export const toSaveFilesZipRequest = (value: unknown): SaveFilesZipRequest => {
+export const MAX_README_LENGTH = 1_000_000;
+
+export const parseFileRefList = (value: unknown): readonly FileRef[] | undefined => {
   const files = isRecord(value) ? value.files : undefined;
-  if (!Array.isArray(files) || files.length === 0 || !files.every(isFileRef)) throw new Error(INVALID_ZIP_REQUEST);
-  return { files };
+  return Array.isArray(files) && files.length > 0 && files.every(isFileRef) ? files : undefined;
 };
+
+export const toSaveFilesZipRequest = (value: unknown): SaveFilesZipRequest => {
+  const files = parseFileRefList(value);
+  const readme = isRecord(value) ? value.readme : undefined;
+  if (!files || !isOptionalReadme(readme)) throw new Error(INVALID_ZIP_REQUEST);
+  return readme ? { files, readme } : { files };
+};
+
+const isOptionalReadme = (value: unknown): value is string | undefined =>
+  value === undefined || (typeof value === 'string' && value.length <= MAX_README_LENGTH);
 
 export const buildZipDialogOptions = (date: Date): SaveDialogOptions => ({
   title: 'Save selected files as ZIP',
@@ -42,8 +54,15 @@ export const saveSelectedFilesZip = async (
   const now = deps.now();
   const dialog = await deps.showSaveDialog(buildZipDialogOptions(now));
   if (dialog.canceled || !dialog.filePath) return { status: 'cancelled' };
-  await deps.writeFile(dialog.filePath, createZipArchive(entries, now));
+  await deps.writeFile(dialog.filePath, createZipArchive(withReadme(entries, request.readme), now));
   return { status: 'saved', filePath: dialog.filePath, fileCount: entries.length, skippedPaths };
+};
+
+const withReadme = (entries: readonly ZipEntry[], readme: string | undefined): readonly ZipEntry[] => {
+  if (!readme) return entries;
+  const taken = entries.some(entry => entry.path === HANDOFF_README_NAME);
+  const path = taken ? `_codeprep/${HANDOFF_README_NAME}` : HANDOFF_README_NAME;
+  return [{ path, data: Buffer.from(readme, 'utf8') }, ...entries];
 };
 
 const collectEntries = async (deps: FilesZipDependencies, files: readonly FileRef[]): Promise<CollectedEntries> => {

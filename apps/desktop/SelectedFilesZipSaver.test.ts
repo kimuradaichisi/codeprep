@@ -41,6 +41,14 @@ describe('toSaveFilesZipRequest', () => {
     expect(toSaveFilesZipRequest(value)).toEqual(value);
   });
 
+  it('accepts an optional README and rejects non-string or oversized ones', () => {
+    const files = [{ projectId: 'p', relativePath: 'a.ts' }];
+    expect(toSaveFilesZipRequest({ files, readme: '# hi' })).toEqual({ files, readme: '# hi' });
+    expect(toSaveFilesZipRequest({ files, readme: '' })).toEqual({ files });
+    expect(() => toSaveFilesZipRequest({ files, readme: 1 })).toThrow('Invalid save zip request.');
+    expect(() => toSaveFilesZipRequest({ files, readme: 'x'.repeat(1_000_001) })).toThrow('Invalid save zip request.');
+  });
+
   it.each([undefined, null, {}, { files: [] }, { files: [{ projectId: '', relativePath: 'a' }] }, { files: [{ projectId: 'p' }] }, { files: 'a' }])(
     'rejects malformed input %j',
     value => expect(() => toSaveFilesZipRequest(value)).toThrow('Invalid save zip request.'),
@@ -83,6 +91,15 @@ describe('saveSelectedFilesZip', () => {
     ] });
     expect(result).toMatchObject({ status: 'saved', fileCount: 1 });
     expect(result.status === 'saved' && result.skippedPaths).toEqual(['missing.ts', 'x.ts']);
+  });
+
+  it('adds README_FOR_LLM.md first and moves it aside when a selected file already uses the name', async () => {
+    const { deps, written } = createDeps([alpha]);
+    await saveSelectedFilesZip(deps, { files: [{ projectId: alpha.id, relativePath: 'a.ts' }], readme: '# readme' });
+    expect(entryNames(written.data ?? new Uint8Array())).toEqual(['README_FOR_LLM.md', 'a.ts']);
+
+    await saveSelectedFilesZip(deps, { files: [{ projectId: alpha.id, relativePath: 'README_FOR_LLM.md' }], readme: '# readme' });
+    expect(entryNames(written.data ?? new Uint8Array())).toEqual(['_codeprep/README_FOR_LLM.md', 'README_FOR_LLM.md']);
   });
 
   it('deduplicates repeated selections', async () => {

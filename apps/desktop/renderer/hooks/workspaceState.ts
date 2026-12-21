@@ -9,6 +9,7 @@ import { defaultRecommendationSettings, type RecommendationSettings } from '../.
 import type { SearchRecipeKind } from '../../../../src/features/repository-context/domain/SearchRecipe';
 import type { DesktopWorkspace, DiscoveryMode, OutputTab, ScenarioPresetKind, ContextWorkflowState } from '../types';
 import type { ContextManifest } from '../../../../src/features/repository-context/domain/ContextManifest';
+import type { RequestKind } from '../../../../src/features/repository-context/domain/handoff/RequestTemplates';
 
 export type WorkspaceState = Readonly<{
   projects: DesktopWorkspace['projects'];
@@ -21,6 +22,10 @@ export type WorkspaceState = Readonly<{
   candidates: readonly AnalyzedCandidate[];
   projectFiles: readonly AnalyzedCandidate[];
   selectedKeys: readonly string[];
+  requestKind: RequestKind;
+  requestText: string;
+  partTokenLimit: number;
+  includeZipReadme: boolean;
   format: ContextOutputFormat;
   packMode: PackMode;
   tokenLimit: number;
@@ -93,6 +98,10 @@ export const initialWorkspaceState: WorkspaceState = {
   candidates: [],
   projectFiles: [],
   selectedKeys: [],
+  requestKind: 'none',
+  requestText: '',
+  partTokenLimit: 20000,
+  includeZipReadme: true,
   format: 'markdown',
   packMode: 'full',
   tokenLimit: 50000,

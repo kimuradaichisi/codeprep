@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { RequestKind } from '../../../src/features/repository-context/domain/handoff/RequestTemplates';
 import type { DesktopApi } from '../DesktopApi';
 import type { AnalyzedCandidate, ContextOutputFormat } from '../../../src/features/repository-context/application/ports';
 import type { Project } from '../../../src/features/repository-context/domain/Project';
@@ -109,6 +110,9 @@ export type OutputPanelProps = Readonly<{
   setIncludeDependencies(value: boolean): void; setIncludeRelatedDocs(value: boolean): void; setAutoOptimize(value: boolean): void;
   setActiveTab(value: OutputTab): void; generateOutput(): Promise<void>; copyOutput(): Promise<void>; saveOutput(): Promise<void>;
   selectedFileCount: number; saveFilesZip(): Promise<void>;
+  requestKind: RequestKind; requestText: string; setRequestKind(value: RequestKind): void; setRequestText(value: string): void;
+  partTokenLimit: number; setPartTokenLimit(value: number): void; partTokenCounts: readonly number[]; copyPart(index: number): Promise<void>;
+  includeZipReadme: boolean; setIncludeZipReadme(value: boolean): void;
 }>;
 
 export type DesktopWorkspace = Readonly<{

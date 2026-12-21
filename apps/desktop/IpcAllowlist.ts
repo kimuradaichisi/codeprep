@@ -2,7 +2,7 @@ import type { DesktopApi } from './DesktopApi';
 
 export const desktopChannels = [
   'chooseProjectFolder', 'listProjectFiles', 'listProjects', 'addProject', 'removeProject', 'analyzeProjects', 'discoverFiles',
-  'generateOutput', 'copyOutput', 'saveOutput', 'saveFilesZip', 'listChangedFiles', 'readFileContent', 'buildTaskContext', 'discoverEntryPointCandidates',
+  'generateOutput', 'copyOutput', 'saveOutput', 'saveFilesZip', 'listChangedFiles', 'scanFilesForSecrets', 'readFileContent', 'buildTaskContext', 'discoverEntryPointCandidates',
   'getRepositoryIndexStatus', 'refreshRepositoryIndex',
   'cancelScanProjectFiles', 'getScanProgress',
 ] as const;
@@ -32,6 +32,7 @@ export const createDesktopApi = (invoke: IpcInvoker): DesktopApi => ({
   saveOutput: request => invokeAs(invoke, 'saveOutput', request),
   saveFilesZip: request => invokeAs(invoke, 'saveFilesZip', request),
   listChangedFiles: (projectId, request) => invokeAs(invoke, 'listChangedFiles', projectId, request),
+  scanFilesForSecrets: request => invokeAs(invoke, 'scanFilesForSecrets', request),
   readFileContent: (projectId, relativePath) => invokeAs(invoke, 'readFileContent', projectId, relativePath),
   buildTaskContext: request => invokeAs(invoke, 'buildTaskContext', request),
   discoverEntryPointCandidates: request => invokeAs(invoke, 'discoverEntryPointCandidates', request),

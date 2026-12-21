@@ -16,8 +16,11 @@ import { analyze, cancelScan, chooseFolder, deleteProject, refreshProjects, save
 import { analyzeTask, copyPackContent, discoverEntryPoints, resetTaskContext, toggleEntryPointCandidate } from './workspaceTaskActions';
 import { clearSearch, copy, generate, save, saveZip } from './workspaceOutputActions';
 import { applyFileSelection } from './workspaceSelection';
+import { browserConfirm, type ConfirmFn } from './handoffSafety';
+import { applyPartTokenLimit, applyRequestKind, copyPart, handoffParts } from './workspaceHandoffActions';
+import { estimateTokens } from '../../../../src/features/repository-context/domain/handoff/OutputSplitter';
 
-export const useDesktopWorkspace = (api: DesktopApi): DesktopWorkspace => {
+export const useDesktopWorkspace = (api: DesktopApi, confirm: ConfirmFn = browserConfirm): DesktopWorkspace => {
   const [state, setState] = useState<WorkspaceState>(initialWorkspaceState);
   const [isProjectsOpen, setIsProjectsOpen] = useState(true);
   const [hasCheckedProjects, setHasCheckedProjects] = useState(false);
@@ -53,7 +56,11 @@ export const useDesktopWorkspace = (api: DesktopApi): DesktopWorkspace => {
   };
 
   const indexInfo = useWorkspaceRepositoryIndex(api);
-  return buildWorkspace(api, state, setState, { tree, isProjectsOpen, setIsProjectsOpen, favorites, favoritesOnly, sortKey, setSortKey, toggleFavorite, setFavoritesOnly, indexInfo });
+  const partTokenCounts = useMemo(
+    () => handoffParts({ requestText: state.requestText, preview: state.preview, partTokenLimit: state.partTokenLimit }).map(estimateTokens),
+    [state.requestText, state.preview, state.partTokenLimit]
+  );
+  return buildWorkspace(api, state, setState, { confirm, partTokenCounts, tree, isProjectsOpen, setIsProjectsOpen, favorites, favoritesOnly, sortKey, setSortKey, toggleFavorite, setFavoritesOnly, indexInfo });
 };
 
 const buildWorkspace = (
@@ -71,9 +78,11 @@ const buildWorkspace = (
     toggleFavorite: (p: string, r: string) => void;
     setFavoritesOnly: (v: boolean) => void;
     indexInfo: ReturnType<typeof useWorkspaceRepositoryIndex>;
+    confirm: ConfirmFn;
+    partTokenCounts: readonly number[];
   }>
 ): DesktopWorkspace => {
-  const actions = actionsFor(api, state, set);
+  const actions = actionsFor(api, state, set, ctx.confirm);
   const selectAll = (): void => update(set, { selectedKeys: state.candidates.map((c) => candidateKey(c.projectId, c.relativePath)) });
   const clearAll = (): void => update(set, { selectedKeys: [] });
   const viewFile = (projectId: string, relativePath: string): void => update(set, { activePreviewFile: { projectId, relativePath } });
@@ -122,12 +131,12 @@ const buildWorkspace = (
     refreshIndex: ctx.indexInfo.refreshIndex,
   };
 
-  const outputPanel = { selectedFileCount: state.selectedKeys.length, format: state.format, packMode: state.packMode, tokenLimit: state.tokenLimit, preview: state.preview, outputNotice: state.outputNotice, includeDependencies: state.includeDependencies, includeRelatedDocs: state.includeRelatedDocs, autoOptimize: state.autoOptimize, activeTab: state.activeTab, isSaving: state.isSaving, isGenerating: state.isGenerating, setFormat: (f: import('../../../../src/features/repository-context/application/ports').ContextOutputFormat) => update(set, { format: f }), setPackMode: (m: PackMode) => update(set, { packMode: m }), setTokenLimit: (l: number) => update(set, { tokenLimit: l }), setIncludeDependencies: (d: boolean) => update(set, { includeDependencies: d }), setIncludeRelatedDocs, setAutoOptimize: (o: boolean) => update(set, { autoOptimize: o }), setActiveTab: (t: OutputTab) => update(set, { activeTab: t }), ...actions.output };
+  const outputPanel = { ...handoffPanel(state, set, ctx.partTokenCounts), selectedFileCount: state.selectedKeys.length, format: state.format, packMode: state.packMode, tokenLimit: state.tokenLimit, preview: state.preview, outputNotice: state.outputNotice, includeDependencies: state.includeDependencies, includeRelatedDocs: state.includeRelatedDocs, autoOptimize: state.autoOptimize, activeTab: state.activeTab, isSaving: state.isSaving, isGenerating: state.isGenerating, setFormat: (f: import('../../../../src/features/repository-context/application/ports').ContextOutputFormat) => update(set, { format: f }), setPackMode: (m: PackMode) => update(set, { packMode: m }), setTokenLimit: (l: number) => update(set, { tokenLimit: l }), setIncludeDependencies: (d: boolean) => update(set, { includeDependencies: d }), setIncludeRelatedDocs, setAutoOptimize: (o: boolean) => update(set, { autoOptimize: o }), setActiveTab: (t: OutputTab) => update(set, { activeTab: t }), ...actions.output };
 
   return { ...state, selectFiles: (files, mode) => set(current => applyFileSelection(current, files, mode)), tree: ctx.tree, isProjectsOpen: ctx.isProjectsOpen, useGitignore: state.useGitignore, favorites: ctx.favorites, favoritesOnly: ctx.favoritesOnly, sortKey: ctx.sortKey, setSortKey: ctx.setSortKey, toggleProjects: () => ctx.setIsProjectsOpen((p) => !p), toggleFavorite: ctx.toggleFavorite, setDiscoveryMode: (d) => update(set, { discoveryMode: d }), setTaskInput: (t) => update(set, { taskInput: t }), setEntryPointInput: (e) => update(set, { entryPointInput: e }), setQuery: (q) => update(set, { query: q }), setRecipeKind: (k) => update(set, { recipeKind: k }), setFormat: (f) => update(set, { format: f }), setPackMode: (m) => update(set, { packMode: m }), setTokenLimit: (l) => update(set, { tokenLimit: l }), setContextLines: (c) => update(set, { contextLines: c }), setIncludeDependencies: (d) => update(set, { includeDependencies: d }), setIncludeRelatedDocs, setAutoOptimize: (o) => update(set, { autoOptimize: o }), setPresetKind, setActiveTab: (t) => update(set, { activeTab: t }), setUseGitignore: (u) => update(set, { useGitignore: u }), setRecommendationSettings: (r) => update(set, { recommendationSettings: r }), setFavoritesOnly: ctx.setFavoritesOnly, projectPanel, searchPanel, treePanel, outputPanel, ...actions.project, ...actions.output, analyze: actions.analyze, analyzeTask: actions.analyzeTask, discoverEntryPoints: actions.discoverEntryPoints, toggleEntryPointCandidate: actions.toggleEntryPointCandidate, clearSearch: actions.clearSearch, toggleTreeNode: actions.toggleTreeNode, viewFile, closeFile, setFilePackMode };
 };
 
-const actionsFor = (api: DesktopApi, state: WorkspaceState, set: SetWorkspace) => ({
+const actionsFor = (api: DesktopApi, state: WorkspaceState, set: SetWorkspace, confirm: ConfirmFn) => ({
   project: {
     addProject: (p: string) => saveProject(api, set, p, state.useGitignore),
     chooseProjectFolder: () => chooseFolder(api, set, state.useGitignore),
@@ -147,8 +156,21 @@ const actionsFor = (api: DesktopApi, state: WorkspaceState, set: SetWorkspace) =
   },
   output: {
     generateOutput: () => generate(api, set, state),
-    copyOutput: () => copy(api, set, state.preview),
-    saveOutput: () => save(api, set, state),
-    saveFilesZip: () => saveZip(api, set, state),
+    copyOutput: () => copy(api, set, state, confirm),
+    saveOutput: () => save(api, set, state, confirm),
+    saveFilesZip: () => saveZip(api, set, state, confirm),
+    copyPart: (index: number) => copyPart(api, set, state, index, confirm),
   },
+});
+
+const handoffPanel = (state: WorkspaceState, set: SetWorkspace, partTokenCounts: readonly number[]) => ({
+  requestKind: state.requestKind,
+  requestText: state.requestText,
+  setRequestKind: (kind: WorkspaceState['requestKind']) => applyRequestKind(set, kind),
+  setRequestText: (text: string) => update(set, { requestText: text }),
+  partTokenLimit: state.partTokenLimit,
+  setPartTokenLimit: (value: number) => applyPartTokenLimit(set, value),
+  partTokenCounts,
+  includeZipReadme: state.includeZipReadme,
+  setIncludeZipReadme: (value: boolean) => update(set, { includeZipReadme: value }),
 });

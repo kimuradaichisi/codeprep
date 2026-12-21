@@ -27,6 +27,13 @@ describe('Desktop handlers', () => {
     expect(electron.handlers.has('saveOutput')).toBe(true);
   });
 
+  it('registers scanFilesForSecrets handler that rejects malformed requests', async () => {
+    registerDesktopHandlers('C:/registry.json');
+    const handler = electron.handlers.get('scanFilesForSecrets');
+    expect(handler).toBeDefined();
+    await expect(Promise.resolve().then(() => handler?.({}, { files: [] }))).rejects.toThrow('Invalid secret scan request.');
+  });
+
   it('registers listChangedFiles handler that rejects malformed requests', async () => {
     registerDesktopHandlers('C:/registry.json');
     const handler = electron.handlers.get('listChangedFiles');
