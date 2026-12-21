@@ -27,7 +27,7 @@ export const App = ({ api = defaultApi() }: AppProps) => {
       <AppShell
         projects={<ProjectPanel {...workspace.projectPanel} />}
         search={<SearchPanel {...workspace.searchPanel} openSettings={() => setIsSettingsOpen(true)} />}
-        tree={<><SelectionToolsPanel {...selectionTools} /><CandidateTree {...workspace.treePanel} /></>}
+        tree={<><SelectionToolsPanel {...selectionTools} /><CandidateTree {...workspace.treePanel} findRelated={selectionTools.findRelated} /></>}
         output={<OutputPanel {...workspace.outputPanel} />}
         isProjectsOpen={workspace.isProjectsOpen}
         toggleProjects={workspace.toggleProjects}

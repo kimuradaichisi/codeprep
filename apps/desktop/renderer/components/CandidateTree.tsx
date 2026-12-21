@@ -1,10 +1,12 @@
-import type { ChangeEvent } from 'react';
+import { useState, type ChangeEvent, type MouseEvent } from 'react';
 import type { AnalyzedCandidate } from '../../../../src/features/repository-context/application/ports';
 import { isPackMode } from '../../../../src/features/repository-context/domain/PackMode';
 import type { CandidateTreeProps } from '../types';
 import type { CandidateTreeNode as TreeNode } from '../model/candidateTree';
 import { budgetSummary, candidateKey, selectedTokenTotal } from '../model/tokenBudget';
 import { CandidateTreeNode } from './CandidateTreeNode';
+import { RelatedFilesMenu, type RelatedMenuTarget } from './RelatedFilesMenu';
+import { keyToFileRef } from '../hooks/workspaceSelection';
 
 const validLimit = (limit: number): number => Number.isFinite(limit) && limit > 0 ? limit : 1;
 const validSelected = (selected: number, limit: number): number => Math.min(Math.max(Number.isFinite(selected) && selected > 0 ? selected : 0, 0), limit);
@@ -43,7 +45,7 @@ const CandidateRow = ({ candidate, selectedKeys, favorites, toggleTreeNode, view
   const { key, isDep, isDocGraph, isFav, size, tokens, tooltip } = candidateRowData(candidate, favorites);
   const recommendationText = candidate.recommendationReasons?.map(reason => `${reason.source} ${Math.round(reason.score * 100)}%`).join(', ');
   const changeMode = (event: ChangeEvent<HTMLSelectElement>) => setFilePackMode(candidate.projectId, candidate.relativePath, packMode(event.target.value));
-  return <li><div className={`tree-row${isDep ? ' suggested-dep' : ''}${isDocGraph ? ' suggested-docgraph' : ''}`}><div className="tree-node-info">
+  return <li><div className={`tree-row${isDep ? ' suggested-dep' : ''}${isDocGraph ? ' suggested-docgraph' : ''}`} data-candidate-key={key}><div className="tree-node-info">
     <input type="checkbox" aria-label={`Include ${candidate.relativePath}`} checked={selectedKeys.includes(key)} onChange={() => toggleTreeNode(fallbackNode(candidate, key), key)} />
     <span className="tree-name" onDoubleClick={() => viewFile(candidate.projectId, candidate.relativePath)} style={{ cursor: 'pointer', userSelect: 'none' }}>{candidate.relativePath}</span>
     <button className={`fav-btn ${isFav ? 'active' : ''}`} type="button" aria-label={`${isFav ? 'Remove' : 'Add'} favorite ${candidate.relativePath}`} onClick={() => toggleFavorite(candidate.projectId, candidate.relativePath)} title="Favorite" style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '0 4px', fontSize: '11px', lineHeight: 1 }}>{isFav ? '★' : '☆'}</button>
@@ -58,7 +60,20 @@ const TreeContent = ({ tree, candidates, selectedKeys, favorites, toggleTreeNode
   return <div className="empty-state"><strong>No candidates yet</strong><p>Search for a file or symbol to populate the Explorer.</p></div>;
 };
 
-export const CandidateTree = ({ tree, candidates = [], selectedKeys, tokenLimit, sortKey, setSortKey, favorites = [], favoritesOnly, isLoading, toggleTreeNode, selectAll, clearAll, viewFile, setFilePackMode, setFavoritesOnly, toggleFavorite }: CandidateTreeProps) => {
+const menuTargetAt = (event: MouseEvent<HTMLElement>): RelatedMenuTarget | undefined => {
+  const key = (event.target as HTMLElement).closest('[data-candidate-key]')?.getAttribute('data-candidate-key');
+  const ref = key ? keyToFileRef(key) : undefined;
+  return ref ? { ...ref, x: event.clientX, y: event.clientY } : undefined;
+};
+
+export const CandidateTree = ({ tree, candidates = [], selectedKeys, tokenLimit, sortKey, setSortKey, favorites = [], favoritesOnly, isLoading, toggleTreeNode, selectAll, clearAll, viewFile, setFilePackMode, setFavoritesOnly, toggleFavorite, findRelated }: CandidateTreeProps) => {
+  const [menu, setMenu] = useState<RelatedMenuTarget | undefined>(undefined);
+  const openMenu = (event: MouseEvent<HTMLElement>): void => {
+    const target = findRelated ? menuTargetAt(event) : undefined;
+    if (!target) return;
+    event.preventDefault();
+    setMenu(target);
+  };
   const summary = budgetSummary(selectedTokenTotal(candidates, selectedKeys), tokenLimit);
   const hasCandidates = tree.length > 0 || candidates.length > 0;
   return <section className="candidate-tree">
@@ -67,6 +82,7 @@ export const CandidateTree = ({ tree, candidates = [], selectedKeys, tokenLimit,
     </div>
     {hasCandidates && <SortHeader sortKey={sortKey} setSortKey={setSortKey} />}
     {candidates.length > 0 && <BudgetBar candidates={candidates} selectedKeys={selectedKeys} tokenLimit={tokenLimit} />}
-    <div className="tree-scroll"><TreeContent tree={tree} candidates={candidates} selectedKeys={selectedKeys} favorites={favorites} toggleTreeNode={toggleTreeNode} viewFile={viewFile} setFilePackMode={setFilePackMode} toggleFavorite={toggleFavorite} isLoading={isLoading} /></div>
+    <div className="tree-scroll" onContextMenu={openMenu}><TreeContent tree={tree} candidates={candidates} selectedKeys={selectedKeys} favorites={favorites} toggleTreeNode={toggleTreeNode} viewFile={viewFile} setFilePackMode={setFilePackMode} toggleFavorite={toggleFavorite} isLoading={isLoading} /></div>
+    {menu && findRelated && <RelatedFilesMenu target={menu} onPick={kind => void findRelated(menu.projectId, menu.relativePath, kind)} onClose={() => setMenu(undefined)} />}
   </section>;
 };

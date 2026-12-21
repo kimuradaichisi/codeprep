@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
+- feat(desktop): 関連ファイルの追加と選択内訳の表示（Phase C）。
+  - **右クリックで関連ファイルを追加**: 候補ツリーのファイル行を右クリックすると「import しているファイル / import されているファイル / テストファイル / 影響範囲」を選んで選択に追加できる。解析は CLI / MCP と同じ `RelatedRepositoryTargetsUseCase` / `AnalyzeImpactUseCase` を再利用（IPC `findRelatedFiles`、最大30件）。拡張子なしの import 先（`src/b` → `src/b.ts`、ディレクトリは `index.*`）は既知のファイルに解決し、曖昧なものは追加しない。テストの検出は Phase A の `findTestCounterparts` を再利用。
+  - **選択の内訳表示**: 選択中のファイルをフォルダ別・拡張子別に件数と推定トークン数で表示（上位7件＋その他）。サイズ不明のファイルは 0 として数え、その旨を表示する。通知はパネルを閉じていても見える位置に移動。
+  - **分割出力の続き見出し**: 1 ファイルが上限を超えて分割される場合、続きのパートの先頭に `## File: パス (continued)`（XML は `<!-- continued: パス -->`）を付け、Markdown のコードフェンスも開き直す。
 - feat(desktop): ブラウザ LLM への受け渡し機能（Phase B）を追加。
   - **秘密情報チェック**: 出力のコピー・保存・パートのコピー・ZIP 保存の前に、秘密鍵・AWS/GitHub/LLM/Google/Slack/Stripe のキー・JWT・URL 内の資格情報・`password=` 等の代入、および `.env` / 鍵ファイル / 資格情報ファイルを検出し、確認ダイアログを表示（キャンセルで中止）。通知にはルール名と位置のみを表示し、値は出さない。ZIP は main プロセスで対象ファイルを検査（`scanFilesForSecrets`、2MB 超・バイナリは対象外）。判定は domain 層 `safety/SecretDetector`。
   - **出力の分割**: 1 パートの上限トークン数（既定 20,000、最小 1,000）を指定すると、ファイル境界（`## File:` / `<file path=...>`）で分割し、パートごとにコピー可能。各パートに `[Part i/n]` と「最後まで回答を待つ」指示を付与。1 ファイルが上限を超える場合は行単位で分割。domain 層 `handoff/OutputSplitter`。

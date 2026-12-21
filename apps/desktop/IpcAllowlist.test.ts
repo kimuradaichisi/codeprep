@@ -6,9 +6,17 @@ describe('IPC allowlist', () => {
     const api = createDesktopApi(createSafeIpcInvoker(async () => []));
 
     expect(Object.keys(api).sort()).toEqual([
-      'addProject', 'analyzeProjects', 'buildTaskContext', 'cancelScanProjectFiles', 'chooseProjectFolder', 'copyOutput', 'discoverEntryPointCandidates', 'discoverFiles',
+      'addProject', 'analyzeProjects', 'buildTaskContext', 'cancelScanProjectFiles', 'chooseProjectFolder', 'copyOutput', 'discoverEntryPointCandidates', 'discoverFiles', 'findRelatedFiles',
       'generateOutput', 'getRepositoryIndexStatus', 'getScanProgress', 'listChangedFiles', 'listProjectFiles', 'listProjects', 'readFileContent', 'refreshRepositoryIndex', 'removeProject', 'saveFilesZip', 'saveOutput', 'scanFilesForSecrets',
     ]);
+  });
+
+  it('invokes findRelatedFiles through the safe channel with project id and request', async () => {
+    const invoke = vi.fn(async () => ({ paths: ['src/b.ts'] }));
+    const api = createDesktopApi(createSafeIpcInvoker(invoke));
+
+    await expect(api.findRelatedFiles('p1', { path: 'src/a.ts', kind: 'imports' })).resolves.toEqual({ paths: ['src/b.ts'] });
+    expect(invoke).toHaveBeenCalledWith('findRelatedFiles', 'p1', { path: 'src/a.ts', kind: 'imports' });
   });
 
   it('invokes scanFilesForSecrets through the safe channel with request', async () => {

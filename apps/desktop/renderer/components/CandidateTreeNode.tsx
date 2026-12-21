@@ -42,7 +42,7 @@ export const CandidateTreeNode = ({ node, selectedKeys, favorites = [], toggleTr
   const isFav = node.candidateKey ? favorites.includes(node.candidateKey) : false;
 
   return <li className={`tree-node tree-${node.kind}`} style={{ paddingLeft: depth * 14 }}>
-    <div className={`tree-row${isDep ? ' suggested-dep' : ''}${isDocGraph ? ' suggested-docgraph' : ''}`}>
+    <div className={`tree-row${isDep ? ' suggested-dep' : ''}${isDocGraph ? ' suggested-docgraph' : ''}`} data-candidate-key={node.kind === 'file' ? node.candidateKey : undefined}>
       <div className="tree-node-info">
         {node.children.length > 0 && <button className="icon-button" aria-label={`${expanded ? 'Collapse' : 'Expand'} ${node.name}`} onClick={() => setExpanded(value => !value)}>{expanded ? '⌄' : '›'}</button>}
         <input ref={checkbox} type="checkbox" aria-label={`Include ${node.candidateKey?.split(':').slice(1).join(':') ?? node.name}`} checked={state === 'checked'} onChange={() => toggleTreeNode(node, node.id)} />

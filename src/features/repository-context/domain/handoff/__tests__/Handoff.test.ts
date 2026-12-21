@@ -36,7 +36,37 @@ describe('splitOutput', () => {
     const parts = splitOutput(`## File: big.ts\n${lines}\n${'z'.repeat(2000)}\n`, 100);
     expect(parts.length).toBeGreaterThan(5);
     expect(parts.every(part => estimateTokens(part) <= 100)).toBe(true);
-    expect(parts.join('')).toBe(`## File: big.ts\n${lines}\n${'z'.repeat(2000)}\n`);
+    const joined = parts.join('');
+    expect(Array.from({ length: 50 }, (_, i) => `line ${i} `).every(prefix => joined.includes(prefix))).toBe(true);
+    expect(joined.split('z').length - 1).toBe(2000);
+  });
+
+  it('adds a continuation header and reopens the fence for the rest of a markdown file', () => {
+    const body = Array.from({ length: 120 }, (_, i) => `row ${i} ${'q'.repeat(20)}`).join('\n');
+    const parts = splitOutput(`## File: src/big.ts\n\`\`\`\n${body}\n\`\`\`\n`, 200);
+    expect(parts.length).toBeGreaterThan(2);
+    expect(parts[0].startsWith('## File: src/big.ts\n```\n')).toBe(true);
+    expect(parts[0].endsWith('\n```\n')).toBe(true);
+    for (const part of parts.slice(1)) expect(part.startsWith('## File: src/big.ts (continued)\n```\n')).toBe(true);
+    expect(parts.every(part => estimateTokens(part) <= 200)).toBe(true);
+    expect(parts.every(part => (part.match(/^```$/gm) ?? []).length % 2 === 0)).toBe(true);
+    const rows = parts.join('').match(/^row \d+ /gm) ?? [];
+    expect(rows).toHaveLength(120);
+  });
+
+  it('marks continued parts of an oversized xml file', () => {
+    const body = Array.from({ length: 120 }, (_, i) => `row ${i} ${'q'.repeat(20)}`).join('\n');
+    const parts = splitOutput(`  <file path="src/big.ts">\n${body}\n  </file>\n`, 200);
+    expect(parts.length).toBeGreaterThan(2);
+    expect(parts[0].startsWith('  <file path="src/big.ts">\n')).toBe(true);
+    for (const part of parts.slice(1)) expect(part.startsWith('<!-- continued: src/big.ts -->\n')).toBe(true);
+  });
+
+  it('keeps small files after an oversized one intact', () => {
+    const body = Array.from({ length: 120 }, (_, i) => `row ${i} ${'q'.repeat(20)}`).join('\n');
+    const small = '## File: small.ts\n```\nok\n```\n';
+    const parts = splitOutput(`## File: big.ts\n\`\`\`\n${body}\n\`\`\`\n${small}`, 200);
+    expect(parts.at(-1)).toContain(small);
   });
 });
 

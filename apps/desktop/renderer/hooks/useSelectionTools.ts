@@ -9,6 +9,8 @@ import {
 } from '../model/selectionSets';
 import { selectFromText, selectGitChanges, suggestTestFiles, toFileRefs } from './selectionToolActions';
 import { keyToFileRef, type SelectionMode } from './workspaceSelection';
+import { addRelatedFiles, type RelatedKind } from './relatedFilesActions';
+import { summarizeSelection, type SelectionBreakdown } from '../model/selectionBreakdown';
 
 export type SelectionSource = Readonly<{
   projects: readonly Project[];
@@ -22,6 +24,8 @@ export type SelectionToolsProps = Readonly<{
   baseRef: string; setBaseRef(value: string): void;
   notice: string | undefined; isBusy: boolean;
   testSuggestionCount: number; setNames: readonly string[];
+  breakdown: SelectionBreakdown;
+  findRelated(projectId: string, relativePath: string, kind: RelatedKind): Promise<void>;
   selectFromText(mode: SelectionMode): void;
   selectGitChanges(mode: 'working' | 'base'): Promise<void>;
   addSuggestedTests(): void;
@@ -36,6 +40,12 @@ export const useSelectionTools = (api: DesktopApi, source: SelectionSource): Sel
   const files = useMemo(() => toFileRefs(source.projectFiles), [source.projectFiles]);
   const suggestions = useMemo(() => suggestTestFiles(source.selectedKeys, files), [source.selectedKeys, files]);
   const sets = useSelectionSets(source, files, setNotice);
+  const breakdown = useMemo(() => summarizeSelection(source.projectFiles, source.selectedKeys), [source.projectFiles, source.selectedKeys]);
+  const findRelated = async (projectId: string, relativePath: string, kind: RelatedKind): Promise<void> => {
+    setNotice(await addRelatedFiles(api, { projectId, relativePath }, kind, {
+      projectFiles: files, selectedKeys: source.selectedKeys, select: f => source.selectFiles(f, 'add'),
+    }));
+  };
   const runGit = async (mode: 'working' | 'base'): Promise<void> => {
     setIsBusy(true);
     const request = mode === 'base' && baseRef.trim() ? { mode, baseRef: baseRef.trim() } : { mode };
@@ -43,7 +53,7 @@ export const useSelectionTools = (api: DesktopApi, source: SelectionSource): Sel
     finally { setIsBusy(false); }
   };
   return {
-    pasteText, setPasteText, baseRef, setBaseRef, notice, isBusy, testSuggestionCount: suggestions.length,
+    pasteText, setPasteText, baseRef, setBaseRef, notice, isBusy, testSuggestionCount: suggestions.length, breakdown, findRelated,
     selectFromText: mode => setNotice(selectFromText(pasteText, files, f => source.selectFiles(f, mode))),
     selectGitChanges: runGit,
     addSuggestedTests: () => { source.selectFiles(suggestions, 'add'); setNotice(`Added ${suggestions.length} test files.`); },

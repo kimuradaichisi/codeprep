@@ -108,6 +108,45 @@ describe('CandidateTree', () => {
     const selectAllBtn = findButton(container, 'Select All');
     expect(selectAllBtn.disabled).toBe(true);
   });
+
+  describe('related files context menu', () => {
+    const rightClick = async (element: Element): Promise<void> => {
+      await act(async () => { element.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 40, clientY: 60 })); });
+    };
+
+    it('opens a menu on a file row and sends the chosen kind with the file', async () => {
+      const findRelated = vi.fn(async () => undefined);
+      const container = await renderTree(createProps({ findRelated }));
+      document.body.append(container);
+      await rightClick(container.querySelector('[data-candidate-key="p1:src/auth.ts"] .tree-name') as Element);
+
+      const menu = container.querySelector('[role="menu"]');
+      expect(menu?.textContent).toContain('src/auth.ts');
+      const items = Array.from(container.querySelectorAll('[role="menuitem"]')).map(item => item.textContent);
+      expect(items).toEqual(['Add files it imports', 'Add files that import it', 'Add its test files', 'Add impacted files (impact analysis)']);
+
+      await act(async () => { (container.querySelectorAll('[role="menuitem"]')[1] as HTMLButtonElement).click(); });
+      expect(findRelated).toHaveBeenCalledWith('p1', 'src/auth.ts', 'importedBy');
+      expect(container.querySelector('[role="menu"]')).toBeNull();
+      container.remove();
+    });
+
+    it('closes the menu with Escape and does nothing without findRelated or off a file row', async () => {
+      const findRelated = vi.fn(async () => undefined);
+      const container = await renderTree(createProps({ findRelated }));
+      await rightClick(container.querySelector('.tree-scroll') as Element);
+      expect(container.querySelector('[role="menu"]')).toBeNull();
+
+      await rightClick(container.querySelector('[data-candidate-key] .tree-name') as Element);
+      expect(container.querySelector('[role="menu"]')).not.toBeNull();
+      await act(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); });
+      expect(container.querySelector('[role="menu"]')).toBeNull();
+
+      const plain = await renderTree(createProps());
+      await rightClick(plain.querySelector('[data-candidate-key] .tree-name') as Element);
+      expect(plain.querySelector('[role="menu"]')).toBeNull();
+    });
+  });
 });
 
 const findButton = (container: Element, label: string): HTMLButtonElement =>

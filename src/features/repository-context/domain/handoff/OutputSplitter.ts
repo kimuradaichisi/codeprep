@@ -8,10 +8,40 @@ const splitLongLine = (line: string, maxTokens: number): readonly string[] => {
   return Array.from({ length: Math.ceil(line.length / size) }, (_, i) => line.slice(i * size, (i + 1) * size));
 };
 
+const MARKDOWN_FILE_HEAD = /^## File: ([^\r\n]+)\r?\n(`{3,})\r?\n/;
+const XML_FILE_HEAD = /^[ \t]*<file path="([^"]+)">\r?\n/;
+const MIN_BODY_TOKENS = 50;
+
 const splitByLines = (segment: string, maxTokens: number): readonly string[] =>
   segment.split(/(?<=\n)/).flatMap(line => estimateTokens(line) > maxTokens ? splitLongLine(line, maxTokens) : [line]);
 
-const pack = (pieces: readonly string[], maxTokens: number): readonly string[] => {
+type FileHead = Readonly<{ first: string; continued: string; closing: string; body: string }>;
+
+const parseFileHead = (segment: string): FileHead | undefined => {
+  const markdown = MARKDOWN_FILE_HEAD.exec(segment);
+  if (markdown) {
+    const [head, path, fence] = markdown;
+    return { first: head, continued: `## File: ${path} (continued)\n${fence}\n`, closing: `${fence}\n`, body: segment.slice(head.length) };
+  }
+  const xml = XML_FILE_HEAD.exec(segment);
+  if (!xml) return undefined;
+  return { first: xml[0], continued: `<!-- continued: ${xml[1]} -->\n`, closing: '', body: segment.slice(xml[0].length) };
+};
+
+const splitOversizedFile = (segment: string, maxTokens: number): readonly string[] => {
+  const head = parseFileHead(segment);
+  if (!head) return splitByLines(segment, maxTokens);
+  const overhead = estimateTokens(head.first + head.continued + head.closing);
+  const bodyBudget = Math.max(MIN_BODY_TOKENS, maxTokens - overhead);
+  const pieces = pack(splitByLines(head.body, bodyBudget), bodyBudget);
+  const last = pieces.length - 1;
+  return pieces.map((piece, index) => {
+    const opening = index === 0 ? head.first : head.continued;
+    return `${opening}${piece}${index < last ? head.closing : ''}`;
+  });
+};
+
+function pack(pieces: readonly string[], maxTokens: number): readonly string[] {
   const parts: string[] = [];
   let current = '';
   for (const piece of pieces) {
@@ -23,13 +53,13 @@ const pack = (pieces: readonly string[], maxTokens: number): readonly string[] =
     }
   }
   return current ? [...parts, current] : parts;
-};
+}
 
 export const splitOutput = (text: string, maxTokens: number): readonly string[] => {
   if (!text) return [];
   if (!Number.isFinite(maxTokens) || maxTokens <= 0 || estimateTokens(text) <= maxTokens) return [text];
   const pieces = text.split(FILE_BOUNDARY)
-    .flatMap(segment => estimateTokens(segment) > maxTokens ? splitByLines(segment, maxTokens) : [segment]);
+    .flatMap(segment => estimateTokens(segment) > maxTokens ? splitOversizedFile(segment, maxTokens) : [segment]);
   return pack(pieces, maxTokens);
 };
 

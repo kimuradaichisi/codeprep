@@ -59,15 +59,41 @@ const SetsSection = ({ setNames, saveSet, loadSet, deleteSet }: Pick<SelectionTo
   );
 };
 
-export const SelectionToolsPanel = (props: SelectionToolsProps) => (
-  <details className="selection-tools" style={{ marginBottom: '8px' }}>
-    <summary style={{ cursor: 'pointer', fontSize: '12px', userSelect: 'none' }}>Select files by… (paths / git / tests / sets)</summary>
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '6px' }}>
-      <PasteSection {...props} />
-      <GitSection {...props} />
-      <TestsSection {...props} />
-      <SetsSection {...props} />
-      <InlineNotice message={props.notice} />
+const formatTokens = (tokens: number): string => tokens >= 1000 ? `${(tokens / 1000).toFixed(1)}k` : `${tokens}`;
+
+const BreakdownTable = ({ title, rows }: Readonly<{ title: string; rows: SelectionToolsProps['breakdown']['byFolder'] }>) => (
+  <table aria-label={title} style={{ fontSize: '11px', borderCollapse: 'collapse', minWidth: '180px' }}>
+    <thead><tr><th style={{ textAlign: 'left', color: '#9aa7b8' }}>{title}</th><th style={{ textAlign: 'right', color: '#9aa7b8', paddingLeft: '10px' }}>Files</th><th style={{ textAlign: 'right', color: '#9aa7b8', paddingLeft: '10px' }}>Tokens</th></tr></thead>
+    <tbody>{rows.map(row => <tr key={row.label}><td>{row.label}</td><td style={{ textAlign: 'right' }}>{row.files}</td><td style={{ textAlign: 'right' }}>~{formatTokens(row.tokens)}</td></tr>)}</tbody>
+  </table>
+);
+
+const BreakdownSection = ({ breakdown }: Pick<SelectionToolsProps, 'breakdown'>) => {
+  if (breakdown.files === 0) return <div style={{ fontSize: '11px', color: '#9aa7b8' }}>No files selected.</div>;
+  const unknown = breakdown.unknownSize > 0 ? ` (${breakdown.unknownSize} files with unknown size counted as 0)` : '';
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+      <div style={{ fontSize: '11px' }}>Selected: {breakdown.files} files, ~{formatTokens(breakdown.tokens)} tokens{unknown}</div>
+      <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
+        <BreakdownTable title="Folder" rows={breakdown.byFolder} />
+        <BreakdownTable title="Extension" rows={breakdown.byExtension} />
+      </div>
     </div>
-  </details>
+  );
+};
+
+export const SelectionToolsPanel = (props: SelectionToolsProps) => (
+  <div style={{ marginBottom: '8px' }}>
+    <details className="selection-tools">
+      <summary style={{ cursor: 'pointer', fontSize: '12px', userSelect: 'none' }}>Select files by… (paths / git / tests / sets / breakdown)</summary>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '6px' }}>
+        <PasteSection {...props} />
+        <GitSection {...props} />
+        <TestsSection {...props} />
+        <SetsSection {...props} />
+        <BreakdownSection breakdown={props.breakdown} />
+      </div>
+    </details>
+    <InlineNotice message={props.notice} />
+  </div>
 );

@@ -100,6 +100,7 @@ export type CandidateTreeProps = Readonly<{
   viewFile(projectId: string, relativePath: string): void;
   setFilePackMode(projectId: string, relativePath: string, mode: PackMode | undefined): void;
   setFavoritesOnly(value: boolean): void; toggleFavorite(projectId: string, relativePath: string): void;
+  findRelated?(projectId: string, relativePath: string, kind: import('./hooks/relatedFilesActions').RelatedKind): Promise<void>;
 }>;
 
 export type OutputPanelProps = Readonly<{

@@ -106,4 +106,44 @@ describe('SelectionToolsPanel', () => {
     expect(container.textContent).toContain('Select files before saving a set.');
     expect(localStorage.getItem('codeprep:selectionSets')).toBeNull();
   });
+
+  it('shows the selection breakdown by folder and extension', async () => {
+    const source: SelectionSource = {
+      ...createSource(['p1:src/app.ts', 'p1:src/other.ts']),
+      projectFiles: [{ ...candidate('src/app.ts'), size: 400 }, { ...candidate('src/other.ts'), size: 40 }, { ...candidate('src/app.test.ts'), size: 4000 }],
+    };
+    const container = await render(createMockDesktopApi(), source);
+    expect(container.textContent).toContain('Selected: 2 files, ~110 tokens');
+    expect(container.querySelector('table[aria-label="Folder"]')?.textContent).toContain('src/');
+    expect(container.querySelector('table[aria-label="Extension"]')?.textContent).toContain('.ts');
+  });
+
+  it('says when no files are selected', async () => {
+    const container = await render(createMockDesktopApi(), createSource());
+    expect(container.textContent).toContain('No files selected.');
+  });
+
+  it('keeps the notice visible outside the collapsed panel', async () => {
+    const container = await render(createMockDesktopApi(), createSource());
+    await typeInto(container.querySelector('textarea') as HTMLTextAreaElement, 'see src/other.ts');
+    await act(async () => { button(container, 'Select paths').click(); });
+    const notice = Array.from(container.querySelectorAll('*')).find(el => !el.children.length && el.textContent?.startsWith('Selected 1 files from the text.'));
+    expect(notice).toBeDefined();
+    expect(container.querySelector('details')?.contains(notice as Node)).toBe(false);
+  });
+
+  it('adds related files through findRelated and reports the result', async () => {
+    const findRelatedFiles = vi.fn(async () => ({ paths: ['src/other.ts'] }));
+    const source = createSource(['p1:src/app.ts']);
+    let tools: ReturnType<typeof useSelectionTools> | undefined;
+    const Probe = () => { tools = useSelectionTools(createMockDesktopApi({ findRelatedFiles }), source); return <SelectionToolsPanel {...tools} />; };
+    const container = document.createElement('div');
+    await act(async () => { createRoot(container).render(<Probe />); });
+
+    await act(async () => { await tools?.findRelated('p1', 'src/app.ts', 'imports'); });
+
+    expect(findRelatedFiles).toHaveBeenCalledWith('p1', { path: 'src/app.ts', kind: 'imports' });
+    expect(source.selectFiles).toHaveBeenCalledWith([{ projectId: 'p1', relativePath: 'src/other.ts' }], 'add');
+    expect(container.textContent).toContain('Added 1 imported files for src/app.ts.');
+  });
 });
