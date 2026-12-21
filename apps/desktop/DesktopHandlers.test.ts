@@ -27,6 +27,14 @@ describe('Desktop handlers', () => {
     expect(electron.handlers.has('saveOutput')).toBe(true);
   });
 
+  it('registers saveFilesZip handler that rejects malformed requests', async () => {
+    registerDesktopHandlers('C:/registry.json');
+    const handler = electron.handlers.get('saveFilesZip');
+    expect(handler).toBeDefined();
+    await expect(Promise.resolve().then(() => handler?.({}, { files: [] }))).rejects.toThrow('Invalid save zip request.');
+    expect(electron.showSaveDialog).not.toHaveBeenCalled();
+  });
+
   it('returns undefined when the folder dialog is cancelled', async () => {
     electron.showOpenDialog.mockResolvedValue({ canceled: true, filePaths: [] });
     const handler = registeredFolderHandler();

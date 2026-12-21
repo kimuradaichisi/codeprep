@@ -54,6 +54,26 @@ export const save = async (api: DesktopApi, set: SetWorkspace, state: WorkspaceS
   }
 };
 
+export const saveZip = async (api: DesktopApi, set: SetWorkspace, state: WorkspaceState): Promise<void> => {
+  const files = selectedCandidates(state.candidates, state.selectedKeys)
+    .map(c => ({ projectId: c.projectId, relativePath: c.relativePath }));
+  if (!files.length) return update(set, { outputNotice: 'Select at least one file.' });
+  update(set, { isSaving: true });
+  try {
+    const result = await api.saveFilesZip({ files });
+    if (result.status === 'saved') update(set, { outputNotice: zipSavedNotice(result.filePath, result.fileCount, result.skippedPaths) });
+  } catch (error) {
+    update(set, { outputNotice: desktopErrorMessage(error) });
+  } finally {
+    update(set, { isSaving: false });
+  }
+};
+
+const zipSavedNotice = (filePath: string, fileCount: number, skipped: readonly string[]): string => {
+  const base = `ZIP saved (${fileCount} files): ${filePath}`;
+  return skipped.length ? `${base}\nSkipped (unreadable): ${skipped.join(', ')}` : base;
+};
+
 export const clearSearch = async (
   api: DesktopApi,
   set: SetWorkspace,

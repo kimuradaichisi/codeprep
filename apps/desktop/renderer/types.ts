@@ -108,6 +108,7 @@ export type OutputPanelProps = Readonly<{
   setFormat(value: ContextOutputFormat): void; setPackMode(value: PackMode): void; setTokenLimit(value: number): void;
   setIncludeDependencies(value: boolean): void; setIncludeRelatedDocs(value: boolean): void; setAutoOptimize(value: boolean): void;
   setActiveTab(value: OutputTab): void; generateOutput(): Promise<void>; copyOutput(): Promise<void>; saveOutput(): Promise<void>;
+  selectedFileCount: number; saveFilesZip(): Promise<void>;
 }>;
 
 export type DesktopWorkspace = Readonly<{
@@ -134,7 +135,7 @@ export type DesktopWorkspace = Readonly<{
   addProject(rootPath: string): Promise<void>; chooseProjectFolder(): Promise<void>; removeProject(projectId: string): Promise<void>;
   analyze(query?: string): Promise<void>; analyzeTask(): Promise<void>; clearSearch(): Promise<void>;
   toggleTreeNode(root: CandidateTreeNode, nodeId: string): void;
-  generateOutput(): Promise<void>; copyOutput(): Promise<void>; saveOutput(): Promise<void>;
+  generateOutput(): Promise<void>; copyOutput(): Promise<void>; saveOutput(): Promise<void>; saveFilesZip(): Promise<void>;
   setFilePackMode(projectId: string, relativePath: string, mode: PackMode | undefined): void;
   entryPointCandidates?: readonly EntryPointCandidate[];
   enrichedCandidates?: readonly EnrichedEntryPointCandidate[];

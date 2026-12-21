@@ -291,6 +291,40 @@ describe('useDesktopWorkspace', () => {
     });
   });
 
+  describe('saveFilesZip', () => {
+    it('shows notice and does not call the API when no files are selected', async () => {
+      const { api, result } = await renderWorkspace();
+      expect(result.current?.selectedKeys).toEqual([]);
+      await act(async () => { await result.current?.saveFilesZip(); });
+      expect(api.saveFilesZip).not.toHaveBeenCalled();
+      expect(result.current?.outputNotice).toBe('Select at least one file.');
+    });
+
+    it('sends the selected files and reports saved and skipped files', async () => {
+      const saveFilesZip = vi.fn().mockResolvedValue({ status: 'saved', filePath: 'C:/files.zip', fileCount: 1, skippedPaths: ['gone.ts'] });
+      const { result } = await renderWorkspace({ saveFilesZip });
+      await act(async () => { await result.current?.analyze('auth'); });
+      const selected = result.current?.selectedKeys ?? [];
+      expect(result.current?.outputPanel.selectedFileCount).toBe(selected.length);
+
+      await act(async () => { await result.current?.saveFilesZip(); });
+
+      const request = saveFilesZip.mock.calls[0]?.[0] as { files: readonly { projectId: string; relativePath: string }[] };
+      expect(request.files.map(f => `${f.projectId}:${f.relativePath}`)).toEqual(selected);
+      expect(result.current?.outputNotice).toBe('ZIP saved (1 files): C:/files.zip\nSkipped (unreadable): gone.ts');
+      expect(result.current?.isSaving).toBe(false);
+    });
+
+    it('shows the error and resets isSaving when saving fails', async () => {
+      const saveFilesZip = vi.fn().mockRejectedValue(new Error('None of the selected files could be read.'));
+      const { result } = await renderWorkspace({ saveFilesZip });
+      await act(async () => { await result.current?.analyze('auth'); });
+      await act(async () => { await result.current?.saveFilesZip(); });
+      expect(result.current?.outputNotice).toBe('None of the selected files could be read.');
+      expect(result.current?.isSaving).toBe(false);
+    });
+  });
+
   describe('isAnalyzing and isGenerating', () => {
     it('manages isAnalyzing state during analyze call', async () => {
       let resolveAnalyze: (val: unknown) => void = () => {};

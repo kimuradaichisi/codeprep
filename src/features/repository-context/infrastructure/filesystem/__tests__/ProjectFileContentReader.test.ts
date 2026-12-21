@@ -2,7 +2,7 @@ import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { readProjectFile, resolveProjectFile } from '../ProjectFileContentReader';
+import { readProjectFile, readProjectFileBytes, resolveProjectFile } from '../ProjectFileContentReader';
 
 describe('resolveProjectFile', () => {
   it('resolves files inside the project root', () => {
@@ -20,6 +20,25 @@ describe('resolveProjectFile', () => {
       expect(await readProjectFile({ id: 'p1', name: 'App', rootPath: fixture.root }, 'link.txt')).toBeUndefined();
     } finally {
       await rm(fixture.base, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('readProjectFileBytes', () => {
+  it('reads binary content unchanged and rejects paths outside the root', async () => {
+    const base = await mkdtemp(join(tmpdir(), 'codeprep-bytes-'));
+    const root = join(base, 'root');
+    const bytes = Buffer.from([0, 255, 128, 10, 13, 0]);
+    try {
+      await mkdir(root);
+      await writeFile(join(root, 'data.bin'), bytes);
+      await writeFile(join(base, 'secret.txt'), 'secret');
+      const project = { id: 'p1', name: 'App', rootPath: root };
+      expect(Buffer.from((await readProjectFileBytes(project, 'data.bin')) ?? []).equals(bytes)).toBe(true);
+      expect(await readProjectFileBytes(project, '../secret.txt')).toBeUndefined();
+      expect(await readProjectFileBytes(project, 'missing.bin')).toBeUndefined();
+    } finally {
+      await rm(base, { recursive: true, force: true });
     }
   });
 });

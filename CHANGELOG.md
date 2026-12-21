@@ -3,6 +3,7 @@
 All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
+- feat(desktop): 選択ファイルを ZIP で保存する機能を追加（出力パネルの「Save files as ZIP」）。ブラウザの LLM チャットへのアップロード用途。原本をフォルダ構成のまま格納し、複数プロジェクト選択時はプロジェクト名を接頭辞にする。読めないファイルは保存後に Skipped として通知。ZIP 生成は `node:zlib`（deflateRaw / crc32）のみで実装し、依存追加なし（ZIP64 非対応のため 65,535 ファイル / 4GB が上限）。
 - build(desktop): Windows 配布ターゲットに `zip` を追加。portable 版は起動のたびに自己展開するため毎回 6〜8 秒かかる（実測）。zip 版は初回の解凍のみで、展開後の起動は win-unpacked と同等（実測 0.5〜2.3 秒）。
 - ci(release): GitHub Release のアップロード対象に `dist-desktop/*.zip` を追加。
 

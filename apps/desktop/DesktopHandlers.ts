@@ -4,10 +4,11 @@ import { randomUUID } from 'node:crypto';
 import { clipboard, dialog, ipcMain } from 'electron';
 import type { Project } from '../../src/features/repository-context/domain/Project';
 import { ProjectRegistryStore } from '../../src/features/repository-context/infrastructure/filesystem/ProjectRegistryStore';
-import { readProjectFile, getProjectFileSize } from '../../src/features/repository-context/infrastructure/filesystem/ProjectFileContentReader';
+import { readProjectFile, readProjectFileBytes, getProjectFileSize } from '../../src/features/repository-context/infrastructure/filesystem/ProjectFileContentReader';
 import { listProjectFiles } from '../../src/features/repository-context/infrastructure/filesystem/ProjectFileTree';
 import { toSaveOutputRequest } from './DesktopRequestParser';
 import { saveOutputFile, type OutputFileDependencies } from './OutputFileSaver';
+import { NO_READABLE_FILES, saveSelectedFilesZip, toSaveFilesZipRequest } from './SelectedFilesZipSaver';
 import { handleBuildTaskContext } from './TaskContextHandler';
 import { handleDiscoverEntryPointCandidates } from './EntryPointDiscoveryHandler';
 import {
@@ -34,6 +35,7 @@ export const registerDesktopHandlers = (registryPath: string): void => {
   ipcMain.handle('generateOutput', (_e, value: unknown) => handleGenerateOutput(registry, value));
   ipcMain.handle('copyOutput', (_e, value: unknown) => copyOutput(value));
   ipcMain.handle('saveOutput', (_e, value: unknown) => saveOutput(value));
+  ipcMain.handle('saveFilesZip', (_e, value: unknown) => saveFilesZip(registry, value));
   ipcMain.handle('readFileContent', (_e, pId: unknown, rel: unknown) => readFileContent(registry, pId, rel));
   ipcMain.handle('buildTaskContext', (_e, value: unknown) => handleBuildTaskContext(registry, value));
   ipcMain.handle('discoverEntryPointCandidates', (_e, val: unknown) => handleDiscoverEntryPointCandidates(registry, val));
@@ -168,6 +170,22 @@ export const saveOutput = async (value: unknown, deps = defaultOutputFileDeps) =
   } catch (error) {
     if (error instanceof Error && error.message === 'Invalid save output request.') throw error;
     throw new Error('Unable to save the generated output.');
+  }
+};
+
+export const saveFilesZip = async (registry: ProjectRegistryStore, value: unknown) => {
+  const request = toSaveFilesZipRequest(value);
+  try {
+    return await saveSelectedFilesZip({
+      listProjects: () => listProjects(registry),
+      readFile: readProjectFileBytes,
+      showSaveDialog: defaultOutputFileDeps.showSaveDialog,
+      writeFile: (path, data) => writeFile(path, data),
+      now: () => new Date(),
+    }, request);
+  } catch (error) {
+    if (error instanceof Error && error.message === NO_READABLE_FILES) throw error;
+    throw new Error('Unable to save the selected files as ZIP.');
   }
 };
 

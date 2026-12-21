@@ -29,6 +29,15 @@ export const readProjectFile = async (
   try { return await readFile(path, 'utf8'); } catch { return undefined; }
 };
 
+export const readProjectFileBytes = async (
+  project: Project,
+  relativePath: string,
+): Promise<Uint8Array | undefined> => {
+  const path = await resolveReadableProjectFile(project.rootPath, relativePath);
+  if (!path) return undefined;
+  try { return await readFile(path); } catch { return undefined; }
+};
+
 export const resolveProjectFile = (
   rootPath: string,
   relativePath: string,

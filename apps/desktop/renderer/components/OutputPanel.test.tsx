@@ -46,6 +46,27 @@ describe('OutputPanel', () => {
     expect(savingButton?.disabled).toBe(true);
   });
 
+  it('disables the ZIP button when no files are selected', () => {
+    const container = renderPanel(createDefaultProps({ selectedFileCount: 0 }));
+    expect(getButton(container, 'Save files as ZIP (0)')?.disabled).toBe(true);
+  });
+
+  it('calls saveFilesZip when files are selected, even without generated output', async () => {
+    const saveFilesZip = vi.fn().mockResolvedValue(undefined);
+    const container = renderPanel(createDefaultProps({ preview: '', selectedFileCount: 3, saveFilesZip }));
+    const zipButton = getButton(container, 'Save files as ZIP (3)');
+    expect(zipButton?.disabled).toBe(false);
+
+    await act(async () => { zipButton?.click(); });
+
+    expect(saveFilesZip).toHaveBeenCalledTimes(1);
+  });
+
+  it('disables the ZIP button while saving', () => {
+    const container = renderPanel(createDefaultProps({ selectedFileCount: 2, isSaving: true }));
+    expect(getButton(container, 'Save files as ZIP (2)')?.disabled).toBe(true);
+  });
+
   it('disables Generate output button and displays Generating... when isGenerating is true', async () => {
     const props = createDefaultProps({ preview: '# Content', isGenerating: true });
     const container = renderPanel(props);
@@ -91,5 +112,7 @@ const createDefaultProps = (overrides: Partial<OutputPanelProps> = {}): OutputPa
   generateOutput: vi.fn(async () => undefined),
   copyOutput: vi.fn(async () => undefined),
   saveOutput: vi.fn(async () => undefined),
+  selectedFileCount: 0,
+  saveFilesZip: vi.fn(async () => undefined),
   ...overrides,
 });
