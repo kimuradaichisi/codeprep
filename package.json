@@ -469,6 +469,7 @@
     "mcp:test": "vitest run apps/mcp",
     "eval:semantic": "ts-node scripts/evaluate-semantic-entry-points.ts",
     "eval:native-evidence": "ts-node scripts/evaluate-native-evidence.ts",
+    "eval:entry-points": "ts-node scripts/search-quality/run.ts",
     "eval:agent-context": "ts-node evaluation/agent-context/runEvaluation.ts",
     "eval:haiku": "ts-node evaluation/agent-context/runHaikuEvaluation.ts",
     "eval:cli-distribution": "ts-node scripts/evaluate-cli-distribution.ts",

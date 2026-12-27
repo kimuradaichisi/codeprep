@@ -3,7 +3,7 @@
     "id": "EVAL-001",
     "task": "DiscoverEntryPointCandidatesUseCase で Entry Point 候補の探索順序を調整したい",
     "expectedEntryPoints": [
-      "src/features/repository-context/application/DiscoverEntryPointCandidatesUseCase.ts"
+      "src/features/repository-context/application/discovery/DiscoverEntryPointCandidatesUseCase.ts"
     ],
     "category": "exact",
     "notes": "Exact use case name match"
@@ -12,7 +12,7 @@
     "id": "EVAL-002",
     "task": "EntryPointCandidateScorer の理由ごとのスコア重み付けを変更したい",
     "expectedEntryPoints": [
-      "src/features/repository-context/domain/EntryPointCandidateScorer.ts"
+      "src/features/repository-context/domain/discovery/EntryPointCandidateScorer.ts"
     ],
     "category": "exact",
     "notes": "Exact domain scorer match"
@@ -30,7 +30,7 @@
     "id": "EVAL-004",
     "task": "自然言語のタスク指示文から検索キーワードや識別子を抽出するルールを修正したい",
     "expectedEntryPoints": [
-      "src/features/repository-context/domain/TaskSearchTermExtractor.ts"
+      "src/features/repository-context/domain/discovery/TaskSearchTermExtractor.ts"
     ],
     "category": "jp-en",
     "notes": "JP concept to TaskSearchTermExtractor"
@@ -84,7 +84,7 @@
     "id": "EVAL-010",
     "task": "変更されたファイルのみを検知してインデックスの無駄な再生成を防ぎたい",
     "expectedEntryPoints": [
-      "src/features/repository-context/application/RefreshRepositoryIndexUseCase.ts"
+      "src/features/repository-context/application/indexing/RefreshRepositoryIndexUseCase.ts"
     ],
     "category": "symbol-diff",
     "notes": "Incremental index refresh"
@@ -93,7 +93,7 @@
     "id": "EVAL-011",
     "task": "ベクトルの内積とノルムからコサイン類似度を計算するロジックの例外処理を見直したい",
     "expectedEntryPoints": [
-      "src/features/repository-context/domain/cosineSimilarity.ts"
+      "src/features/repository-context/domain/indexing/cosineSimilarity.ts"
     ],
     "category": "symbol-diff",
     "notes": "Cosine similarity vector math"
@@ -148,7 +148,7 @@
     "id": "EVAL-017",
     "task": "タスクと Entry Point から Context Manifest Markdown を生成して出力する処理を変更したい",
     "expectedEntryPoints": [
-      "src/features/repository-context/application/BuildTaskContextUseCase.ts",
+      "src/features/repository-context/application/context-pack/BuildTaskContextUseCase.ts",
       "src/features/repository-context/infrastructure/formatting/ContextManifestFormatter.ts"
     ],
     "category": "cross-layer",
@@ -167,7 +167,7 @@
     "id": "EVAL-019",
     "task": "サービス層の共通的な知識抽出処理やオーケストレーションを見直したい",
     "expectedEntryPoints": [
-      "src/features/repository-context/application/KnowledgeExtractionService.ts"
+      "src/features/repository-context/application/indexing/KnowledgeExtractionService.ts"
     ],
     "category": "ambiguous",
     "notes": "Knowledge extraction service"
