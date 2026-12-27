@@ -3,8 +3,11 @@ import * as path from 'path';
 import { nodeProcessRunner, type ProcessRunner } from '../search/RipgrepClient';
 import type { DocGraphPort, DocGraphRelation } from '../../application/ports';
 import type { Project } from '../../domain/Project';
+import { isFullyQualifiedPath } from '../../../../shared/infrastructure/process/resolveExecutable';
 
 export class DocGraphClient implements DocGraphPort {
+  private warnedRelativePath = false;
+
   public constructor(
     private readonly runner: ProcessRunner = nodeProcessRunner,
   ) {}
@@ -15,8 +18,10 @@ export class DocGraphClient implements DocGraphPort {
       return [];
     }
 
+    const command = this.resolveCommand();
+    if (!command) return [];
+
     try {
-      const command = this.resolveCommand(project.rootPath);
       const output = await this.runner.run(
         command,
         ['related', relativePath, '--format', 'json'],
@@ -34,25 +39,19 @@ export class DocGraphClient implements DocGraphPort {
     }
   }
 
-  private resolveCommand(rootPath: string): string {
+  // Never a file from the analyzed repository: only the user's explicit absolute path, or PATH.
+  private resolveCommand(): string | undefined {
     const envPath = process.env.CODEPREP_DOCGRAPH_PATH;
-    if (envPath) {
-      return envPath;
-    }
+    if (!envPath) return 'docgraph';
+    if (isFullyQualifiedPath(envPath)) return envPath;
+    this.warnRelativePath(envPath);
+    return undefined;
+  }
 
-    // ローカルのバイナリチェック（例: .docgraph/bin/docgraph または .docgraph/bin/docgraph.exe）
-    const localDir = path.join(rootPath, '.docgraph', 'bin');
-    const exe = path.join(localDir, 'docgraph.exe');
-    const bin = path.join(localDir, 'docgraph');
-
-    if (fs.existsSync(exe)) {
-      return exe;
-    }
-    if (fs.existsSync(bin)) {
-      return bin;
-    }
-
-    return 'docgraph';
+  private warnRelativePath(envPath: string): void {
+    if (this.warnedRelativePath) return;
+    this.warnedRelativePath = true;
+    console.warn(`[DocGraphClient] CODEPREP_DOCGRAPH_PATH must be an absolute path. DocGraph is not used: ${envPath}`);
   }
 }
 

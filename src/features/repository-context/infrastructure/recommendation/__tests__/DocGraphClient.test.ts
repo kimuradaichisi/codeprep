@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { DocGraphClient } from '../DocGraphClient';
 import type { ProcessRunner } from '../../search/RipgrepClient';
 import type { Project } from '../../../domain/Project';
@@ -83,21 +84,36 @@ describe('DocGraphClient', () => {
 
   it('should use custom path if env var is set', async () => {
     vi.mocked(existsSync).mockImplementation((path) => String(path).endsWith('graph.db'));
-    vi.stubEnv('CODEPREP_DOCGRAPH_PATH', '/custom/bin/docgraph');
+    const custom = resolve('/custom/bin/docgraph');
+    vi.stubEnv('CODEPREP_DOCGRAPH_PATH', custom);
     runFn.mockResolvedValue({ stdout: '{"related":[]}', stderr: '', exitCode: 0 });
     const client = new DocGraphClient(mockRunner);
     await client.findRelated(project, 'src/main.md');
-    expect(runFn).toHaveBeenCalledWith('/custom/bin/docgraph', expect.any(Array), expect.any(String));
+    expect(runFn).toHaveBeenCalledWith(custom, expect.any(Array), expect.any(String));
   });
 
-  it('should use local exe if present', async () => {
-    vi.mocked(existsSync).mockImplementation((path) => {
-      const p = String(path);
-      return p.endsWith('graph.db') || p.includes('docgraph.exe') || p.includes('docgraph');
-    });
+  it('should not use an executable inside the analyzed repository', async () => {
+    vi.mocked(existsSync).mockReturnValue(true);
+    vi.stubEnv('CODEPREP_DOCGRAPH_PATH', '');
     runFn.mockResolvedValue({ stdout: '{"related":[]}', stderr: '', exitCode: 0 });
-    const client = new DocGraphClient(mockRunner);
-    await client.findRelated(project, 'src/main.md');
-    expect(runFn.mock.calls[0][0]).toContain('docgraph');
+    await new DocGraphClient(mockRunner).findRelated(project, 'src/main.md');
+    expect(runFn.mock.calls[0][0]).toBe('docgraph');
   });
+
+  it.each(['docgraph', './.docgraph/bin/docgraph', '.docgraph\\bin\\docgraph.exe'])(
+    'should not run anything and should warn once for the relative env path %s',
+    async (envPath) => {
+      vi.mocked(existsSync).mockReturnValue(true);
+      vi.stubEnv('CODEPREP_DOCGRAPH_PATH', envPath);
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const client = new DocGraphClient(mockRunner);
+
+      await expect(client.findRelated(project, 'src/a.md')).resolves.toEqual([]);
+      await expect(client.findRelated(project, 'src/b.md')).resolves.toEqual([]);
+
+      expect(runFn).not.toHaveBeenCalled();
+      expect(warn).toHaveBeenCalledTimes(1);
+      warn.mockRestore();
+    },
+  );
 });

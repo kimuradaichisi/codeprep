@@ -97,6 +97,6 @@ export function createRepositoryContextContainer(workspaceRootRaw: string, proje
     buildContextUseCase: uc.buildContextUseCase, prepareContextUseCase,
     inspectUseCase: uc.inspectUseCase, relatedUseCase: uc.relatedUseCase, impactUseCase: uc.impactUseCase,
     formatter, fileContentPort: content, structuredKnowledgeStore: uc.kStore, semanticStore: uc.sStore,
-    embeddingAdapter: uc.embedAdapter, filesPort: files, textSearchProbe: new RipgrepProbe(),
+    embeddingAdapter: uc.embedAdapter, filesPort: files, textSearchProbe: new RipgrepProbe(undefined, root),
   };
 }

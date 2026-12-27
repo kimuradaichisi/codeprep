@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import type { ListProjectFilesOptions } from './ProjectFileTree';
 import { DEFAULT_EXCLUDED_DIR_NAMES } from '../../../../shared/filesystem/defaultExcludes';
 import { toPosixPath, isTemporaryOrEditorFile } from '../../../../shared/path/pathNormalization';
+import { resolveExecutable } from '../../../../shared/infrastructure/process/resolveExecutable';
 
 export type GitProcessResult = Readonly<{ stdout: string; exitCode: number }>;
 
@@ -67,7 +68,7 @@ function runGitProcess(
 ): Promise<GitProcessResult> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) return resolve({ stdout: '', exitCode: 1 });
-    const child = spawn(command, [...args], { cwd, shell: false, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(resolveExecutable(command, cwd), [...args], { cwd, shell: false, stdio: ['ignore', 'pipe', 'pipe'] });
     const stdoutChunks: Buffer[] = [];
     child.stdout.on('data', (c: Buffer) => stdoutChunks.push(c));
     child.on('error', reject);

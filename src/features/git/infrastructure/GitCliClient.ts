@@ -1,18 +1,24 @@
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { exec } from 'child_process';
+import { execFile } from 'child_process';
 import { promisify } from 'util';
 import { IGitClient } from '../domain/IGitClient';
 import { Result, ok, fail } from '../../../shared/domain/Result';
+import { resolveExecutable } from '../../../shared/infrastructure/process/resolveExecutable';
 
-const execAsync = promisify(exec);
-type ExecAsync = (cmd: string, opts: { cwd: string }) => Promise<{ stdout: string }>;
+type ExecGit = (args: readonly string[], opts: { cwd: string }) => Promise<{ stdout: string }>;
+
+const execGit: ExecGit = async (args, opts) => {
+    const git = resolveExecutable('git', opts.cwd);
+    const { stdout } = await promisify(execFile)(git, [...args], { cwd: opts.cwd });
+    return { stdout: String(stdout) };
+};
 
 // constructor追加
 export class GitCliClient implements IGitClient {
 
     constructor(
-        private execAsyncFn: ExecAsync = execAsync
+        private execGitFn: ExecGit = execGit
     ) { }
     private isExecuting = false;
 
@@ -20,8 +26,8 @@ export class GitCliClient implements IGitClient {
         if (this.isExecuting) return ok([]);
         this.isExecuting = true;
         try {
-            const cmd = 'git -c core.quotepath=false status --porcelain';
-            const { stdout } = await this.execAsyncFn(cmd, { cwd: root });
+            const args = ['-c', 'core.quotepath=false', 'status', '--porcelain'];
+            const { stdout } = await this.execGitFn(args, { cwd: root });
             const files = stdout.split('\n')
                 .map(line => this.parseGitStatusLine(line))
                 .filter(f => f.length > 0);
@@ -55,17 +61,13 @@ export class GitCliClient implements IGitClient {
         excludePaths: string[],
         staged: boolean
     ): Promise<string> {
-        let cmd = staged ? 'git diff --cached' : 'git diff';
-
-        if (excludePaths.length > 0) {
-            const excludes = excludePaths
-                .map(p => `":(exclude)${p}"`)
-                .join(' ');
-            cmd += ` -- . ${excludes}`;
-        }
+        const excludes = excludePaths.length > 0
+            ? ['--', '.', ...excludePaths.map(p => `:(exclude)${p}`)]
+            : [];
+        const args = ['diff', ...(staged ? ['--cached'] : []), ...excludes];
 
         try {
-            const { stdout } = await this.execAsyncFn(cmd, { cwd: root });
+            const { stdout } = await this.execGitFn(args, { cwd: root });
             return stdout;
         } catch (err) {
             console.error('[GitCliClient] execDiff error:', err instanceof Error ? err.message : String(err));
@@ -105,8 +107,8 @@ export class GitCliClient implements IGitClient {
     public async getRecentFiles(root: string, limit: number = 200): Promise<Result<string[]>> {
         try {
             // Get file names from recent commits
-            const cmd = `git log --pretty=format: --name-only -n ${limit}`;
-            const { stdout } = await this.execAsyncFn(cmd, { cwd: root });
+            const args = ['log', '--pretty=format:', '--name-only', '-n', String(limit)];
+            const { stdout } = await this.execGitFn(args, { cwd: root });
             const lines = stdout.split('\n').map(l => l.trim()).filter(l => l.length > 0);
             const counts: Record<string, number> = {};
             for (const l of lines) counts[l] = (counts[l] || 0) + 1;

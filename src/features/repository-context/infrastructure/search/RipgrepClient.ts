@@ -6,6 +6,7 @@ import type {
   RipgrepResult,
 } from '../../application/ports';
 import type { Project } from '../../domain/Project';
+import { resolveExecutable } from '../../../../shared/infrastructure/process/resolveExecutable';
 import { parseRipgrepJson } from './RipgrepJsonParser';
 
 export type ProcessOutput = Readonly<{
@@ -78,7 +79,7 @@ function runProcess(
   cwd: string,
 ): Promise<ProcessOutput> {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, [...args], { cwd, shell: false, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(resolveExecutable(command, cwd), [...args], { cwd, shell: false, stdio: ['ignore', 'pipe', 'pipe'] });
     const chunks = collectProcessChunks(child, resolve);
     child.stdout.on('data', chunks.stdout);
     child.stderr.on('data', chunks.stderr);
