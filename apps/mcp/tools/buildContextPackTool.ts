@@ -6,6 +6,7 @@ import { validateSafeRelativePaths } from '../security';
 import { stderrLog, stderrError } from '../logger';
 import type { AdaptiveStrategyOverride, AdaptivePackMode } from '../../../src/features/repository-context/domain/discovery/ContextConfidence';
 import { evaluateContextConfidence } from '../../../src/features/repository-context/domain/discovery/ContextConfidenceEvaluator';
+import { isSearchUnavailable } from '../../../src/features/repository-context/application/contract/searchWarnings';
 import { resolveAdaptivePackMode } from '../../../src/features/repository-context/application/context-pack/AdaptiveContextStrategy';
 
 export const BUILD_CONTEXT_PACK_TOOL_NAME = 'codeprep_build_context_pack';
@@ -66,7 +67,7 @@ async function resolveStrategyMode(container: McpContextContainer, task: string,
   const pid = container.project.id;
   const disc = await container.discoverUseCase.execute({ task, projectIds: [pid], maxCandidates: 10 });
   const enriched = await container.enrichUseCase.execute({ task, projectIds: [pid], candidates: disc.candidates, options: { enrichTopN: 5 } });
-  return resolveAdaptivePackMode(evaluateContextConfidence({ candidates: enriched }));
+  return resolveAdaptivePackMode(evaluateContextConfidence({ candidates: enriched, searchUnavailable: isSearchUnavailable(disc.warnings) }));
 }
 
 async function executeBuild(container: McpContextContainer, input: BuildContextPackInput): Promise<McpBuildContextPackResult> {

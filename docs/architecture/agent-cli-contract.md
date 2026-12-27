@@ -59,7 +59,7 @@ CLI は終了コードを一意に標準化し、エージェントがプログ�
 | Exit Code | 定数名 | 意味 |
 | :---: | :--- | :--- |
 | `0` | `SUCCESS` | 正常完了 |
-| `1` | `UNEXPECTED_FAILURE` | 想定外のエラー、ランタイム例外 |
+| `1` | `UNEXPECTED_FAILURE` | 想定外のエラー、ランタイム例外。シンボルを検索できなかった場合（`error.code` は `SEARCH_UNAVAILABLE`） |
 | `2` | `INVALID_ARGUMENTS` | 必須引数不足、無効なオプション値、曖昧なシンボル指定（例外は下記） |
 | `3` | — | 欠番（v0.8.28 で廃止、再利用しない） |
 | `4` | — | 欠番（v0.8.28 で廃止、再利用しない） |
@@ -76,10 +76,11 @@ CLI は終了コードを一意に標準化し、エージェントがプログ�
 
 | コマンド | 終了コード | 結果 |
 | :--- | :---: | :--- |
-| `status` | `0` | `workspaceBound: true`、`repositoryIndex` / `knowledgeIndex` / `semanticIndex` はすべて `"missing"` |
-| `context prepare` | `0` | `candidates: []` |
+| `status` | `0` | `workspaceBound: true`、`repositoryIndex` / `knowledgeIndex` / `semanticIndex` はすべて `"missing"`（`textSearch` はワークスペースに依存しない） |
+| `context prepare` | `0` | `candidates: []`、`warnings` に `RIPGREP_FAILED` |
 | `context pack` | `1` | `UNEXPECTED_FAILURE`（`Entry point not found: <file>`） |
-| `inspect` / `related` / `impact` | `6` | `TARGET_NOT_FOUND` |
+| `inspect` / `related` / `impact`（ファイル指定） | `6` | `TARGET_NOT_FOUND` |
+| `inspect` / `related` / `impact`（シンボル指定） | `1` | `SEARCH_UNAVAILABLE`（`--file` 指定時は `TARGET_NOT_FOUND`、終了コード 6） |
 
 ### 構造化エラーレスポンス (JSON Mode)
 `--json` または `--format json` の実行環境でエラーが発生した場合（例: `codeprep context pack --format json`）、stdout に次の構造化 JSON を出力し、対応する非ゼロ終了コードで終了します:
@@ -95,6 +96,13 @@ CLI は終了コードを一意に標準化し、エージェントがプログ�
 }
 ```
 `suggestedAction` は次の操作の手がかりです。CLI コマンドの例のほか、`Specify the declaring file with --file.` のような文章の場合があります。
+
+### テキスト検索（ripgrep）の警告と状態
+- `context prepare`、`inspect`、`related`、`impact`、MCP の対応するツールと `codeprep_discover_entry_points` は、`warnings: string[]` を常に返します。問題がなければ `[]` です。
+- 各警告は固定のコードで始まります。`RIPGREP_UNAVAILABLE:`（`rg` が PATH にない）と `RIPGREP_FAILED:`（検索の実行に失敗）です。どちらの場合も、結果は不完全な可能性があります。
+- `RIPGREP_UNAVAILABLE` のとき、確信度は `low`、score は `10`、理由に `searchUnavailable` が入り、`AUTO_FAST_PACK` は選ばれません。`RIPGREP_FAILED` は確信度を変えません。
+- シンボル指定で、警告があり一致が 0 件の場合は `SEARCH_UNAVAILABLE` です。MCP では `Error: SEARCH_UNAVAILABLE: ...` になります。
+- `status` は `textSearch`（`ready` / `missing` / `error`、`rg --version` で判定）を返し、`ready` 以外では `diagnostics` に理由が入ります。
 
 ## 7. Non-interactive First
 エージェント利用において、CLI が対話プロンプト（ユーザー入力を促してハングする状態）に入ることを排除します。

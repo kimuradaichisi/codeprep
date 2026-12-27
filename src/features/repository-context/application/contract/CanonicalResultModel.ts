@@ -79,6 +79,7 @@ export interface CanonicalStatusResult {
   readonly repositoryIndex: CanonicalIndexState;
   readonly knowledgeIndex: CanonicalIndexState;
   readonly semanticIndex: CanonicalIndexState;
+  readonly textSearch: 'ready' | 'missing' | 'error';
   readonly diagnostics: readonly string[];
 }
 

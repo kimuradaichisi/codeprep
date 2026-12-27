@@ -56,7 +56,7 @@ CodePrep は、リポジトリの依存関係・構文解析・Git 変更共起�
 - **Node.js**: `v22.0.0` 以上
 - **ripgrep**: `rg` コマンドが PATH にあること（CodePrep には同梱していません。`rg --version` で確認できます）
 
-> **Warning**: `rg` がない場合も、CLI はエラーや警告を出さず、テキスト検索の結果を空として処理を続けます。`context prepare` の候補と確信度が変わり、`inspect` / `related` / `impact` では参照元が欠けます。シンボル指定は `TARGET_NOT_FOUND`（終了コード 6）になります。`status` でも検出できません。
+> **Warning**: `rg` がない場合、テキスト検索は実行されず、結果は不完全になります。CLI と MCP は結果の `warnings` に `RIPGREP_UNAVAILABLE` を返し、`context prepare` の確信度は `low`（10）になります。シンボル指定は `SEARCH_UNAVAILABLE`（終了コード 1）になります。`codeprep status` の `textSearch` でも確認できます。
 
 ### グローバルインストール (ローカル Tarball 配布)
 ```bash

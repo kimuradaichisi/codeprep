@@ -20,6 +20,7 @@ const REASON_LABELS_JA: Record<ContextConfidenceReason, string> = {
   closeCandidateScores: '候補同士のスコアが僅差（判断に迷いあり）',
   distributedCandidates: '候補が複数のディレクトリに分散',
   weakStructuralSupport: '構造的な結びつき（import/test等）が弱い',
+  searchUnavailable: '本文検索が実行できない（ripgrep がない）ため、候補が不完全',
 };
 
 const STRATEGY_DESCRIPTIONS_JA: Record<AdaptivePackMode, string> = {

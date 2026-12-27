@@ -11,7 +11,7 @@ describe(PREPARE_CONTEXT_TOOL_NAME, () => {
     enrichUseCase: {} as any,
     buildContextUseCase: {} as any,
     prepareContextUseCase: {
-      execute: vi.fn().mockResolvedValue(prepareResult),
+      execute: vi.fn().mockResolvedValue({ warnings: [], ...(prepareResult as object) }),
     } as any,
     formatter: {} as any,
     fileContentPort: { canRead: vi.fn(), read: vi.fn() },

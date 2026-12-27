@@ -5,6 +5,8 @@ import { createContextConfidence } from './ContextConfidence';
 
 export type ConfidenceInput = Readonly<{
   candidates: readonly EnrichedEntryPointCandidate[];
+  /** True when text search could not run at all, so the candidates cannot be trusted. */
+  searchUnavailable?: boolean;
 }>;
 
 type ExtractedFeatures = Readonly<{
@@ -65,9 +67,14 @@ function calculateScore(level: ContextConfidenceLevel, f: ExtractedFeatures): nu
   return Math.min(74, Math.max(45, Math.round(f.top1Score * 0.5) + Math.round(f.top1Support * 0.3)));
 }
 
+const UNAVAILABLE_SCORE = 10;
+
 export function evaluateContextConfidence(input: ConfidenceInput): ContextConfidence {
   const f = extractFeatures(input.candidates);
   const low = evaluateLow(f);
+  if (input.searchUnavailable) {
+    return createContextConfidence('low', UNAVAILABLE_SCORE, [...low.reasons, 'searchUnavailable']);
+  }
   if (low.isLow) {
     return createContextConfidence('low', calculateScore('low', f), low.reasons);
   }

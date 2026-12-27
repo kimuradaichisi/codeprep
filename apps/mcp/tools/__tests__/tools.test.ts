@@ -50,6 +50,7 @@ describe('MCP Tools', () => {
       repositoryIndex: 'ready',
       knowledgeIndex: 'ready',
       semanticIndex: 'missing',
+      textSearch: 'ready',
       diagnostics: [],
     }),
     ...overrides,
@@ -72,6 +73,7 @@ describe('MCP Tools', () => {
           repositoryIndex: 'ready',
           knowledgeIndex: 'ready',
           semanticIndex: 'degraded',
+          textSearch: 'ready',
           diagnostics: ['Semantic embedding provider unavailable (degraded): connection refused'],
         }),
       });

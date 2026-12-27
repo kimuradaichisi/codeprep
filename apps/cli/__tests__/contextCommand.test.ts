@@ -52,6 +52,7 @@ describe('runContextCommand', () => {
         content: '# Checkout Pack Content',
         warnings: [],
       },
+      warnings: [],
     });
 
     mockContainer = {

@@ -10,6 +10,7 @@ import { aggregateCandidates, type RawRelationCandidate } from './CandidateAggre
 import type { CanonicalArtifactRole } from '../contract/CanonicalResultModel';
 import { SymbolChainResolver, type SymbolIdentity } from './SymbolChainResolver';
 import { WorkspacePackageResolver } from './WorkspacePackageResolver';
+import { createSearchWarningScope } from './searchWarningScope';
 
 function buildImpactEvidence(kind: string, path: string, targetPath: string, detail: string): CanonicalEvidenceDto {
   return {
@@ -241,16 +242,17 @@ export class AnalyzeImpactUseCase {
   constructor(private readonly ports: RepositoryAnalysisPorts) {}
 
   public async execute(input: ImpactAnalysisInput): Promise<ImpactAnalysisResult> {
+    const search = createSearchWarningScope(this.ports);
     const target = await RepositoryTargetResolver.resolve(
       input.targetType,
       input.target,
-      this.ports.project,
-      this.ports.filesPort,
-      this.ports.ripgrep,
+      search.ports.project,
+      search.ports.filesPort,
+      search.ports.ripgrep,
       input.file
     );
-    const targetCtx = await buildTargetContext(target, this.ports);
-    const candidates = await collectAllImpactCandidates(target, this.ports, targetCtx, input.limit);
+    const targetCtx = await buildTargetContext(target, search.ports);
+    const candidates = await collectAllImpactCandidates(target, search.ports, targetCtx, input.limit);
 
     return {
       schemaVersion: 1,
@@ -263,6 +265,7 @@ export class AnalyzeImpactUseCase {
       target,
       count: candidates.length,
       impactCandidates: Object.freeze(candidates),
+      warnings: search.warnings(),
     };
   }
 }

@@ -2,7 +2,8 @@
  * Copyright 2026 CodePrep Contributors
  */
 import type { Project } from '../../domain/Project';
-import type { ProjectFilePort, RipgrepMatch, RipgrepPort } from '../ports';
+import type { AnalysisWarning, ProjectFilePort, RipgrepMatch, RipgrepPort } from '../ports';
+import { toPublicWarning } from '../contract/searchWarnings';
 import { toRepositoryRelativePosixPath } from '../../../../shared/path/pathNormalization';
 import type { CanonicalArtifactRole } from '../contract/CanonicalResultModel';
 import type { ResolvedTargetDto, AnalysisTargetType } from './analysisTypes';
@@ -14,7 +15,7 @@ export interface SymbolCandidateRef {
 
 export class TargetResolutionError extends Error {
   constructor(
-    public readonly code: 'TARGET_NOT_FOUND' | 'AMBIGUOUS_SYMBOL' | 'UNSUPPORTED_TARGET_TYPE',
+    public readonly code: 'TARGET_NOT_FOUND' | 'AMBIGUOUS_SYMBOL' | 'UNSUPPORTED_TARGET_TYPE' | 'SEARCH_UNAVAILABLE',
     message: string,
     public readonly suggestedAction?: string,
     public readonly candidates?: readonly SymbolCandidateRef[]
@@ -187,6 +188,14 @@ async function validateDeclaringFile(
   return targetPath;
 }
 
+function searchUnavailableError(target: string, warning: AnalysisWarning): TargetResolutionError {
+  return new TargetResolutionError(
+    'SEARCH_UNAVAILABLE',
+    `Symbol search could not be executed: ${target}. ${toPublicWarning(warning)}`,
+    'Make sure `rg --version` succeeds (see `codeprep status`), then retry.'
+  );
+}
+
 async function resolveSymbolTarget(
   target: string,
   project: Project,
@@ -199,6 +208,7 @@ async function resolveSymbolTarget(
   }
   const targetPath = await validateDeclaringFile(declaringFile, project, filesPort);
   const result = await ripgrep.search(project, `\\b${target}\\b`, 0);
+  if (result.warning && result.matches.length === 0) throw searchUnavailableError(target, result.warning);
   const allScored = result.matches.flatMap((m) => extractDeclarationsFromMatch(m, target, project.rootPath));
   const best = targetPath
     ? selectDeclarationInFile(allScored, target, targetPath)

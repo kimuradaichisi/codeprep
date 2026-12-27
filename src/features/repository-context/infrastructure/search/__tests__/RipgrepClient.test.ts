@@ -75,7 +75,7 @@ describe('RipgrepClient', () => {
 
 
   it('maps missing rg to a missingRg warning', async () => {
-    const result = await missingRgClient().search(project, 'auth', 3);
+    const result = await missingRgClient().search({ ...project, rootPath: process.cwd() }, 'auth', 3);
 
     expect(result.matches).toEqual([]);
     expect(result.warning?.kind).toBe('missingRg');

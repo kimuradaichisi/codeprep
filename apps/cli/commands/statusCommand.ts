@@ -32,6 +32,7 @@ export async function runStatusCommand(
     knowledgeStore: container.structuredKnowledgeStore,
     semanticStore: container.semanticStore,
     embeddingPort: container.embeddingAdapter,
+    textSearchProbe: container.textSearchProbe,
   });
 
   const result: CliStatusResult = {
@@ -53,6 +54,7 @@ function renderTextStatus(res: CliStatusResult): string {
     `  Repository Index: ${res.repositoryIndex}`,
     `  Knowledge Index:  ${res.knowledgeIndex}`,
     `  Semantic Index:   ${res.semanticIndex}`,
+    `  Text Search:      ${res.textSearch}`,
   ];
   if (res.diagnostics && res.diagnostics.length > 0) {
     lines.push('  Diagnostics:');

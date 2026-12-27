@@ -63,6 +63,7 @@ export interface InspectTargetResult {
     readonly evidence: readonly CanonicalEvidenceDto[];
     readonly related: readonly CanonicalCandidateDto[];
   };
+  readonly warnings: readonly string[];
 }
 
 export interface RelatedTargetsInput {
@@ -86,6 +87,7 @@ export interface RelatedTargetsResult {
   readonly depth: number;
   readonly count: number;
   readonly candidates: readonly CanonicalCandidateDto[];
+  readonly warnings: readonly string[];
 }
 
 export interface ImpactAnalysisInput {
@@ -104,4 +106,5 @@ export interface ImpactAnalysisResult {
   readonly target: ResolvedTargetDto;
   readonly count: number;
   readonly impactCandidates: readonly CanonicalCandidateDto[];
+  readonly warnings: readonly string[];
 }

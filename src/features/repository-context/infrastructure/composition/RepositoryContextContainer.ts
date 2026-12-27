@@ -17,8 +17,9 @@ import { JsonStructuredKnowledgeIndexStore } from '../filesystem/JsonStructuredK
 import { JsonSemanticIndexStore } from '../filesystem/JsonSemanticIndexStore';
 import { GitCoChangeClient } from '../git/GitCoChangeClient';
 import { RipgrepClient } from '../search/RipgrepClient';
+import { RipgrepProbe } from '../search/RipgrepProbe';
 import { canReadProjectFile, readProjectFile } from '../filesystem/ProjectFileContentReader';
-import type { ProjectRegistryPort, ProjectFilePort, FileContentPort } from '../../application/ports';
+import type { ProjectRegistryPort, ProjectFilePort, FileContentPort, TextSearchProbePort } from '../../application/ports';
 import { sanitizeWorkspacePath } from '../security/workspacePathSanitizer';
 
 import {
@@ -42,6 +43,7 @@ export interface RepositoryContextContainer {
   readonly semanticStore: JsonSemanticIndexStore;
   readonly embeddingAdapter: HttpEmbeddingAdapter;
   readonly filesPort: ProjectFilePort;
+  readonly textSearchProbe: TextSearchProbePort;
 }
 
 function createFsPorts(): { files: ProjectFilePort; content: FileContentPort } {
@@ -95,6 +97,6 @@ export function createRepositoryContextContainer(workspaceRootRaw: string, proje
     buildContextUseCase: uc.buildContextUseCase, prepareContextUseCase,
     inspectUseCase: uc.inspectUseCase, relatedUseCase: uc.relatedUseCase, impactUseCase: uc.impactUseCase,
     formatter, fileContentPort: content, structuredKnowledgeStore: uc.kStore, semanticStore: uc.sStore,
-    embeddingAdapter: uc.embedAdapter, filesPort: files,
+    embeddingAdapter: uc.embedAdapter, filesPort: files, textSearchProbe: new RipgrepProbe(),
   };
 }

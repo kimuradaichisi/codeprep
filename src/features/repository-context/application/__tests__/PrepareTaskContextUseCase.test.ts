@@ -11,7 +11,7 @@ describe('PrepareTaskContextUseCase', () => {
   const project: Project = { id: 'p1', name: 'TestProject', rootPath: 'D:/workspace' };
 
   const makeMockDiscover = (candidates: any[]) => ({
-    execute: vi.fn().mockResolvedValue({ candidates, diagnostics: [] }),
+    execute: vi.fn().mockResolvedValue({ candidates, warnings: [] }),
   }) as unknown as DiscoverEntryPointCandidatesUseCase;
 
   const makeMockEnrich = (candidates: any[]) => ({

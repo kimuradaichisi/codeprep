@@ -32,6 +32,18 @@ export type RipgrepResult = Readonly<{
   warning?: AnalysisWarning;
 }>;
 
+export type TextSearchState = 'ready' | 'missing' | 'error';
+
+export type TextSearchStatus = Readonly<{
+  state: TextSearchState;
+  /** Reason when the state is not ready. */
+  diagnostic?: string;
+}>;
+
+export type TextSearchProbePort = Readonly<{
+  probe(): Promise<TextSearchStatus>;
+}>;
+
 export type GitMetadata = Readonly<{
   modifiedPaths: readonly string[];
   recentPaths: readonly string[];

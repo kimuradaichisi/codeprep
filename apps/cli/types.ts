@@ -25,6 +25,7 @@ export interface CliContextResult {
     readonly candidates: readonly CliCandidateDto[];
     readonly contextPack: CliContextPackDto | null;
   };
+  readonly warnings: readonly string[];
 }
 
 export type CliResult = CliContextResult;

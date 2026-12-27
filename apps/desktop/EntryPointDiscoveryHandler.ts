@@ -7,6 +7,7 @@ import type { EnrichedEntryPointCandidate } from '../../src/features/repository-
 import { EnrichEntryPointCandidatesUseCase } from '../../src/features/repository-context/application/discovery/EnrichEntryPointCandidatesUseCase';
 import type { CandidateEvidencePorts } from '../../src/features/repository-context/application/discovery/candidateEvidencePorts';
 import { evaluateContextConfidence } from '../../src/features/repository-context/domain/discovery/ContextConfidenceEvaluator';
+import { isSearchUnavailable, toPublicWarnings } from '../../src/features/repository-context/application/contract/searchWarnings';
 import { resolveAdaptivePackMode } from '../../src/features/repository-context/application/context-pack/AdaptiveContextStrategy';
 import type { DiscoverEntryPointCandidatesResponse } from './DesktopApi';
 import { createDesktopMainServices, type DesktopMainServices } from './DesktopComposition';
@@ -30,7 +31,8 @@ export const handleDiscoverEntryPointCandidates = async (
   });
 
   const enriched = await tryEnrichCandidates(registry, result.candidates, request.task, request.projectId, services);
-  const confidence = enriched ? evaluateContextConfidence({ candidates: enriched }) : undefined;
+  const searchUnavailable = isSearchUnavailable(result.warnings);
+  const confidence = enriched ? evaluateContextConfidence({ candidates: enriched, searchUnavailable }) : undefined;
   const suggestedPackStrategy = confidence ? resolveAdaptivePackMode(confidence) : undefined;
 
   return Object.freeze({
@@ -39,7 +41,7 @@ export const handleDiscoverEntryPointCandidates = async (
     confidence,
     suggestedPackStrategy,
     terms: result.terms,
-    warnings: Object.freeze(result.warnings.map((w) => w.message)),
+    warnings: toPublicWarnings(result.warnings),
   });
 };
 

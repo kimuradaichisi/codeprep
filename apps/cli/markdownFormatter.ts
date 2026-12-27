@@ -4,6 +4,11 @@
  */
 import type { CliContextResult } from './types';
 
+function formatWarnings(warnings: readonly string[]): readonly string[] {
+  if (warnings.length === 0) return [];
+  return ['## Warnings', ...warnings.map((w) => `- ${w}`), ''];
+}
+
 export function formatAsMarkdown(data: CliContextResult): string {
   const parts: string[] = [
     `# CodePrep Repository Context`,
@@ -11,6 +16,7 @@ export function formatAsMarkdown(data: CliContextResult): string {
     `**Workspace:** \`${data.workspace}\``,
     `**Confidence:** ${data.result.confidence.level} (Decision: \`${data.result.decision}\`, Strategy: \`${data.result.strategy}\`)`,
     '',
+    ...formatWarnings(data.warnings),
     `## Recommended Candidate Entry Points`,
   ];
 

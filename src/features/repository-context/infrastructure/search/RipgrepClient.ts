@@ -1,4 +1,5 @@
 import { spawn } from 'child_process';
+import { existsSync } from 'fs';
 import type {
   AnalysisWarning,
   RipgrepPort,
@@ -31,7 +32,9 @@ export class RipgrepClient implements RipgrepPort {
       const output = await this.runner.run('rg', rgArgs(query, contextLines, excludes), project.rootPath);
       return toRipgrepResult(project, output);
     } catch (error) {
-      const warning = isMissingRgError(error) ? missingRgWarning(project) : rgFailureWarning(project);
+      // spawn also reports ENOENT when the working directory does not exist; rg is not missing then.
+      const missing = isMissingRgError(error) && existsSync(project.rootPath);
+      const warning = missing ? missingRgWarning(project) : rgFailureWarning(project);
       return { matches: [], warning };
     }
   }
@@ -102,7 +105,7 @@ const join = (chunks: readonly Buffer[]): string => Buffer.concat(chunks).toStri
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
-const isMissingRgError = (error: unknown): boolean =>
+export const isMissingRgError = (error: unknown): boolean =>
   isRecord(error) && error.code === 'ENOENT';
 
 

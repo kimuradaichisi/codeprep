@@ -8,6 +8,8 @@ import type {
   CanonicalIndexState,
 } from '../../src/features/repository-context/application/contract/CanonicalResultModel';
 
+import type { TextSearchState } from '../../src/features/repository-context/application/ports';
+
 export type McpIndexState = CanonicalIndexState;
 
 export type McpWorkspaceStatusResult = Readonly<{
@@ -16,6 +18,7 @@ export type McpWorkspaceStatusResult = Readonly<{
   repositoryIndex: McpIndexState;
   knowledgeIndex: McpIndexState;
   semanticIndex: McpIndexState;
+  textSearch: TextSearchState;
   diagnostics: readonly string[];
 }>;
 

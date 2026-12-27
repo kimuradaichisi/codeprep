@@ -100,6 +100,6 @@ function buildPrepareResponse(
     strategy: res.decision.strategy,
     autoSelectedEntryPoints: res.decision.autoSelectedEntryPoints,
     contextPack: pack,
-    warnings: p?.warnings ?? [],
+    warnings: [...res.warnings, ...(p?.warnings ?? [])],
   };
 }

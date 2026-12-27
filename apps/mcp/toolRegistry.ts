@@ -18,6 +18,7 @@ import {
   handleImpact,
 } from './tools/analysisTools';
 import { stderrError } from './logger';
+import { TargetResolutionError } from '../../src/features/repository-context/application/analysis';
 
 export const ALL_TOOLS = [
   workspaceStatusToolDefinition,
@@ -41,9 +42,17 @@ export function registerTools(server: Server, container: McpContextContainer): v
       return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
     } catch (error) {
       stderrError('Tool execution error in ' + name, error);
-      return { content: [{ type: 'text', text: 'Error: ' + (error instanceof Error ? error.message : String(error)) }], isError: true };
+      return { content: [{ type: 'text', text: 'Error: ' + describeError(error) }], isError: true };
     }
   });
+}
+
+/** MCP errors are plain text, so the code is prefixed where clients must tell it apart. */
+export function describeError(error: unknown): string {
+  if (error instanceof TargetResolutionError && error.code === 'SEARCH_UNAVAILABLE') {
+    return `${error.code}: ${error.message} ${error.suggestedAction ?? ''}`.trim();
+  }
+  return error instanceof Error ? error.message : String(error);
 }
 
 async function dispatchTool(name: string, args: unknown, container: McpContextContainer): Promise<unknown> {

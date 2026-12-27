@@ -17,6 +17,7 @@ export interface McpContextContainer extends Pick<
   readonly semanticStore?: RepositoryContextContainer['semanticStore'];
   readonly embeddingAdapter?: RepositoryContextContainer['embeddingAdapter'];
   readonly filesPort?: RepositoryContextContainer['filesPort'];
+  readonly textSearchProbe?: RepositoryContextContainer['textSearchProbe'];
   checkStatus(): Promise<McpWorkspaceStatusResult>;
 }
 
@@ -29,6 +30,7 @@ export function createMcpContainer(workspaceRootRaw: string): McpContextContaine
       knowledgeStore: container.structuredKnowledgeStore,
       semanticStore: container.semanticStore,
       embeddingPort: container.embeddingAdapter,
+      textSearchProbe: container.textSearchProbe,
     });
   return {
     ...container,

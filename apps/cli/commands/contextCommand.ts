@@ -48,6 +48,7 @@ function buildCliResult(args: CliArguments, res: PrepareContextResult): CliConte
       candidates,
       contextPack: pack,
     },
+    warnings: res.warnings,
   });
 }
 

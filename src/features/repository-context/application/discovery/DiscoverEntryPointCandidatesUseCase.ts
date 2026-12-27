@@ -13,18 +13,11 @@ import { FilenameAndPathCandidateSource } from './FilenameAndPathCandidateSource
 import { TextCandidateSource } from './TextCandidateSource';
 import { HeadingCandidateSource } from './HeadingCandidateSource';
 import { SymbolCandidateSource } from './SymbolCandidateSource';
+import { RipgrepWarningCollector } from '../search/RipgrepWarningCollector';
+import type { RipgrepPort } from '../ports';
 
 export class DiscoverEntryPointCandidatesUseCase {
-  private readonly defaultSources: readonly EntryPointCandidateSource[];
-
-  constructor(private readonly ports: DiscoverEntryPointCandidatesPorts) {
-    this.defaultSources = Object.freeze([
-      new FilenameAndPathCandidateSource(ports.files),
-      new TextCandidateSource(ports.ripgrep),
-      new HeadingCandidateSource(ports.files, ports.fileContent),
-      new SymbolCandidateSource(ports.ripgrep),
-    ]);
-  }
+  constructor(private readonly ports: DiscoverEntryPointCandidatesPorts) {}
 
   async execute(input: DiscoverEntryPointCandidatesInput): Promise<DiscoverEntryPointCandidatesResult> {
     const trimmedTask = input.task.trim();
@@ -34,20 +27,32 @@ export class DiscoverEntryPointCandidatesUseCase {
     const projects = await this.ports.projects.getByIds(input.projectIds ?? []);
     if (projects.length === 0) return { candidates: [], terms, warnings: [] };
 
-    const evidences = await this.collectAllEvidences(projects, terms, trimmedTask, input.manualPinnedPaths);
+    const collector = this.ports.ripgrep ? new RipgrepWarningCollector(this.ports.ripgrep) : undefined;
+    const sources = this.createSources(collector);
+    const evidences = await this.collectAllEvidences(projects, sources, terms, trimmedTask, input.manualPinnedPaths);
     const merged = mergeCandidateEvidences(evidences, input.customWeights);
     const filtered = filterEntryPointCandidates(merged, input.maxCandidates ?? 20);
 
-    return { candidates: filtered, terms, warnings: [] };
+    return { candidates: filtered, terms, warnings: collector?.warnings() ?? [] };
+  }
+
+  private createSources(ripgrep: RipgrepPort | undefined): readonly EntryPointCandidateSource[] {
+    return [
+      new FilenameAndPathCandidateSource(this.ports.files),
+      new TextCandidateSource(ripgrep),
+      new HeadingCandidateSource(this.ports.files, this.ports.fileContent),
+      new SymbolCandidateSource(ripgrep),
+      ...(this.ports.customSources ?? []),
+    ];
   }
 
   private async collectAllEvidences(
     projects: readonly Project[],
+    sources: readonly EntryPointCandidateSource[],
     terms: readonly string[],
     task: string,
     manualPins?: readonly string[]
   ): Promise<readonly EntryPointCandidateEvidence[]> {
-    const sources = [...this.defaultSources, ...(this.ports.customSources ?? [])];
     const evidences: EntryPointCandidateEvidence[] = [];
     this.appendManualPins(projects, manualPins, evidences);
     await this.collectFromProjects(projects, sources, terms, task, evidences);

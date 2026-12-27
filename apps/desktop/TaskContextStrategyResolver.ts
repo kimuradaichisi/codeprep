@@ -5,6 +5,7 @@ import type { Project } from '../../src/features/repository-context/domain/Proje
 import { DiscoverEntryPointCandidatesUseCase } from '../../src/features/repository-context/application/discovery/DiscoverEntryPointCandidatesUseCase';
 import { EnrichEntryPointCandidatesUseCase } from '../../src/features/repository-context/application/discovery/EnrichEntryPointCandidatesUseCase';
 import { evaluateContextConfidence } from '../../src/features/repository-context/domain/discovery/ContextConfidenceEvaluator';
+import { isSearchUnavailable } from '../../src/features/repository-context/application/contract/searchWarnings';
 import { resolveAdaptivePackMode } from '../../src/features/repository-context/application/context-pack/AdaptiveContextStrategy';
 import { createDesktopMainServices, type DesktopMainServices } from './DesktopComposition';
 import { createDiscoveryPorts, createEnrichmentPorts } from './EntryPointDiscoveryHandler';
@@ -27,6 +28,6 @@ export const resolveTaskContextStrategy = async (
     candidates: disc.candidates,
     options: { enrichTopN: 5 },
   });
-  const confidence = evaluateContextConfidence({ candidates: enriched });
+  const confidence = evaluateContextConfidence({ candidates: enriched, searchUnavailable: isSearchUnavailable(disc.warnings) });
   return resolveAdaptivePackMode(confidence);
 };

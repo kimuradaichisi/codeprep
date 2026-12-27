@@ -5,7 +5,7 @@ import type { RepositoryContextContainer } from '../../../src/features/repositor
 import type { AnalysisTargetType, RelationDirection } from '../../../src/features/repository-context/application/analysis';
 import { TargetResolutionError } from '../../../src/features/repository-context/application/analysis';
 import { createCliContainer } from '../composition';
-import { CliError, CLI_EXIT_CODES } from '../errors/cliError';
+import { CliError, CLI_EXIT_CODES, type CliExitCodeValue } from '../errors/cliError';
 import { logCliProgress, writeCliResult } from '../io/cliOutput';
 
 export interface AnalysisCommandArgs {
@@ -68,15 +68,19 @@ function parseAnalysisTarget(argv: readonly string[]): { targetType: AnalysisTar
   return { targetType, target, file };
 }
 
+const RESOLUTION_EXIT_CODES: Readonly<Record<TargetResolutionError['code'], CliExitCodeValue>> = {
+  TARGET_NOT_FOUND: CLI_EXIT_CODES.ENTITY_NOT_FOUND,
+  AMBIGUOUS_SYMBOL: CLI_EXIT_CODES.INVALID_ARGUMENTS,
+  UNSUPPORTED_TARGET_TYPE: CLI_EXIT_CODES.INVALID_ARGUMENTS,
+  SEARCH_UNAVAILABLE: CLI_EXIT_CODES.UNEXPECTED_FAILURE,
+};
+
 function handleAnalysisError(err: unknown): never {
   if (err instanceof TargetResolutionError) {
-    const exitCode = err.code === 'TARGET_NOT_FOUND'
-      ? CLI_EXIT_CODES.ENTITY_NOT_FOUND
-      : CLI_EXIT_CODES.INVALID_ARGUMENTS;
     throw new CliError({
       message: err.message,
       errorCode: err.code,
-      exitCode,
+      exitCode: RESOLUTION_EXIT_CODES[err.code],
       suggestedAction: err.suggestedAction,
     });
   }

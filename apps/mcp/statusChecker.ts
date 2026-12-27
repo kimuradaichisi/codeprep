@@ -1,6 +1,6 @@
 // apps/mcp/statusChecker.ts
 import type { Project } from '../../src/features/repository-context/domain/Project';
-import type { ProjectFilePort } from '../../src/features/repository-context/application/ports';
+import type { ProjectFilePort, TextSearchProbePort, TextSearchState } from '../../src/features/repository-context/application/ports';
 import type { StructuredKnowledgeIndexStore } from '../../src/features/repository-context/application/indexing/structuredKnowledgePorts';
 import type { SemanticIndexStore, EmbeddingPort } from '../../src/features/repository-context/application/indexing/semanticIndexPorts';
 import type { McpIndexState, McpWorkspaceStatusResult } from './types';
@@ -12,6 +12,7 @@ export type StatusCheckerPorts = Readonly<{
   knowledgeStore: StructuredKnowledgeIndexStore;
   semanticStore: SemanticIndexStore;
   embeddingPort?: EmbeddingPort;
+  textSearchProbe: TextSearchProbePort;
 }>;
 
 export async function checkMcpStatus(ports: StatusCheckerPorts): Promise<McpWorkspaceStatusResult> {
@@ -19,12 +20,14 @@ export async function checkMcpStatus(ports: StatusCheckerPorts): Promise<McpWork
   const repoState = await checkRepo(ports, diagnostics);
   const knowledgeState = await checkKnowledge(ports, diagnostics);
   const semanticState = await checkSemantic(ports, diagnostics);
+  const textSearchState = await checkTextSearch(ports, diagnostics);
   return {
     workspaceRoot: toPosixPath(ports.project.rootPath),
     workspaceBound: true,
     repositoryIndex: repoState,
     knowledgeIndex: knowledgeState,
     semanticIndex: semanticState,
+    textSearch: textSearchState,
     diagnostics,
   };
 }
@@ -47,6 +50,12 @@ async function checkKnowledge(ports: StatusCheckerPorts, diagnostics: string[]):
     diagnostics.push('Knowledge index load failed: ' + String(e));
     return 'error';
   }
+}
+
+async function checkTextSearch(ports: StatusCheckerPorts, diagnostics: string[]): Promise<TextSearchState> {
+  const status = await ports.textSearchProbe.probe();
+  if (status.diagnostic) diagnostics.push(status.diagnostic);
+  return status.state;
 }
 
 async function checkSemantic(ports: StatusCheckerPorts, diagnostics: string[]): Promise<McpIndexState> {

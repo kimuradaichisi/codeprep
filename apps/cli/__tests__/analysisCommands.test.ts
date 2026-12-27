@@ -77,6 +77,7 @@ describe('CLI Analysis Commands (inspect, related, impact)', () => {
       structuredKnowledgeStore: {} as any,
       semanticStore: {} as any,
       embeddingAdapter: {} as any,
+      textSearchProbe: {} as any,
     };
   }
 

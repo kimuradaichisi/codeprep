@@ -11,6 +11,7 @@ export const contextConfidenceReasons = [
   'closeCandidateScores',
   'distributedCandidates',
   'weakStructuralSupport',
+  'searchUnavailable',
 ] as const;
 
 export type ContextConfidenceReason = (typeof contextConfidenceReasons)[number];

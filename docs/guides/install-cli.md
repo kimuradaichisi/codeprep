@@ -13,16 +13,17 @@
 
 ### ripgrep がない場合の影響
 
-CodePrep のテキスト検索は PATH 上の `rg` を呼び出します。`rg` がない場合も、CLI はエラーや警告を出さず、検索結果を空として処理を続けます。
+CodePrep のテキスト検索は PATH 上の `rg` を呼び出します。`rg` がない場合、検索は実行されず、結果は不完全になります。CLI と MCP は、結果の `warnings` に `RIPGREP_UNAVAILABLE: ...` を返します（警告がないときは `[]`）。
 
 | コマンド | 影響 |
 | :--- | :--- |
-| `context prepare` | 本文検索による候補が抜け、候補の順位と確信度が変わる（終了コード 0） |
+| `context prepare` | 本文検索による候補が抜ける。確信度は `low`（10、理由 `searchUnavailable`）になり、Context Pack は自動生成されない（終了コード 0） |
 | `inspect` / `related` / `impact`（ファイル指定） | 参照元（incoming）の関係が欠ける。`related` / `impact` は 0 件になる場合がある（終了コード 0） |
-| `inspect` / `related` / `impact`（シンボル指定） | 宣言を見つけられず `TARGET_NOT_FOUND`（終了コード 6） |
-| `context pack` / `status` / `commands` | 出力は変わらない |
+| `inspect` / `related` / `impact`（シンボル指定） | 宣言を検索できず `SEARCH_UNAVAILABLE`（終了コード 1） |
+| `status` | `textSearch` が `"missing"` になり、`diagnostics` に理由が入る（終了コード 0） |
+| `context pack` / `commands` | 出力は変わらない |
 
-`codeprep status` はこの状態を検出しません。利用前に `rg --version` で確認してください。
+`rg` はあるが検索の実行に失敗した場合は、`RIPGREP_FAILED: ...` を返します（確信度は変わりません）。利用前の確認には `codeprep status` または `rg --version` を使います。
 
 ---
 

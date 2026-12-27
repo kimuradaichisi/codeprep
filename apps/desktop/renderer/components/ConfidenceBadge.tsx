@@ -17,6 +17,7 @@ const REASON_LABELS: Record<ContextConfidenceReason, string> = {
   closeCandidateScores: 'Close candidate scores',
   distributedCandidates: 'Distributed candidates across modules',
   weakStructuralSupport: 'Weak structural evidence',
+  searchUnavailable: 'Text search unavailable (ripgrep not found); candidates are incomplete',
 };
 
 const LEVEL_COLORS: Record<string, { bg: string; text: string; border: string }> = {

@@ -51,6 +51,7 @@ describe('CLI / MCP Parity Oracle', () => {
         content: '# RetryPolicy Context Pack',
         warnings: [],
       },
+      warnings: ['RIPGREP_FAILED: Ripgrep search could not be completed.'],
     };
 
     const prepareExecute = vi.fn().mockResolvedValue(sharedPrepareResult);
@@ -79,6 +80,7 @@ describe('CLI / MCP Parity Oracle', () => {
       expect(cliRes.result.confidence).toEqual(mcpRes.confidence);
       expect(cliRes.result.candidates).toEqual(mcpRes.candidates);
       expect(cliRes.result.contextPack).toEqual(mcpRes.contextPack);
+      expect(cliRes.warnings).toEqual(mcpRes.warnings);
     }
   });
 
@@ -89,6 +91,7 @@ describe('CLI / MCP Parity Oracle', () => {
       repositoryIndex: 'ready' as const,
       knowledgeIndex: 'ready' as const,
       semanticIndex: 'ready' as const,
+      textSearch: 'ready' as const,
       diagnostics: [],
     };
 
@@ -98,6 +101,7 @@ describe('CLI / MCP Parity Oracle', () => {
       structuredKnowledgeStore: { load: vi.fn().mockResolvedValue({ nodes: [] }) } as unknown as import('../../../src/features/repository-context/application/indexing/structuredKnowledgePorts').StructuredKnowledgeIndexStore,
       semanticStore: { load: vi.fn().mockResolvedValue({ embeddings: [] }) } as unknown as import('../../../src/features/repository-context/application/indexing/semanticIndexPorts').SemanticIndexStore,
       embeddingAdapter: { embed: vi.fn().mockResolvedValue([[0.1]]) } as unknown as import('../../../src/features/repository-context/application/indexing/semanticIndexPorts').EmbeddingPort,
+      textSearchProbe: { probe: vi.fn().mockResolvedValue({ state: 'ready' }) },
       checkStatus: vi.fn().mockResolvedValue(mockStatusResult),
     } as unknown as McpContextContainer & RepositoryContextContainer;
 
@@ -109,6 +113,7 @@ describe('CLI / MCP Parity Oracle', () => {
     expect(cliStatus.repositoryIndex).toBe(mcpStatus.repositoryIndex);
     expect(cliStatus.knowledgeIndex).toBe(mcpStatus.knowledgeIndex);
     expect(cliStatus.semanticIndex).toBe(mcpStatus.semanticIndex);
+    expect(cliStatus.textSearch).toBe(mcpStatus.textSearch);
   });
 });
 

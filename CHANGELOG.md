@@ -3,6 +3,7 @@
 All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
+- fix(search): ripgrep がないために不完全になった結果を判別できるようにした（#7）。`context prepare` / `inspect` / `related` / `impact` と対応する MCP ツール、`codeprep_discover_entry_points` が `warnings`（`RIPGREP_UNAVAILABLE` / `RIPGREP_FAILED`）を返す。`rg` がない場合は確信度を `low`（10）に固定し、シンボル指定は `TARGET_NOT_FOUND` ではなく `SEARCH_UNAVAILABLE`（終了コード 1）を返す。`status` に `textSearch` を追加した。
 - docs(contract): README・構造化結果契約・CLI エージェント契約・インストールガイドを v0.8.28 の実装に合わせ、ripgrep の前提と未導入時の影響を明記した。未使用の終了コード定義 3（`KNOWLEDGE_MISSING`）と 4（`KNOWLEDGE_STALE`）を削除して欠番とし、CHANGELOG の v0.8.28 収録分を `[0.8.28]` に移した。
 - ci(release): リリースのパッケージ作成前に、版を固定した ripgrep の導入と `npm run check` を実行し、失敗した場合は公開に進まないようにした。あわせて、品質ゲートを妨げるテストを修正（開発機や OS のパスへの依存、mtime に依存する不安定さ、外部リポジトリが無い場合の扱いを skip 表示に変更）。
 - test(evaluation): 候補探索の品質を測定する `npm run eval:entry-points` を追加（`context prepare` と同じ組み立てで Top1 / Hit@5 / Recall@10 / MRR と問題ごとの順位を出力、Ollama 不要）。再編で移動した正解データの参照パス 7 件を更新し、参照切れと指標計算を検査するテストを追加。

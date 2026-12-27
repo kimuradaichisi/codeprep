@@ -18,6 +18,7 @@ import { classifyLineRelation, type TargetContext } from './RelationClassifier';
 import { aggregateCandidates, type RawRelationCandidate } from './CandidateAggregator';
 import { SymbolChainResolver } from './SymbolChainResolver';
 import { WorkspacePackageResolver } from './WorkspacePackageResolver';
+import { createSearchWarningScope } from './searchWarningScope';
 
 function buildRelationDto(
   type: string,
@@ -171,16 +172,17 @@ export class InspectRepositoryTargetUseCase {
   constructor(private readonly ports: RepositoryAnalysisPorts) {}
 
   public async execute(input: InspectTargetInput): Promise<InspectTargetResult> {
+    const search = createSearchWarningScope(this.ports);
     const target = await RepositoryTargetResolver.resolve(
       input.targetType,
       input.target,
-      this.ports.project,
-      this.ports.filesPort,
-      this.ports.ripgrep,
+      search.ports.project,
+      search.ports.filesPort,
+      search.ports.ripgrep,
       input.file
     );
 
-    const { relations, evidence, related } = await collectLiveRelations(target, this.ports);
+    const { relations, evidence, related } = await collectLiveRelations(target, search.ports);
 
     return {
       schemaVersion: 1,
@@ -196,6 +198,7 @@ export class InspectRepositoryTargetUseCase {
         evidence: Object.freeze(evidence),
         related: Object.freeze(related),
       },
+      warnings: search.warnings(),
     };
   }
 }

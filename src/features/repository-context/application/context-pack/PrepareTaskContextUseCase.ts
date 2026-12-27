@@ -3,9 +3,10 @@ import type { Project } from '../../domain/Project';
 import type { DiscoverEntryPointCandidatesUseCase } from '../discovery/DiscoverEntryPointCandidatesUseCase';
 import type { EnrichEntryPointCandidatesUseCase } from '../discovery/EnrichEntryPointCandidatesUseCase';
 import type { BuildTaskContextUseCase } from './BuildTaskContextUseCase';
-import type { ContextFormatterPort, DesktopContextFile, FileContentPort } from '../ports';
+import type { AnalysisWarning, ContextFormatterPort, DesktopContextFile, FileContentPort } from '../ports';
 import type { ContextConfidence } from '../../domain/discovery/ContextConfidence';
 import { evaluateContextConfidence } from '../../domain/discovery/ContextConfidenceEvaluator';
+import { isSearchUnavailable, toPublicWarnings } from '../contract/searchWarnings';
 import { resolveAutoPackDecision, type AutoPackDecision } from '../../domain/discovery/AutoPackDecision';
 import type { EnrichedEntryPointCandidate } from '../../domain/discovery/CandidateEvidence';
 import type { ContextManifest } from '../../domain/context-pack/ContextManifest';
@@ -29,6 +30,8 @@ export type PrepareContextResult = Readonly<{
   confidence: ContextConfidence;
   decision: AutoPackDecision;
   contextPack?: TaskContextPack;
+  /** Search warnings with public codes. Pack warnings stay in `contextPack.warnings`. */
+  warnings: readonly string[];
 }>;
 
 export type PrepareTaskContextPorts = Readonly<{
@@ -44,22 +47,26 @@ export class PrepareTaskContextUseCase {
   constructor(private readonly ports: PrepareTaskContextPorts) {}
 
   async execute(query: PrepareContextQuery): Promise<PrepareContextResult> {
-    const candidates = await this.discoverAndEnrich(query);
-    const confidence = evaluateContextConfidence({ candidates });
+    const { candidates, searchWarnings } = await this.discoverAndEnrich(query);
+    const confidence = evaluateContextConfidence({ candidates, searchUnavailable: isSearchUnavailable(searchWarnings) });
     const decision = resolveAutoPackDecision(confidence, candidates);
     const contextPack = decision.decision === 'AUTO_FAST_PACK'
       ? await this.buildFastPack(query.task, decision.autoSelectedEntryPoints, query.tokenLimit)
       : undefined;
 
-    return Object.freeze({ task: query.task, candidates, confidence, decision, contextPack });
+    const warnings = toPublicWarnings(searchWarnings);
+    return Object.freeze({ task: query.task, candidates, confidence, decision, contextPack, warnings });
   }
 
-  private async discoverAndEnrich(q: PrepareContextQuery): Promise<readonly EnrichedEntryPointCandidate[]> {
+  private async discoverAndEnrich(
+    q: PrepareContextQuery
+  ): Promise<{ candidates: readonly EnrichedEntryPointCandidate[]; searchWarnings: readonly AnalysisWarning[] }> {
     const pid = this.ports.project.id;
     const maxC = q.maxCandidates ?? 10;
     const enrichN = q.enrichTopN ?? 5;
     const discovered = await this.ports.discoverUseCase.execute({ task: q.task, projectIds: [pid], maxCandidates: maxC });
-    return this.ports.enrichUseCase.execute({ task: q.task, projectIds: [pid], candidates: discovered.candidates, options: { enrichTopN: enrichN } });
+    const candidates = await this.ports.enrichUseCase.execute({ task: q.task, projectIds: [pid], candidates: discovered.candidates, options: { enrichTopN: enrichN } });
+    return { candidates, searchWarnings: discovered.warnings };
   }
 
   private async loadFiles(paths: readonly string[]): Promise<DesktopContextFile[]> {
