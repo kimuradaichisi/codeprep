@@ -16,9 +16,33 @@ CLI は関心事とワークフローに基づいて以下の4系統に体系化
 | `context` | `context pack` | 選択ファイル群からの明示的 Context Pack バンドル構築 |
 | `analysis` | `inspect` / `related` / `impact` | ファイル・シンボルの関係、関連候補、影響候補の解析 |
 
-上記にないコマンド名はエラーになりません。引数は `context prepare` のタスク記述として解釈されます（例: `codeprep knowledge status` は、タスク「knowledge status」の候補探索を実行して終了コード 0 を返します）。コマンドの有無は `codeprep commands --json` で確認してください。
+上記にないコマンド名は `INVALID_ARGUMENTS`（終了コード 2）です。コマンドの有無は `codeprep commands --json` で確認してください。コマンド名もオプションもない `codeprep "<タスク>"` は使えません。`codeprep --task "<タスク>"` と `codeprep context --task "<タスク>"` は `context prepare` として動作します。
 
-`context prepare` は `--strategy`、`--intent`、`--scope`、`--scope-target`、`--file` / `--anchor-file`、`--symbol`、`--max-files`、`--max-tokens`、`--explicit-path` を受け付けますが、現行実装は結果に反映しません。
+### 引数の解釈
+- 受け付ける指定は、Command Catalog のコマンドごとのオプションと、全コマンド共通の `--help` / `-h`、`--version` / `-v`、`--json` です。値は `--name value` と `--name=value` のどちらでも指定できます。
+- 次はすべて `INVALID_ARGUMENTS`（終了コード 2）です: 未知のオプション、値の欠落、選択肢の範囲外、正の整数でない数値、1 回だけ指定できるオプションの異なる値での重複、使われない位置引数。
+- `--task` と `--goal` は、次の引数が `-` で始まってもそのまま値にします。
+- `--help` と `--version` は、ほかの指定に誤りがあっても優先します。
+
+### `context prepare` の指定
+- `--file` / `--anchor-file` / `--explicit-path`: ワークスペース内の相対パスを指定します。候補に必ず含まれます（`manual-pin`）。存在しないファイルは `TARGET_NOT_FOUND`（終了コード 6）、ワークスペース外・ディレクトリ・解析対象外のファイルは終了コード 2 です。候補数の上限より多く指定した場合も終了コード 2 です。
+- `--max-files`: 返す候補数の上限（既定 10）。確信度と `decision` は、上限が 10 未満でも既定の 10 件で判定するため、上限を下げても変わりません。例外として、指定ファイルに押し出されて自動選択の対象が候補に残らない場合は、`MANUAL_SELECTION_REQUIRED` になります。MCP の `maxCandidates` と `budget.maxFiles` も同じです。
+- `--max-tokens`: パックのトークン上限（既定 40000）。`manifest.budget.limit` に反映されます。上限を超えてもパックは削られず、`manifest.budget.withinLimit` が `false` になるだけです。`context pack` の `--token-limit`、MCP の `tokenLimit` / `budget.maxTokens` も同じです。パックは `--pack` を指定し、`decision` が `AUTO_FAST_PACK` の場合にだけ出力されます。
+
+### 廃止した指定
+次の指定は廃止しました。使うと終了コード 2 になります（MCP ではエラー）。
+
+| 指定 | 代わりの方法 |
+| :--- | :--- |
+| `context prepare` の `--intent` | タスク文に書く |
+| `context prepare` の `--scope` / `--scope-target` | タスク文に書くか、`--file` で指定する |
+| `context prepare` の `--symbol` / `--anchor-symbol` | タスク文に書くか、`inspect <name> --type symbol` を使う |
+| `context prepare` の `--strategy`（位置引数の `standard` / `fast` を含む） | 確信度から自動で決まる。明示する場合は `context pack --strategy` |
+| `context pack --strategy auto` | 省略する（既定は `standard`） |
+| `inspect` / `related` / `impact` の `--format text` | `--format` を省略する（JSON のみ） |
+| `related` の `--depth`（MCP の `codeprep_related` の `depth`） | 省略する。探索の深さは指定できない |
+
+`related` の結果の `depth` は、互換のために残しています。値は常に 1 です。ファイル指定では直接の関係だけを返します。シンボル指定では、再エクスポートと同名のラッパーを最大 3 段までたどるため、それらを経由する関係も含みます。
 
 ## 3. Canonical Command Catalog (Single Source of Truth)
 CLI コマンド仕様の二重管理を防ぐため、`apps/cli/catalog/commandCatalog.ts` の `CANONICAL_COMMAND_CATALOG` を Single Source of Truth (SSoT) とします。
@@ -63,24 +87,10 @@ CLI は終了コードを一意に標準化し、エージェントがプログ�
 | `2` | `INVALID_ARGUMENTS` | 必須引数不足、無効なオプション値、曖昧なシンボル指定（例外は下記） |
 | `3` | — | 欠番（v0.8.28 で廃止、再利用しない） |
 | `4` | — | 欠番（v0.8.28 で廃止、再利用しない） |
-| `5` | `REPOSITORY_UNAVAILABLE` | 対象ワークスペースが不在、または読み取り不可（定義のみ。現行実装はこの終了コードを返さない） |
-| `6` | `ENTITY_NOT_FOUND` | `inspect` / `related` / `impact` で指定されたファイルやシンボルが存在しない（`error.code` は `TARGET_NOT_FOUND`） |
+| `5` | `REPOSITORY_UNAVAILABLE` | 対象ワークスペースが不在、読み取り不可、またはディレクトリではない（`commands` 以外の全コマンド） |
+| `6` | `ENTITY_NOT_FOUND` | `inspect` / `related` / `impact` で指定されたファイルやシンボル、`context prepare` / `context pack` の `--file` が存在しない（`error.code` は `TARGET_NOT_FOUND`） |
 
-次の場合は、終了コード 1（`UNEXPECTED_FAILURE`）になります。
-
-- `context prepare` でタスク記述がない、または `--format` / `--strategy` / `--intent` / `--scope` の値が無効
-- `context pack` の `--file` が存在しない、またはワークスペースの外を指している
-
-### 存在しないワークスペースを指定した場合
-現行実装はワークスペースの存在を検査しません。`--workspace` に存在しないパスを指定すると次の結果になります。
-
-| コマンド | 終了コード | 結果 |
-| :--- | :---: | :--- |
-| `status` | `0` | `workspaceBound: true`、`repositoryIndex` / `knowledgeIndex` / `semanticIndex` はすべて `"missing"`（`textSearch` はワークスペースに依存しない） |
-| `context prepare` | `0` | `candidates: []`、`warnings` に `RIPGREP_FAILED` |
-| `context pack` | `1` | `UNEXPECTED_FAILURE`（`Entry point not found: <file>`） |
-| `inspect` / `related` / `impact`（ファイル指定） | `6` | `TARGET_NOT_FOUND` |
-| `inspect` / `related` / `impact`（シンボル指定） | `1` | `SEARCH_UNAVAILABLE`（`--file` 指定時は `TARGET_NOT_FOUND`、終了コード 6） |
+引数の検査（終了コード 2）は、ワークスペースの検査（終了コード 5）より先に行います。MCP サーバーは、`--workspace` が利用できない場合は起動せず、終了コード 5 で終了します。
 
 ### 構造化エラーレスポンス (JSON Mode)
 `--json` または `--format json` の実行環境でエラーが発生した場合（例: `codeprep context pack --format json`）、stdout に次の構造化 JSON を出力し、対応する非ゼロ終了コードで終了します:
@@ -106,7 +116,7 @@ CLI は終了コードを一意に標準化し、エージェントがプログ�
 
 ## 7. Non-interactive First
 エージェント利用において、CLI が対話プロンプト（ユーザー入力を促してハングする状態）に入ることを排除します。
-入力が不足している場合は対話で尋ねず、直ちに終了します。`context pack` と `inspect` / `related` / `impact` は `INVALID_ARGUMENTS`（終了コード 2）、`context prepare` は `UNEXPECTED_FAILURE`（終了コード 1）と `suggestedAction` を返します。
+入力が不足している場合は対話で尋ねず、直ちに終了します。`INVALID_ARGUMENTS`（終了コード 2）と `suggestedAction` を返します。
 
 ## 8. stdin / stdout Composition
 シェルパイプラインによる連携をサポートします:
@@ -122,15 +132,13 @@ CLI と MCP は同一のドメイン・ユースケース層を共有する Adap
 | :--- | :--- | :--- | :--- |
 | `status` | `codeprep_workspace_status` | `checkMcpStatus` | CLI の出力のみ `schemaVersion` を持つ |
 | `context prepare` | `codeprep_prepare_context` | `PrepareTaskContextUseCase` | 出力の構造が異なる。MCP の出力は `schemaVersion` を持たず、`maxCandidates` / `enrichTopN` / `tokenLimit` を指定できる |
-| `context pack` | `codeprep_build_context_pack` | `BuildTaskContextUseCase` | `strategy` が `auto` または省略の場合、CLI は `standard`、MCP は候補の確信度から決定する |
+| `context pack` | `codeprep_build_context_pack` | `BuildTaskContextUseCase` | `strategy` を省略した場合、CLI は `standard`、MCP は `auto`（候補の確信度から決定）。CLI の `auto` は廃止 |
 | `inspect` | `codeprep_inspect` | `InspectRepositoryTargetUseCase` | 同じ結果モデル |
 | `related` | `codeprep_related` | `RelatedRepositoryTargetsUseCase` | 同じ結果モデル |
 | `impact` | `codeprep_impact` | `AnalyzeImpactUseCase` | 同じ結果モデル |
 | （なし） | `codeprep_discover_entry_points` | `DiscoverEntryPointCandidatesUseCase` / `EnrichEntryPointCandidatesUseCase` | MCP のみ |
 
-MCP のエラーは構造化 JSON ではなく、`isError: true` の `Error: <message>` で返します。`codeprep_prepare_context` の `intent` / `anchors` / `scope` / `strategy` / `explicitPaths` / `budget.maxFiles` は、CLI と同じく結果に反映しません。
+MCP のエラーは構造化 JSON ではなく、`isError: true` の `Error: <message>` で返します。`codeprep_prepare_context` は、`anchors`（`kind: "file"` のみ）と `explicitPaths` を CLI の `--file` と同じく扱い、`budget.maxFiles` を候補数の上限にします（`maxCandidates` があればそちらを優先）。`intent` / `scope` / `strategy` と `file` 以外の `anchors` は廃止し、指定するとエラーになります。
 
 ## 10. Backward Compatibility (後方互換性)
-既存の `npm run context -- --task "..."` や各種フラグ（`--goal`, `--file`, `--anchor-file`, `--symbol`, `-w`, `-o`）は `context prepare` のエイリアスとして完全な後方互換性を保証します。
-破壊的変更を行わずに段階的な移行を可能としています。
-ただし、アンカー指定（`--file`, `--anchor-file`, `--symbol`）は受け付けるだけで、現行実装は結果に反映しません。
+`npm run context -- --task "..."`、`--goal`、`--file`、`--anchor-file`、`-w`、`-o` は、引き続き `context prepare` として使えます。廃止した指定、未知のコマンド、コマンドもオプションもない `codeprep "<タスク>"` は、エラーになります（破壊的変更）。

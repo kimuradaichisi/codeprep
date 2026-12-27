@@ -5,7 +5,7 @@ import * as path from 'path';
 import { createCliContainer } from '../composition';
 import { writeCliResult, logCliProgress } from '../io/cliOutput';
 import { CliError, CLI_EXIT_CODES } from '../errors/cliError';
-import { validateSafeRelativePaths } from '../../mcp/security';
+import { resolveCliPackFiles } from '../pinnedFiles';
 import type { DesktopContextFile } from '../../../src/features/repository-context/application/ports';
 import type { AdaptiveStrategyOverride, AdaptivePackMode } from '../../../src/features/repository-context/domain/discovery/ContextConfidence';
 import type { ContextManifest } from '../../../src/features/repository-context/domain/context-pack/ContextManifest';
@@ -43,7 +43,7 @@ export async function runContextPackCommand(
   const ws = args.workspace ? path.resolve(args.workspace) : process.cwd();
   logCliProgress(`Packaging context for task: "${args.task}"`, args.quiet);
   const container = containerFactory(ws);
-  const safePaths = await validateSafeRelativePaths(ws, args.files as string[]);
+  const safePaths = await resolveCliPackFiles(ws, args.files as string[]);
   const mode = resolveMode(args.strategy);
   const res = await container.buildContextUseCase.execute({
     taskContext: { projectId: container.project.id, task: args.task!, entryPoints: safePaths },

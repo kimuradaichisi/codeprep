@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { McpContextContainer } from '../../composition';
 import type { McpPrepareContextResult } from '../../types';
-import { handlePrepareContext, PREPARE_CONTEXT_TOOL_NAME } from '../prepareContextTool';
+import { handlePrepareContext, prepareContextToolDefinition, PREPARE_CONTEXT_TOOL_NAME } from '../prepareContextTool';
 
 describe(PREPARE_CONTEXT_TOOL_NAME, () => {
   const createMockContainer = (prepareResult: unknown): McpContextContainer => ({
@@ -77,65 +77,39 @@ describe(PREPARE_CONTEXT_TOOL_NAME, () => {
     await expect(handlePrepareContext(container, null)).rejects.toThrow('Input must be an object');
   });
 
-  it('supports goal, strategy (fast/standard), and budget options for V1 preparation', async () => {
-    const mockOutput = {
-      task: 'Refactor discount calculation',
-      candidates: [{
-        candidate: { projectId: 'test-proj', relativePath: 'src/discount/DiscountCalculator.ts', score: 92, reasons: ['exactMatch'], matchedTerms: ['discount'] },
-        evidence: [],
-        supportScore: 60,
-      }],
-      confidence: { level: 'HIGH', score: 0.92, reasons: ['dominant_candidate'] },
-      decision: { decision: 'AUTO_FAST_PACK', requiresSelection: false, strategy: 'fast', autoSelectedEntryPoints: ['src/discount/DiscountCalculator.ts'] },
-      contextPack: {
-        manifest: { projectId: 'test-proj', task: 'Refactor discount calculation', entryPoints: ['src/discount/DiscountCalculator.ts'], entries: [], budget: { bytes: 120, estimatedTokens: 30, limit: 8000, withinLimit: true } },
-        content: '# Discount Pack Content',
-        warnings: [],
-      },
-    };
+  const emptyResult = {
+    task: 't',
+    candidates: [],
+    confidence: { level: 'low', score: 10, reasons: [] },
+    decision: { decision: 'MANUAL_SELECTION_REQUIRED', requiresSelection: true, strategy: 'expanded', autoSelectedEntryPoints: [] },
+  };
 
-    const container = createMockContainer(mockOutput);
-    const res = (await handlePrepareContext(container, {
-      goal: 'Refactor discount calculation',
-      intent: 'review',
-      anchors: [{ kind: 'file', path: 'src/discount/DiscountCalculator.ts' }],
-      scope: { kind: 'directory', target: 'src/discount' },
-      strategy: 'fast',
-      budget: { maxFiles: 5, maxTokens: 8000 },
-    })) as McpPrepareContextResult;
+  it('passes goal and budget to the use case, with maxCandidates taking precedence over budget.maxFiles', async () => {
+    const container = createMockContainer(emptyResult);
+    await handlePrepareContext(container, { goal: 't', budget: { maxFiles: 5, maxTokens: 8000 } });
+    await handlePrepareContext(container, { task: 't', maxCandidates: 3, budget: { maxFiles: 5 } });
 
-    expect(res.task).toBe('Refactor discount calculation');
-    expect(res.strategy).toBe('fast');
-    expect(res.decision).toBe('AUTO_FAST_PACK');
-    expect(res.contextPack?.content).toBe('# Discount Pack Content');
-    expect(container.prepareContextUseCase.execute).toHaveBeenCalledWith(expect.objectContaining({
-      task: 'Refactor discount calculation',
-      strategy: 'fast',
-      tokenLimit: 8000,
-    }));
+    const execute = vi.mocked(container.prepareContextUseCase.execute);
+    expect(execute.mock.calls[0]![0]).toMatchObject({ task: 't', maxCandidates: 5, tokenLimit: 8000 });
+    expect(execute.mock.calls[1]![0]).toMatchObject({ maxCandidates: 3, tokenLimit: 40000 });
   });
 
-  it('ignores unsupported strategy values and still executes standard V1 preparation', async () => {
-    const mockOutput = {
-      task: 'Check auth flow',
-      candidates: [],
-      confidence: { level: 'LOW', score: 0.2, reasons: ['no_candidates'] },
-      decision: { decision: 'MANUAL_SELECTION_REQUIRED', requiresSelection: true, strategy: 'standard', autoSelectedEntryPoints: [] },
-      contextPack: undefined,
-    };
+  it('rejects retired inputs and non-file anchors', async () => {
+    const container = createMockContainer(emptyResult);
+    for (const input of [{ intent: 'review' }, { scope: { kind: 'repository' } }, { strategy: 'fast' }]) {
+      await expect(handlePrepareContext(container, { task: 't', ...input })).rejects.toThrow('was retired');
+    }
+    for (const anchor of [{ kind: 'symbol', name: 'x' }, { kind: 'text', text: 'x' }, { kind: 'directory', path: 'src' }, { kind: 'file' }]) {
+      await expect(handlePrepareContext(container, { task: 't', anchors: [anchor] })).rejects.toThrow('Only file anchors');
+    }
+    expect(container.prepareContextUseCase.execute).not.toHaveBeenCalled();
+  });
 
-    const container = createMockContainer(mockOutput);
-    const res = (await handlePrepareContext(container, {
-      task: 'Check auth flow',
-      strategy: 'standard',
-    })) as McpPrepareContextResult;
-
-    expect(res.decision).toBe('MANUAL_SELECTION_REQUIRED');
-    expect(res.strategy).toBe('standard');
-    expect(container.prepareContextUseCase.execute).toHaveBeenCalledWith(expect.objectContaining({
-      task: 'Check auth flow',
-      strategy: 'standard',
-    }));
+  it('does not offer retired inputs in the tool schema', () => {
+    const properties = Object.keys(prepareContextToolDefinition.inputSchema.properties);
+    expect(properties).not.toContain('intent');
+    expect(properties).not.toContain('scope');
+    expect(properties).not.toContain('strategy');
   });
 });
 

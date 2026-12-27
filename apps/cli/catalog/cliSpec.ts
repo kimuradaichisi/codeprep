@@ -13,6 +13,10 @@ export interface CliOptionSpec {
   readonly description: string;
   readonly valueHint?: string;
   readonly choices?: readonly string[];
+  /** The option may be given more than once and every value is used. */
+  readonly repeatable?: boolean;
+  /** The next argument is the value as is, even when it starts with `-`. */
+  readonly verbatim?: boolean;
 }
 
 export interface CliExitCodeSpec {
@@ -46,5 +50,6 @@ export interface CliCommandSpec {
 export interface CommandCatalogDto {
   readonly schemaVersion: 1;
   readonly generatedAt: string;
+  readonly globalOptions: readonly CliOptionSpec[];
   readonly commands: readonly CliCommandSpec[];
 }

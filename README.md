@@ -138,6 +138,7 @@ CodePrep は予測可能でスクリプトフレンドリーな入出力契約�
   - `5`: REPOSITORY_UNAVAILABLE（現行実装は返しません。存在しないワークスペースの扱いは [CLI Agent Contract](docs/architecture/agent-cli-contract.md#6-exit-code-contract) を参照）
   - `6`: ENTITY_NOT_FOUND
 - **Structured Error (JSON)**: `--json` または `--format json` を指定した実行でエラーが発生すると、`schemaVersion: 1`, `ok: false`, `error`（`code`, `message`, `suggestedAction`）を返却。
+- **無効な指定はエラー**: 未知のコマンドやオプション、不正な値、廃止した指定は終了コード 2、利用できないワークスペースは終了コード 5、存在しない `--file` は終了コード 6 になります。詳細は [CLI Agent Contract](docs/architecture/agent-cli-contract.md) を参照してください。
 
 ---
 

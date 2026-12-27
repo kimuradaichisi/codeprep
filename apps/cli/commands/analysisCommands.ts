@@ -5,10 +5,14 @@ import type { RepositoryContextContainer } from '../../../src/features/repositor
 import type { AnalysisTargetType, RelationDirection } from '../../../src/features/repository-context/application/analysis';
 import { TargetResolutionError } from '../../../src/features/repository-context/application/analysis';
 import { createCliContainer } from '../composition';
-import { CliError, CLI_EXIT_CODES, type CliExitCodeValue } from '../errors/cliError';
+import { CliError, CLI_EXIT_CODES, invalidArgument, type CliExitCodeValue } from '../errors/cliError';
+import { parseCommandLine, optionValue, numberValue, type ParsedCommandLine } from '../parsing/commandLine';
+import { INSPECT_COMMAND_SPEC, RELATED_COMMAND_SPEC, IMPACT_COMMAND_SPEC } from '../catalog/commandCatalog';
+import type { CliCommandSpec } from '../catalog/cliSpec';
 import { logCliProgress, writeCliResult } from '../io/cliOutput';
 
 export interface AnalysisCommandArgs {
+  /** Arguments after the command name, as typed. */
   readonly argv: readonly string[];
   readonly workspace?: string;
   readonly format?: string;
@@ -16,56 +20,59 @@ export interface AnalysisCommandArgs {
   readonly quiet?: boolean;
 }
 
-const KNOWN_OPTION_FLAGS = new Set([
-  '--format', '--workspace', '-w', '--output', '-o', '--type',
-  '--target', '-t', '--direction', '--depth', '--limit', '--file',
-]);
-
-function extractPositionalArgs(argv: readonly string[]): string[] {
-  const positional: string[] = [];
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    if (!a) continue;
-    if (KNOWN_OPTION_FLAGS.has(a)) {
-      i++;
-      continue;
-    }
-    if (a.startsWith('-')) continue;
-    positional.push(a);
-  }
-  return positional;
+interface AnalysisTarget {
+  readonly targetType: AnalysisTargetType;
+  readonly target: string;
+  readonly file?: string;
 }
 
-function parseTargetOptions(argv: readonly string[]): { explicitType?: AnalysisTargetType; explicitTarget?: string; file?: string } {
-  let explicitType: AnalysisTargetType | undefined;
-  let explicitTarget: string | undefined;
-  let file: string | undefined;
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    if (a === '--type' && argv[i + 1]) explicitType = argv[i + 1] === 'symbol' ? 'symbol' : 'file';
-    if ((a === '--target' || a === '-t') && argv[i + 1]) explicitTarget = argv[i + 1];
-    if (a === '--file' && argv[i + 1]) file = argv[i + 1];
-  }
-  return { explicitType, explicitTarget, file };
+function readLine(spec: CliCommandSpec, argv: readonly string[]): ParsedCommandLine {
+  const line = parseCommandLine(spec, argv);
+  if (line.error) throw line.error;
+  return line;
 }
 
-function parseAnalysisTarget(argv: readonly string[]): { targetType: AnalysisTargetType; target: string; file?: string } {
-  const positional = extractPositionalArgs(argv);
-  const { explicitType, explicitTarget, file } = parseTargetOptions(argv);
-  const posType = (positional[0] === 'file' || positional[0] === 'symbol') ? positional[0] : undefined;
-  const targetType = explicitType ?? posType ?? 'file';
-  const posTarget = posType ? positional[1] : positional[0];
-  const target = explicitTarget ?? posTarget ?? '';
-
-  if (!target) {
-    throw new CliError({
-      message: 'Target identifier is required (e.g., `codeprep inspect <target> [--type file|symbol]`).',
-      errorCode: 'INVALID_ARGUMENTS',
-      exitCode: CLI_EXIT_CODES.INVALID_ARGUMENTS,
-      suggestedAction: 'Run `codeprep commands --json` for usage instructions.',
-    });
+/** Reads `<target>` or `<type> <target>`; anything that would be dropped is an error. */
+function parseAnalysisTarget(line: ParsedCommandLine): AnalysisTarget {
+  const { targetType, targets } = splitTargetType(line);
+  const target = pickTarget(targets, optionValue(line, '--target'));
+  const file = optionValue(line, '--file');
+  if (file && targetType === 'file') {
+    throw invalidArgument('Option --file applies only to symbol targets (--type symbol).');
   }
   return { targetType, target, file };
+}
+
+function pickTarget(positionals: readonly string[], explicitTarget?: string): string {
+  const extra = positionals.slice(explicitTarget ? 0 : 1);
+  if (extra.length > 0) throw invalidArgument(`Unexpected argument: ${extra.join(' ')}`);
+  return requireTarget(explicitTarget ?? positionals[0]);
+}
+
+function splitTargetType(line: ParsedCommandLine): { targetType: AnalysisTargetType; targets: readonly string[] } {
+  const posType = asTargetType(line.positionals[0]);
+  const explicitType = asTargetType(optionValue(line, '--type'));
+  assertSameType(posType, explicitType);
+  const targets = posType ? line.positionals.slice(1) : line.positionals;
+  return { targetType: explicitType ?? posType ?? 'file', targets };
+}
+
+function assertSameType(positional?: AnalysisTargetType, explicit?: AnalysisTargetType): void {
+  if (positional && explicit && positional !== explicit) {
+    throw invalidArgument(`Conflicting target types: ${positional} and --type ${explicit}.`);
+  }
+}
+
+function asTargetType(value: string | undefined): AnalysisTargetType | undefined {
+  return value === 'file' || value === 'symbol' ? value : undefined;
+}
+
+function requireTarget(target: string | undefined): string {
+  if (target) return target;
+  throw invalidArgument(
+    'Target identifier is required (e.g., `codeprep inspect <target> [--type file|symbol]`).',
+    'Run `codeprep commands --json` for usage instructions.'
+  );
 }
 
 const RESOLUTION_EXIT_CODES: Readonly<Record<TargetResolutionError['code'], CliExitCodeValue>> = {
@@ -91,7 +98,8 @@ export async function runInspectCommand(
   args: AnalysisCommandArgs,
   containerFactory: (ws: string) => RepositoryContextContainer = createCliContainer
 ): Promise<unknown> {
-  const { targetType, target, file } = parseAnalysisTarget(args.argv);
+  const line = readLine(INSPECT_COMMAND_SPEC, args.argv);
+  const { targetType, target, file } = parseAnalysisTarget(line);
   const ws = args.workspace ?? process.cwd();
   logCliProgress(`Inspecting ${targetType}: "${target}" in ${ws}`, args.quiet);
   const container = containerFactory(ws);
@@ -105,34 +113,23 @@ export async function runInspectCommand(
   }
 }
 
-function parseRelatedOptions(argv: readonly string[]): { direction: RelationDirection; depth: number; limit: number } {
-  let direction: RelationDirection = 'both';
-  let depth = 1;
-  let limit = 20;
-
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    if (a === '--direction' && argv[i + 1]) {
-      const d = argv[i + 1];
-      if (d === 'outgoing' || d === 'incoming' || d === 'both') direction = d;
-    }
-    if (a === '--depth' && argv[i + 1]) depth = Number.parseInt(argv[i + 1] ?? '1', 10);
-    if (a === '--limit' && argv[i + 1]) limit = Number.parseInt(argv[i + 1] ?? '20', 10);
-  }
-  return { direction, depth, limit };
+function parseRelatedOptions(line: ParsedCommandLine): { direction: RelationDirection; limit: number } {
+  const direction = (optionValue(line, '--direction') ?? 'both') as RelationDirection;
+  return { direction, limit: numberValue(line, '--limit') ?? 20 };
 }
 
 export async function runRelatedCommand(
   args: AnalysisCommandArgs,
   containerFactory: (ws: string) => RepositoryContextContainer = createCliContainer
 ): Promise<unknown> {
-  const { targetType, target, file } = parseAnalysisTarget(args.argv);
-  const { direction, depth, limit } = parseRelatedOptions(args.argv);
+  const line = readLine(RELATED_COMMAND_SPEC, args.argv);
+  const { targetType, target, file } = parseAnalysisTarget(line);
+  const { direction, limit } = parseRelatedOptions(line);
   const ws = args.workspace ?? process.cwd();
   logCliProgress(`Finding related for ${targetType}: "${target}" in ${ws}`, args.quiet);
   const container = containerFactory(ws);
   try {
-    const result = await container.relatedUseCase.execute({ targetType, target, file, direction, depth, limit, workspace: ws });
+    const result = await container.relatedUseCase.execute({ targetType, target, file, direction, limit, workspace: ws });
     const outputText = JSON.stringify(result, null, 2);
     writeCliResult(outputText, { output: args.output, quiet: args.quiet });
     return result;
@@ -141,20 +138,13 @@ export async function runRelatedCommand(
   }
 }
 
-function parseImpactOptions(argv: readonly string[]): { limit: number } {
-  let limit = 25;
-  for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === '--limit' && argv[i + 1]) limit = Number.parseInt(argv[i + 1] ?? '25', 10);
-  }
-  return { limit };
-}
-
 export async function runImpactCommand(
   args: AnalysisCommandArgs,
   containerFactory: (ws: string) => RepositoryContextContainer = createCliContainer
 ): Promise<unknown> {
-  const { targetType, target, file } = parseAnalysisTarget(args.argv);
-  const { limit } = parseImpactOptions(args.argv);
+  const line = readLine(IMPACT_COMMAND_SPEC, args.argv);
+  const { targetType, target, file } = parseAnalysisTarget(line);
+  const limit = numberValue(line, '--limit') ?? 25;
   const ws = args.workspace ?? process.cwd();
   logCliProgress(`Analyzing impact for ${targetType}: "${target}" in ${ws}`, args.quiet);
   const container = containerFactory(ws);

@@ -3,195 +3,197 @@
  */
 import * as fs from 'fs';
 import * as path from 'path';
-import type { ContextRequest } from '../../src/features/repository-context/domain/request/ContextRequest';
-import { CliRequestParser, type RawRequestOptions } from './cliRequestParser';
+import { CONTEXT_PREPARE_COMMAND_SPEC } from './catalog/commandCatalog';
+import { RETIRED_OPTIONS } from './catalog/retiredOptions';
+import { invalidArgument } from './errors/cliError';
+import { parseCommandLine, optionValue, numberValue, type ParsedCommandLine } from './parsing/commandLine';
+import { findOptionError, retiredError } from './parsing/optionValueValidator';
 
 export interface CliArguments {
   readonly task: string;
-  readonly request?: ContextRequest;
   readonly workspace: string;
   readonly format: 'json' | 'markdown';
   readonly pack: boolean;
   readonly output?: string;
-  readonly strategy?: 'standard' | 'fast';
+  readonly files?: readonly string[];
   readonly maxFiles?: number;
   readonly maxTokens?: number;
-  readonly explicitPaths?: readonly string[];
   readonly stdin?: boolean;
   readonly quiet?: boolean;
 }
 
-type RawOptions = RawRequestOptions & {
+const TASK_SOURCES = [
+  { key: 'stdin', flag: '--stdin' },
+  { key: 'task', flag: '--task' },
+  { key: 'taskFile', flag: '--task-file' },
+  { key: 'goal', flag: '--goal' },
+] as const;
+
+export interface ParseCliOptions {
+  /** False when no command was named: a bare text is then not taken as the task. */
+  readonly positionalTask?: boolean;
+}
+
+interface RawOptions {
+  task?: string;
+  goal?: string;
   taskFile?: string;
   workspace?: string;
   format?: string;
-  pack?: boolean;
+  pack: boolean;
   output?: string;
-  strategy?: string;
+  files: readonly string[];
   maxFiles?: number;
   maxTokens?: number;
-  explicitPaths?: string[];
-  stdin?: boolean;
-  quiet?: boolean;
-};
+  stdin: boolean;
+  quiet: boolean;
+}
 
-export function parseCliArguments(argv: readonly string[], env: NodeJS.ProcessEnv = process.env): CliArguments {
-  const raw = parseArgv(argv, env);
-  if (raw.task && raw.taskFile) {
-    throw new Error('Cannot specify both --task and --task-file');
-  }
-  if (raw.stdin && (raw.task || raw.taskFile)) {
-    throw new Error('Cannot specify --stdin together with --task or --task-file');
-  }
-  const taskFallback = raw.stdin ? readStdin() : raw.taskFile ? readTaskFile(raw.taskFile) : undefined;
-  const request = CliRequestParser.parse(raw, taskFallback);
-  const task = request.goal;
-  const workspace = raw.workspace ? path.resolve(raw.workspace) : process.cwd();
-  const format = resolveFormat(raw.format);
-  const strategy = resolveStrategy(raw.strategy);
+export function parseCliArguments(
+  argv: readonly string[],
+  env: NodeJS.ProcessEnv = process.env,
+  options: ParseCliOptions = {}
+): CliArguments {
+  const line = parseCommandLine(CONTEXT_PREPARE_COMMAND_SPEC, argv);
+  if (line.error) throw line.error;
+  const raw = toRawOptions(line);
+  applyEnvFallback(raw, env);
+  applyPositionals(line.positionals, raw, options.positionalTask ?? true);
+  return toCliArguments(raw);
+}
 
+function toRawOptions(line: ParsedCommandLine): RawOptions {
+  return {
+    task: optionValue(line, '--task'),
+    goal: optionValue(line, '--goal'),
+    taskFile: optionValue(line, '--task-file'),
+    workspace: optionValue(line, '--workspace'),
+    format: optionValue(line, '--format'),
+    pack: line.values.has('--pack'),
+    output: optionValue(line, '--output'),
+    files: [...(line.values.get('--file') ?? []), ...(line.values.get('--explicit-path') ?? [])],
+    maxFiles: numberValue(line, '--max-files'),
+    maxTokens: numberValue(line, '--max-tokens'),
+    stdin: line.values.has('--stdin'),
+    quiet: line.values.has('--quiet'),
+  };
+}
+
+function toCliArguments(raw: RawOptions): CliArguments {
+  assertSingleTaskSource(raw);
   return Object.freeze({
-    task,
-    request,
-    workspace,
-    format,
-    pack: Boolean(raw.pack),
+    task: resolveTask(raw),
+    workspace: raw.workspace ? path.resolve(raw.workspace) : process.cwd(),
+    format: resolveFormat(raw.format),
+    pack: raw.pack,
     output: raw.output ? path.resolve(raw.output) : undefined,
-    strategy,
+    files: raw.files.length > 0 ? Object.freeze([...raw.files]) : undefined,
     maxFiles: raw.maxFiles,
     maxTokens: raw.maxTokens,
-    explicitPaths: raw.explicitPaths ? Object.freeze(raw.explicitPaths) : undefined,
-    stdin: Boolean(raw.stdin),
-    quiet: Boolean(raw.quiet),
+    stdin: raw.stdin,
+    quiet: raw.quiet,
   });
 }
 
-function parseArgv(argv: readonly string[], env: NodeJS.ProcessEnv): RawOptions {
-  const options: RawOptions = {};
-  const positional: string[] = [];
-  for (let i = 0; i < argv.length; i++) {
-    const consumed = parseOptionAt(argv, i, options);
-    if (consumed > 0) i += consumed - 1;
-    else if (!argv[i].startsWith('-')) positional.push(argv[i]);
-  }
-  applyEnvFallback(options, env);
-  resolvePositionalFallback(positional, options);
-  return options;
+/** Only one place may supply the task; a second one would be dropped silently. */
+function assertSingleTaskSource(raw: RawOptions): void {
+  const given = TASK_SOURCES.filter((source) => Boolean(raw[source.key])).map((source) => source.flag);
+  if (given.length > 1) throw invalidArgument(`Cannot specify ${given[0]} together with ${given.slice(1).join(', ')}`);
 }
 
-function resolvePositionalFallback(positional: string[], opt: RawOptions): void {
-  const remaining: string[] = [];
-  for (const item of positional) {
-    if (!opt.format && (item === 'json' || item === 'markdown')) {
-      opt.format = item;
-    } else if (!opt.strategy && (item === 'standard' || item === 'fast')) {
-      opt.strategy = item;
-    } else {
-      remaining.push(item);
-    }
+function resolveTask(raw: RawOptions): string {
+  const task = (raw.goal ?? raw.task ?? readTaskInput(raw) ?? '').trim();
+  if (!task) {
+    throw invalidArgument('Either --task or --task-file must be specified', 'codeprep context prepare --task "<task>"');
   }
-  if (!opt.task && !opt.goal && remaining.length > 0) {
-    opt.task = remaining.join(' ');
+  return task;
+}
+
+function readTaskInput(raw: RawOptions): string | undefined {
+  if (raw.stdin) return readStdin();
+  return raw.taskFile ? readTaskFile(raw.taskFile) : undefined;
+}
+
+/** Positionals also carry values that npm swallowed the flag of (Windows), so format words are recognized. */
+function applyPositionals(positionals: readonly string[], opt: RawOptions, positionalTask: boolean): void {
+  const remaining = positionals.filter((item) => !takeKeyword(item, opt));
+  if (remaining.length === 0) return;
+  const hasTask = TASK_SOURCES.some((source) => Boolean(opt[source.key]));
+  if (hasTask || !positionalTask) {
+    throw invalidArgument(`Unexpected argument: ${remaining.join(' ')}. Commands come first; pass the task with --task.`);
   }
+  opt.task = remaining.join(' ');
+}
+
+/** True when the word stands for an option rather than for task text. */
+function takeKeyword(item: string, opt: RawOptions): boolean {
+  if (['standard', 'fast'].includes(item)) throw retiredStrategy(item);
+  if (opt.format || !['json', 'markdown'].includes(item)) return false;
+  opt.format = item;
+  return true;
+}
+
+function retiredStrategy(word: string) {
+  const retired = RETIRED_OPTIONS['context prepare']?.find((r) => r.name === '--strategy');
+  return retiredError(`--strategy (positional "${word}")`, retired?.replacement ?? '');
 }
 
 function applyEnvFallback(opt: RawOptions, env: NodeJS.ProcessEnv): void {
-  if (!opt.task && env.npm_config_task && env.npm_config_task !== 'true') opt.task = env.npm_config_task;
-  if (!opt.goal && env.npm_config_goal && env.npm_config_goal !== 'true') opt.goal = env.npm_config_goal;
-  if (!opt.taskFile && env.npm_config_task_file) opt.taskFile = env.npm_config_task_file;
-  if (!opt.workspace && env.npm_config_workspace) opt.workspace = env.npm_config_workspace;
-  if (!opt.format && env.npm_config_format) opt.format = env.npm_config_format;
-  if (!opt.pack && (env.npm_config_pack === 'true' || env.npm_config_pack === '')) opt.pack = true;
-  if (!opt.output && env.npm_config_output) opt.output = env.npm_config_output;
-  if (!opt.strategy && env.npm_config_strategy && env.npm_config_strategy !== 'true') {
-    opt.strategy = env.npm_config_strategy;
-  }
-  if (!opt.maxFiles && env.npm_config_max_files) opt.maxFiles = Number(env.npm_config_max_files);
-  if (!opt.maxTokens && env.npm_config_max_tokens) opt.maxTokens = Number(env.npm_config_max_tokens);
-  if (!opt.stdin && (env.npm_config_stdin === 'true' || env.npm_config_stdin === '')) opt.stdin = true;
-  if (!opt.quiet && (env.npm_config_quiet === 'true' || env.npm_config_quiet === '')) opt.quiet = true;
+  applyEnvTask(opt, env);
+  applyEnvStrings(opt, env);
+  applyEnvFlags(opt, env);
+  opt.maxFiles ??= envNumber('--max-files', env.npm_config_max_files);
+  opt.maxTokens ??= envNumber('--max-tokens', env.npm_config_max_tokens);
 }
 
-function parseOptionAt(argv: readonly string[], i: number, opt: RawOptions): number {
-  const a = argv[i];
-  if (a === '--task' && i + 1 < argv.length) { opt.task = argv[i + 1]; return 2; }
-  if (a.startsWith('--task=')) { opt.task = a.slice(7); return 1; }
-  if (a === '--goal' && i + 1 < argv.length) { opt.goal = argv[i + 1]; return 2; }
-  if (a.startsWith('--goal=')) { opt.goal = a.slice(7); return 1; }
-  if (a === '--task-file' && i + 1 < argv.length) { opt.taskFile = argv[i + 1]; return 2; }
-  if (a.startsWith('--task-file=')) { opt.taskFile = a.slice(12); return 1; }
-  return parseOptionAtSecondary(argv, i, opt);
+function applyEnvStrings(opt: RawOptions, env: NodeJS.ProcessEnv): void {
+  opt.workspace ??= envValue(env.npm_config_workspace);
+  opt.output ??= envValue(env.npm_config_output);
+  // A bare `true` means npm swallowed the flag; the value then arrives as a positional.
+  opt.format ??= envText(env.npm_config_format);
 }
 
-function parseOptionAtSecondary(argv: readonly string[], i: number, opt: RawOptions): number {
-  const a = argv[i];
-  if (a === '--intent' && i + 1 < argv.length) { opt.intent = argv[i + 1]; return 2; }
-  if (a.startsWith('--intent=')) { opt.intent = a.slice(9); return 1; }
-  if (a === '--scope' && i + 1 < argv.length) { opt.scope = argv[i + 1]; return 2; }
-  if (a.startsWith('--scope=')) { opt.scope = a.slice(8); return 1; }
-  if (a === '--scope-target' && i + 1 < argv.length) { opt.scopeTarget = argv[i + 1]; return 2; }
-  if (a.startsWith('--scope-target=')) { opt.scopeTarget = a.slice(15); return 1; }
-  if ((a === '--file' || a === '--anchor-file') && i + 1 < argv.length) {
-    opt.fileAnchors = opt.fileAnchors ?? [];
-    opt.fileAnchors.push(argv[i + 1]);
-    return 2;
-  }
-  return parseOptionAtTertiary(argv, i, opt);
+function envValue(value: string | undefined): string | undefined {
+  return value || undefined;
 }
 
-function parseOptionAtTertiary(argv: readonly string[], i: number, opt: RawOptions): number {
-  const a = argv[i];
-  if (a.startsWith('--file=') || a.startsWith('--anchor-file=')) {
-    opt.fileAnchors = opt.fileAnchors ?? [];
-    opt.fileAnchors.push(a.split('=')[1]);
-    return 1;
-  }
-  if ((a === '--symbol' || a === '--anchor-symbol') && i + 1 < argv.length) {
-    opt.symbolAnchors = opt.symbolAnchors ?? [];
-    opt.symbolAnchors.push(argv[i + 1]);
-    return 2;
-  }
-  if (a.startsWith('--symbol=') || a.startsWith('--anchor-symbol=')) {
-    opt.symbolAnchors = opt.symbolAnchors ?? [];
-    opt.symbolAnchors.push(a.split('=')[1]);
-    return 1;
-  }
-  return parseOptionAtQuaternary(argv, i, opt);
+function applyEnvFlags(opt: RawOptions, env: NodeJS.ProcessEnv): void {
+  opt.pack ||= isEnvSet(env.npm_config_pack);
+  opt.stdin ||= isEnvSet(env.npm_config_stdin);
+  opt.quiet ||= isEnvSet(env.npm_config_quiet);
 }
 
-function parseOptionAtQuaternary(argv: readonly string[], i: number, opt: RawOptions): number {
-  const a = argv[i];
-  if ((a === '--workspace' || a === '-w') && i + 1 < argv.length) { opt.workspace = argv[i + 1]; return 2; }
-  if (a.startsWith('--workspace=')) { opt.workspace = a.slice(12); return 1; }
-  if (a === '--format' && i + 1 < argv.length) { opt.format = argv[i + 1]; return 2; }
-  if (a.startsWith('--format=')) { opt.format = a.slice(9); return 1; }
-  if (a === '--strategy' && i + 1 < argv.length) { opt.strategy = argv[i + 1]; return 2; }
-  if (a.startsWith('--strategy=')) { opt.strategy = a.slice(11); return 1; }
-  if (a === '--pack') { opt.pack = true; return 1; }
-  if ((a === '--output' || a === '-o') && i + 1 < argv.length) { opt.output = argv[i + 1]; return 2; }
-  if (a.startsWith('--output=')) { opt.output = a.slice(9); return 1; }
-  return parseOptionAtQuinary(argv, i, opt);
+/** The environment supplies a task only when the command line has no task source. */
+function applyEnvTask(opt: RawOptions, env: NodeJS.ProcessEnv): void {
+  if (TASK_SOURCES.some((source) => Boolean(opt[source.key]))) return;
+  opt.task = envText(env.npm_config_task);
+  if (opt.task) return;
+  opt.goal = envText(env.npm_config_goal);
+  if (!opt.goal) opt.taskFile = env.npm_config_task_file || undefined;
 }
 
-function parseOptionAtQuinary(argv: readonly string[], i: number, opt: RawOptions): number {
-  const a = argv[i];
-  if (a === '--max-files' && i + 1 < argv.length) { opt.maxFiles = Number(argv[i + 1]); return 2; }
-  if (a.startsWith('--max-files=')) { opt.maxFiles = Number(a.slice(12)); return 1; }
-  if (a === '--max-tokens' && i + 1 < argv.length) { opt.maxTokens = Number(argv[i + 1]); return 2; }
-  if (a.startsWith('--max-tokens=')) { opt.maxTokens = Number(a.slice(13)); return 1; }
-  if (a === '--explicit-path' && i + 1 < argv.length) {
-    opt.explicitPaths = opt.explicitPaths ?? [];
-    opt.explicitPaths.push(argv[i + 1]);
-    return 2;
-  }
-  if (a.startsWith('--explicit-path=')) {
-    opt.explicitPaths = opt.explicitPaths ?? [];
-    opt.explicitPaths.push(a.slice(16));
-    return 1;
-  }
-  if (a === '--stdin') { opt.stdin = true; return 1; }
-  if (a === '--quiet') { opt.quiet = true; return 1; }
-  return 0;
+/** npm sets a bare `true` when it swallowed only the flag. */
+function envText(value: string | undefined): string | undefined {
+  return value && value !== 'true' ? value : undefined;
+}
+
+function isEnvSet(value: string | undefined): boolean {
+  return value === 'true' || value === '';
+}
+
+function envNumber(name: string, value: string | undefined): number | undefined {
+  if (!value) return undefined;
+  if (value === 'true') throw invalidArgument(`npm consumed ${name}. In PowerShell, run: npm run context '--' ...`);
+  const option = CONTEXT_PREPARE_COMMAND_SPEC.options.find((o) => o.name === name);
+  const error = option && findOptionError('context prepare', option, [value]);
+  if (error) throw error;
+  return Number(value);
+}
+
+function resolveFormat(format?: string): 'json' | 'markdown' {
+  if (!format || format === 'json') return 'json';
+  if (format === 'markdown') return 'markdown';
+  throw invalidArgument(`Invalid format: ${format}. Supported formats are 'json' or 'markdown'`);
 }
 
 function readStdin(): string {
@@ -204,18 +206,6 @@ function readStdin(): string {
 
 function readTaskFile(filePath: string): string {
   const p = path.resolve(filePath);
-  if (!fs.existsSync(p)) throw new Error(`Task file not found: ${p}`);
+  if (!fs.existsSync(p) || !fs.statSync(p).isFile()) throw invalidArgument(`Task file not found: ${p}`);
   return fs.readFileSync(p, 'utf-8').trim();
-}
-
-function resolveFormat(format?: string): 'json' | 'markdown' {
-  if (!format || format === 'json') return 'json';
-  if (format === 'markdown') return 'markdown';
-  throw new Error(`Invalid format: ${format}. Supported formats are 'json' or 'markdown'`);
-}
-
-function resolveStrategy(strat?: string): 'standard' | 'fast' | undefined {
-  if (!strat) return undefined;
-  if (strat === 'standard' || strat === 'fast') return strat;
-  throw new Error(`Invalid strategy: ${strat}. Supported strategies are 'standard', 'fast'`);
 }

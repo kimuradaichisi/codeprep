@@ -63,7 +63,6 @@ describe('CLI / MCP Parity Oracle', () => {
 
     const mcpRes = await handlePrepareContext(sharedContainer, {
       task: 'Fix payment retry policy',
-      strategy: 'fast',
     });
 
     const cliRes = (await runContextCommand(

@@ -1,212 +1,107 @@
 /*
  * Copyright 2026 CodePrep Contributors
  */
-import { CANONICAL_COMMAND_CATALOG, COMMANDS_COMMAND_SPEC } from './catalog/commandCatalog';
+import { CANONICAL_COMMAND_CATALOG } from './catalog/commandCatalog';
+import type { CliCommandSpec } from './catalog/cliSpec';
 import { renderGlobalHelp, renderCommandHelp } from './catalog/catalogRenderer';
-import { runCommandsCommand } from './commands/commandsCommand';
-import { runStatusCommand } from './commands/statusCommand';
-import { runContextPrepareCommand } from './commands/contextCommand';
-import { runContextPackCommand } from './commands/contextPackCommand';
-import { runInspectCommand, runRelatedCommand, runImpactCommand } from './commands/analysisCommands';
-import { parseCliArguments } from './argumentParser';
-import { CliError, CLI_EXIT_CODES, createStructuredErrorResponse, resolveExitCode } from './errors/cliError';
+import { CliError, createStructuredErrorResponse, resolveExitCode, invalidArgument } from './errors/cliError';
 import { logCliError, writeCliResult } from './io/cliOutput';
-import type { AdaptiveStrategyOverride } from '../../src/features/repository-context/domain/discovery/ContextConfidence';
+import { parseCommandLine, type ParsedCommandLine } from './parsing/commandLine';
+import { COMMAND_RUNNERS, type ContainerFactory } from './routes';
 
 import { CODEPREP_CLI_VERSION } from './version';
 import { createCliContainer } from './composition';
-import type { RepositoryContextContainer } from '../../src/features/repository-context/infrastructure/composition/RepositoryContextContainer';
+
+interface CliRoute {
+  readonly spec: CliCommandSpec;
+  readonly args: readonly string[];
+  /** False when the command line names no command (`codeprep --task ...`). */
+  readonly named: boolean;
+  /** True when a bare text may be the task. */
+  readonly positionalTask: boolean;
+}
 
 export async function dispatchCli(
   argv: readonly string[],
-  containerFactory: (ws: string) => RepositoryContextContainer = createCliContainer
+  containerFactory: ContainerFactory = createCliContainer
 ): Promise<void> {
   const isJsonMode = detectJsonMode(argv);
   try {
-    if (isVersionRequest(argv)) {
-      const output = isJsonMode
-        ? JSON.stringify({ version: CODEPREP_CLI_VERSION }, null, 2)
-        : `codeprep ${CODEPREP_CLI_VERSION}`;
-      writeCliResult(output);
-      return;
-    }
-    if (isGlobalHelpRequest(argv)) {
+    if (argv.length === 0) {
       writeCliResult(renderGlobalHelp(CANONICAL_COMMAND_CATALOG));
       return;
     }
-    await routeCommand(argv, containerFactory);
+    await runRoute(resolveRoute(argv), containerFactory, isJsonMode);
   } catch (err: unknown) {
     handleDispatchError(err, isJsonMode);
   }
 }
 
-type RouteHandler = (
-  argv: readonly string[],
-  containerFactory: (ws: string) => RepositoryContextContainer
-) => Promise<void> | void;
-
-const COMMAND_ROUTES: Readonly<Record<string, RouteHandler>> = {
-  commands: (argv) => handleCommandsRoute(argv.slice(1)),
-  status: (argv, factory) => handleStatusRoute(argv.slice(1), factory),
-  context: (argv, factory) => handleContextRoute(argv[1], argv.slice(2), factory),
-  inspect: (argv, factory) => handleInspectRoute(argv.slice(1), factory),
-  related: (argv, factory) => handleRelatedRoute(argv.slice(1), factory),
-  impact: (argv, factory) => handleImpactRoute(argv.slice(1), factory),
-};
-
-async function routeCommand(
-  argv: readonly string[],
-  containerFactory: (ws: string) => RepositoryContextContainer
-): Promise<void> {
-  const first = argv[0];
-  const handler = first && Object.prototype.hasOwnProperty.call(COMMAND_ROUTES, first)
-    ? COMMAND_ROUTES[first]
-    : undefined;
-  if (handler) {
-    await handler(argv, containerFactory);
+async function runRoute(route: CliRoute, containerFactory: ContainerFactory, isJsonMode: boolean): Promise<void> {
+  const line = parseCommandLine(route.spec, route.args);
+  const information = renderInformation(route, line, isJsonMode);
+  if (information !== undefined) {
+    writeCliResult(information);
     return;
   }
-  await handleLegacyContextFallback(argv, containerFactory);
+  if (line.error) throw line.error;
+  const run = COMMAND_RUNNERS[route.spec.name];
+  if (!run) throw new Error(`No handler for command: ${route.spec.name}`);
+  await run({ line, args: route.args, positionalTask: route.positionalTask }, containerFactory);
 }
 
-function handleCommandsRoute(subArgs: readonly string[]): void {
-  if (hasHelpFlag(subArgs)) {
-    writeCliResult(renderCommandHelp(COMMANDS_COMMAND_SPEC));
-    return;
-  }
-  const json = subArgs.includes('--json') || subArgs.includes('--format=json');
-  const format = subArgs.includes('--format') ? subArgs[subArgs.indexOf('--format') + 1] : undefined;
-  runCommandsCommand({ json, format });
+/** --version and --help answer without running the command. */
+function renderInformation(route: CliRoute, line: ParsedCommandLine, isJsonMode: boolean): string | undefined {
+  if (line.values.has('--version')) return renderVersion(isJsonMode);
+  if (!line.values.has('--help')) return undefined;
+  return route.named ? renderCommandHelp(route.spec) : renderGlobalHelp(CANONICAL_COMMAND_CATALOG);
 }
 
-async function handleStatusRoute(
-  subArgs: readonly string[],
-  containerFactory: (ws: string) => RepositoryContextContainer
-): Promise<void> {
-  const spec = CANONICAL_COMMAND_CATALOG.find((c) => c.name === 'status')!;
-  if (hasHelpFlag(subArgs)) {
-    writeCliResult(renderCommandHelp(spec));
-    return;
-  }
-  const ws = extractOptionValue(subArgs, '--workspace', '-w');
-  const fmt = extractOptionValue(subArgs, '--format');
-  const out = extractOptionValue(subArgs, '--output', '-o');
-  const quiet = subArgs.includes('--quiet');
-  await runStatusCommand({ workspace: ws, format: fmt, output: out, quiet }, containerFactory);
+function renderVersion(isJsonMode: boolean): string {
+  return isJsonMode
+    ? JSON.stringify({ version: CODEPREP_CLI_VERSION }, null, 2)
+    : `codeprep ${CODEPREP_CLI_VERSION}`;
 }
 
-async function handleContextRoute(
-  sub: string | undefined,
-  subArgs: readonly string[],
-  containerFactory: (ws: string) => RepositoryContextContainer
-): Promise<void> {
-  if (sub === 'pack') {
-    await handleContextPack(subArgs, containerFactory);
-    return;
+function resolveRoute(argv: readonly string[]): CliRoute {
+  const first = argv[0] ?? '';
+  if (first === 'context') return resolveContextRoute(argv.slice(1));
+  const spec = CANONICAL_COMMAND_CATALOG.find((c) => c.name === first);
+  return spec ? namedRoute(spec, argv.slice(1)) : resolveCommandlessRoute(argv);
+}
+
+function resolveCommandlessRoute(argv: readonly string[]): CliRoute {
+  const first = argv[0] ?? '';
+  if (!first.startsWith('-') && !isTaskFlagTakenByNpm()) {
+    throw invalidArgument(`Unknown command: ${first}. To prepare context, use --task "<task>".`);
   }
-  if (sub === 'prepare') {
-    await handleContextPrepare(subArgs, containerFactory);
-    return;
+  return { spec: findSpec('context prepare'), args: argv, named: false, positionalTask: isTaskFlagTakenByNpm() };
+}
+
+function namedRoute(spec: CliCommandSpec, args: readonly string[]): CliRoute {
+  return { spec, args, named: true, positionalTask: true };
+}
+
+function resolveContextRoute(args: readonly string[]): CliRoute {
+  const sub = args[0];
+  if (sub === 'pack' || sub === 'prepare') {
+    return namedRoute(findSpec(`context ${sub}`), args.slice(1));
   }
   if (sub && !sub.startsWith('-')) {
-    throw new CliError({
-      message: `Unknown context subcommand: ${sub}`,
-      exitCode: CLI_EXIT_CODES.INVALID_ARGUMENTS,
-      errorCode: 'INVALID_ARGUMENTS',
-      suggestedAction: 'codeprep context prepare --help',
-    });
+    throw invalidArgument(`Unknown context subcommand: ${sub}`, 'codeprep context prepare --help');
   }
-  const rest = sub ? [sub, ...subArgs] : subArgs;
-  await handleContextPrepare(rest, containerFactory);
+  return namedRoute(findSpec('context prepare'), args);
 }
 
-async function handleContextPrepare(
-  args: readonly string[],
-  containerFactory: (ws: string) => RepositoryContextContainer
-): Promise<void> {
-  const spec = CANONICAL_COMMAND_CATALOG.find((c) => c.name === 'context prepare')!;
-  if (hasHelpFlag(args)) {
-    writeCliResult(renderCommandHelp(spec));
-    return;
-  }
-  const parsed = parseCliArguments(args);
-  await runContextPrepareCommand(parsed, containerFactory);
+/** `npm run context --task "..."` can leave only the task text, with the flag kept in the environment. */
+function isTaskFlagTakenByNpm(): boolean {
+  return process.env.npm_config_task !== undefined || process.env.npm_config_goal !== undefined;
 }
 
-async function handleContextPack(
-  args: readonly string[],
-  containerFactory: (ws: string) => RepositoryContextContainer
-): Promise<void> {
-  const spec = CANONICAL_COMMAND_CATALOG.find((c) => c.name === 'context pack')!;
-  if (hasHelpFlag(args)) {
-    writeCliResult(renderCommandHelp(spec));
-    return;
-  }
-  const task = extractOptionValue(args, '--task');
-  const files = extractRepeatedOptionValues(args, '--file', '-f');
-  const tokenLimitStr = extractOptionValue(args, '--token-limit');
-  const strategy = extractOptionValue(args, '--strategy');
-  const format = extractOptionValue(args, '--format') as 'json' | 'markdown' | undefined;
-  const workspace = extractOptionValue(args, '--workspace', '-w');
-  const output = extractOptionValue(args, '--output', '-o');
-  const quiet = args.includes('--quiet');
-  await runContextPackCommand({
-    task,
-    files,
-    tokenLimit: tokenLimitStr ? Number(tokenLimitStr) : undefined,
-    strategy: strategy as AdaptiveStrategyOverride | undefined,
-    format,
-    workspace,
-    output,
-    quiet,
-  }, containerFactory);
-}
-
-function extractCommonAnalysisArgs(args: readonly string[]): { ws?: string; fmt?: string; out?: string; quiet: boolean } {
-  return {
-    ws: extractOptionValue(args, '--workspace', '-w'),
-    fmt: extractOptionValue(args, '--format'),
-    out: extractOptionValue(args, '--output', '-o'),
-    quiet: args.includes('--quiet'),
-  };
-}
-
-async function handleInspectRoute(args: readonly string[], factory: (ws: string) => RepositoryContextContainer): Promise<void> {
-  const spec = CANONICAL_COMMAND_CATALOG.find((c) => c.name === 'inspect')!;
-  if (hasHelpFlag(args)) {
-    writeCliResult(renderCommandHelp(spec));
-    return;
-  }
-  const c = extractCommonAnalysisArgs(args);
-  await runInspectCommand({ argv: args, workspace: c.ws, format: c.fmt, output: c.out, quiet: c.quiet }, factory);
-}
-
-async function handleRelatedRoute(args: readonly string[], factory: (ws: string) => RepositoryContextContainer): Promise<void> {
-  const spec = CANONICAL_COMMAND_CATALOG.find((c) => c.name === 'related')!;
-  if (hasHelpFlag(args)) {
-    writeCliResult(renderCommandHelp(spec));
-    return;
-  }
-  const c = extractCommonAnalysisArgs(args);
-  await runRelatedCommand({ argv: args, workspace: c.ws, format: c.fmt, output: c.out, quiet: c.quiet }, factory);
-}
-
-async function handleImpactRoute(args: readonly string[], factory: (ws: string) => RepositoryContextContainer): Promise<void> {
-  const spec = CANONICAL_COMMAND_CATALOG.find((c) => c.name === 'impact')!;
-  if (hasHelpFlag(args)) {
-    writeCliResult(renderCommandHelp(spec));
-    return;
-  }
-  const c = extractCommonAnalysisArgs(args);
-  await runImpactCommand({ argv: args, workspace: c.ws, format: c.fmt, output: c.out, quiet: c.quiet }, factory);
-}
-
-async function handleLegacyContextFallback(
-  argv: readonly string[],
-  containerFactory: (ws: string) => RepositoryContextContainer
-): Promise<void> {
-  const parsed = parseCliArguments(argv);
-  await runContextPrepareCommand(parsed, containerFactory);
+function findSpec(name: string): CliCommandSpec {
+  const spec = CANONICAL_COMMAND_CATALOG.find((c) => c.name === name);
+  if (!spec) throw new Error(`Command is not in the catalog: ${name}`);
+  return spec;
 }
 
 function handleDispatchError(err: unknown, isJsonMode: boolean): void {
@@ -217,6 +112,7 @@ function handleDispatchError(err: unknown, isJsonMode: boolean): void {
   } else {
     const message = err instanceof Error ? err.message : String(err);
     logCliError(message);
+    if (err instanceof CliError && err.suggestedAction) logCliError(`Next: ${err.suggestedAction}`);
   }
   process.exitCode = exitCode;
 }
@@ -226,40 +122,4 @@ function detectJsonMode(argv: readonly string[]): boolean {
   const fmtIdx = argv.indexOf('--format');
   if (fmtIdx !== -1 && argv[fmtIdx + 1] === 'json') return true;
   return process.env.npm_config_format === 'json';
-}
-
-function isGlobalHelpRequest(argv: readonly string[]): boolean {
-  return argv.length === 0 || (argv.length === 1 && hasHelpFlag(argv));
-}
-
-function isVersionRequest(argv: readonly string[]): boolean {
-  return argv.includes('--version') || argv.includes('-v');
-}
-
-function hasHelpFlag(args: readonly string[]): boolean {
-  return args.includes('--help') || args.includes('-h');
-}
-
-function extractOptionValue(args: readonly string[], flag: string, alias?: string): string | undefined {
-  for (let i = 0; i < args.length; i++) {
-    if (args[i] === flag || (alias && args[i] === alias)) {
-      return args[i + 1];
-    }
-    if (args[i].startsWith(`${flag}=`)) {
-      return args[i].slice(flag.length + 1);
-    }
-  }
-  return undefined;
-}
-
-function extractRepeatedOptionValues(args: readonly string[], flag: string, alias?: string): string[] {
-  const res: string[] = [];
-  for (let i = 0; i < args.length; i++) {
-    if ((args[i] === flag || (alias && args[i] === alias)) && i + 1 < args.length) {
-      res.push(args[i + 1]);
-    } else if (args[i].startsWith(`${flag}=`)) {
-      res.push(args[i].slice(flag.length + 1));
-    }
-  }
-  return res;
 }

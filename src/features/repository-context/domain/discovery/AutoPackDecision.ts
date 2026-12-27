@@ -41,3 +41,18 @@ export function resolveAutoPackDecision(
   }
   return createDecision('MANUAL_SELECTION_REQUIRED', true, resolveStrategy(confidence.level), Object.freeze([]));
 }
+
+/**
+ * Decides on the `evaluated` candidates when only `returned` is shown to the caller.
+ * A file that is not shown is never packed: the caller has to select instead.
+ */
+export function resolveAutoPackDecisionWithin(
+  confidence: ContextConfidence,
+  evaluated: readonly EnrichedEntryPointCandidate[],
+  returned: readonly EnrichedEntryPointCandidate[]
+): AutoPackDecision {
+  const decision = resolveAutoPackDecision(confidence, evaluated);
+  const shown = new Set(returned.map((c) => c.candidate.relativePath));
+  const allShown = decision.autoSelectedEntryPoints.every((path) => shown.has(path));
+  return allShown ? decision : resolveAutoPackDecision(confidence, []);
+}

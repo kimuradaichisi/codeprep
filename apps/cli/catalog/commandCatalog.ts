@@ -8,6 +8,15 @@ export const TEXT_JSON_FORMATS: readonly CliOutputFormat[] = Object.freeze(['tex
 export const JSON_TEXT_FORMATS: readonly CliOutputFormat[] = Object.freeze(['json', 'text']);
 export const JSON_MARKDOWN_FORMATS: readonly CliOutputFormat[] = Object.freeze(['json', 'markdown']);
 
+export const JSON_ONLY_FORMATS: readonly CliOutputFormat[] = Object.freeze(['json']);
+
+/** Options accepted by every command. */
+export const GLOBAL_OPTIONS: readonly CliOptionSpec[] = Object.freeze([
+  { name: '--help', alias: '-h', type: 'boolean', description: 'Show help information.' },
+  { name: '--version', alias: '-v', type: 'boolean', description: 'Show version number.' },
+  { name: '--json', type: 'boolean', description: 'Report errors as structured JSON on stdout.' },
+]);
+
 export const COMMON_EXIT_CODES: readonly CliExitCodeSpec[] = Object.freeze([
   { code: CLI_EXIT_CODES.SUCCESS, meaning: 'SUCCESS', description: 'Command executed successfully.' },
   { code: CLI_EXIT_CODES.UNEXPECTED_FAILURE, meaning: 'UNEXPECTED_FAILURE', description: 'Internal runtime error or unhandled exception.' },
@@ -67,20 +76,17 @@ export const STATUS_COMMAND_SPEC: CliCommandSpec = Object.freeze({
 });
 
 const CONTEXT_PREPARE_OPTIONS: readonly CliOptionSpec[] = Object.freeze([
-  { name: '--task', type: 'string', description: 'Task or bug description (required unless --task-file or --stdin is used).' },
+  { name: 'task', type: 'string', description: 'Task text as a positional argument (`context prepare` only; same as --task).' },
+  { name: '--task', type: 'string', verbatim: true, description: 'Task or bug description (required unless --task-file or --stdin is used).' },
   { name: '--task-file', type: 'string', description: 'Path to a file containing the task description.' },
-  { name: '--goal', type: 'string', description: 'Explicit goal description (synonym for --task).' },
+  { name: '--goal', type: 'string', verbatim: true, description: 'Explicit goal description (synonym for --task).' },
   { name: '--stdin', type: 'boolean', description: 'Read task description from standard input.' },
   { name: '--format', type: 'string', description: 'Output format (json, markdown).', choices: ['json', 'markdown'], defaultValue: 'json' },
-  { name: '--strategy', type: 'string', description: 'Preparation strategy (standard, fast).', choices: ['standard', 'fast'] },
   { name: '--pack', type: 'boolean', description: 'Include packed file contents alongside candidate metadata.' },
-  { name: '--intent', type: 'string', description: 'Context intent mode.', choices: ['change', 'review', 'understand', 'impact', 'investigate', 'document', 'test'], defaultValue: 'change' },
-  { name: '--scope', type: 'string', description: 'Scope restriction (auto, repo, dir, file, feature).', defaultValue: 'auto' },
-  { name: '--scope-target', type: 'string', description: 'Target path or feature name for scoped searches.' },
-  { name: '--file', alias: '--anchor-file', type: 'string', description: 'Anchor file path (can be specified multiple times).' },
-  { name: '--symbol', alias: '--anchor-symbol', type: 'string', description: 'Anchor symbol name (can be specified multiple times).' },
-  { name: '--max-files', type: 'number', description: 'Maximum number of candidate files to return.' },
-  { name: '--max-tokens', type: 'number', description: 'Budget token limit for packaged content.' },
+  { name: '--file', alias: '--anchor-file', type: 'string', repeatable: true, description: 'Workspace-relative file to pin as a candidate (can be specified multiple times).' },
+  { name: '--explicit-path', type: 'string', repeatable: true, description: 'Synonym for --file.' },
+  { name: '--max-files', type: 'number', description: 'Maximum number of candidate files to return.', defaultValue: 10 },
+  { name: '--max-tokens', type: 'number', description: 'Token limit reported for the context pack (shown with --pack). The pack is not trimmed; exceeding it only sets withinLimit to false.', defaultValue: 40000 },
   { name: '--workspace', alias: '-w', type: 'string', description: 'Target workspace root directory.' },
   { name: '--output', alias: '-o', type: 'string', description: 'Write output directly to file path.' },
   { name: '--quiet', type: 'boolean', description: 'Suppress non-essential progress output on stderr.' },
@@ -106,10 +112,10 @@ export const CONTEXT_PREPARE_COMMAND_SPEC: CliCommandSpec = Object.freeze({
 });
 
 const CONTEXT_PACK_OPTIONS: readonly CliOptionSpec[] = Object.freeze([
-  { name: '--task', type: 'string', required: true, description: 'Task or bug description.' },
-  { name: '--file', alias: '-f', type: 'string', required: true, description: 'Relative path of file to pack (can be specified multiple times).' },
-  { name: '--token-limit', type: 'number', description: 'Token budget for context pack (default: 40000).' },
-  { name: '--strategy', type: 'string', description: 'Packaging strategy (auto, fast, standard, expanded).', choices: ['auto', 'fast', 'standard', 'expanded'], defaultValue: 'auto' },
+  { name: '--task', type: 'string', required: true, verbatim: true, description: 'Task or bug description.' },
+  { name: '--file', alias: '-f', type: 'string', required: true, repeatable: true, description: 'Relative path of file to pack (can be specified multiple times).' },
+  { name: '--token-limit', type: 'number', description: 'Token limit for the context pack (default: 40000). The pack is not trimmed; exceeding it only sets withinLimit to false.' },
+  { name: '--strategy', type: 'string', description: 'Packaging strategy (fast, standard, expanded).', choices: ['fast', 'standard', 'expanded'], defaultValue: 'standard' },
   { name: '--format', type: 'string', description: 'Output format (json, markdown).', choices: ['json', 'markdown'], defaultValue: 'json' },
   { name: '--workspace', alias: '-w', type: 'string', description: 'Target workspace root directory.' },
   { name: '--output', alias: '-o', type: 'string', description: 'Write output directly to file path.' },
@@ -125,7 +131,7 @@ export const CONTEXT_PACK_COMMAND_SPEC: CliCommandSpec = Object.freeze({
   options: CONTEXT_PACK_OPTIONS,
   outputFormats: JSON_MARKDOWN_FORMATS,
   defaultFormat: 'json',
-  exitCodes: COMMON_EXIT_CODES,
+  exitCodes: CONTEXT_EXIT_CODES,
   examples: Object.freeze([
     { description: 'Build context pack for explicit files', command: 'codeprep context pack --task "Refactor checkout" --file src/checkout.ts' },
   ]),
@@ -134,9 +140,10 @@ export const CONTEXT_PACK_COMMAND_SPEC: CliCommandSpec = Object.freeze({
 });
 
 const ANALYSIS_COMMON_OPTIONS: readonly CliOptionSpec[] = Object.freeze([
-  { name: '--file', type: 'string', description: 'Optional declaring file path for symbol targets.' },
+  { name: '--file', type: 'string', description: 'Declaring file path (only with --type symbol).' },
   { name: '--workspace', alias: '-w', type: 'string', description: 'Target workspace root directory.' },
-  { name: '--format', type: 'string', description: 'Output format (json, text).', choices: ['json', 'text'], defaultValue: 'json' },
+  { name: '--format', type: 'string', description: 'Output format (json).', choices: ['json'], defaultValue: 'json' },
+  { name: '--target', alias: '-t', type: 'string', description: 'Target file path or symbol name (same as the positional target).' },
   { name: '--output', alias: '-o', type: 'string', description: 'Write output directly to file path.' },
   { name: '--quiet', type: 'boolean', description: 'Suppress stderr diagnostics.' },
 ]);
@@ -157,7 +164,7 @@ export const INSPECT_COMMAND_SPEC: CliCommandSpec = Object.freeze({
     { name: '--type', type: 'string' as const, description: 'Target type (file, symbol).', choices: ['file', 'symbol'], defaultValue: 'file' },
     ...ANALYSIS_COMMON_OPTIONS,
   ]),
-  outputFormats: JSON_TEXT_FORMATS,
+  outputFormats: JSON_ONLY_FORMATS,
   defaultFormat: 'json',
   exitCodes: ANALYSIS_EXIT_CODES,
   examples: Object.freeze([
@@ -179,11 +186,10 @@ export const RELATED_COMMAND_SPEC: CliCommandSpec = Object.freeze({
     { name: 'target', type: 'string' as const, required: true, description: 'Target file path or symbol name.' },
     { name: '--type', type: 'string' as const, description: 'Target type (file, symbol).', choices: ['file', 'symbol'], defaultValue: 'file' },
     { name: '--direction', type: 'string' as const, description: 'Traversal direction.', choices: ['both', 'outgoing', 'incoming'], defaultValue: 'both' },
-    { name: '--depth', type: 'number' as const, description: 'Traversal depth limit (1-2).', defaultValue: 1 },
     { name: '--limit', type: 'number' as const, description: 'Max related candidates to return.', defaultValue: 20 },
     ...ANALYSIS_COMMON_OPTIONS,
   ]),
-  outputFormats: JSON_TEXT_FORMATS,
+  outputFormats: JSON_ONLY_FORMATS,
   defaultFormat: 'json',
   exitCodes: ANALYSIS_EXIT_CODES,
   examples: Object.freeze([
@@ -207,7 +213,7 @@ export const IMPACT_COMMAND_SPEC: CliCommandSpec = Object.freeze({
     { name: '--limit', type: 'number' as const, description: 'Max impact candidates to return.', defaultValue: 25 },
     ...ANALYSIS_COMMON_OPTIONS,
   ]),
-  outputFormats: JSON_TEXT_FORMATS,
+  outputFormats: JSON_ONLY_FORMATS,
   defaultFormat: 'json',
   exitCodes: ANALYSIS_EXIT_CODES,
   examples: Object.freeze([

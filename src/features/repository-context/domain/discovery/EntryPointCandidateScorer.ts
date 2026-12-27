@@ -176,6 +176,16 @@ export const sortEntryPointCandidates = (
   );
 };
 
+/** Cuts the list to `limit`, but never drops a candidate the caller pinned. Order is unchanged. */
+export const limitKeepingPinned = (
+  candidates: readonly EntryPointCandidate[],
+  limit: number
+): readonly EntryPointCandidate[] => {
+  let room = limit - candidates.filter((c) => c.reasons.includes('manualPin')).length;
+  const kept = candidates.filter((c) => c.reasons.includes('manualPin') || room-- > 0);
+  return Object.freeze(kept.map((c, idx) => ({ ...c, rank: idx + 1 })));
+};
+
 export const filterEntryPointCandidates = (
   candidates: readonly EntryPointCandidate[],
   maxCandidates = 20
@@ -185,7 +195,7 @@ export const filterEntryPointCandidates = (
   return Object.freeze(sorted.slice(0, maxCandidates));
 };
 
-const isIgnoredCandidate = (path: string): boolean => {
+export const isIgnoredCandidate = (path: string): boolean => {
   const lower = path.toLowerCase();
   return (
     lower.startsWith('node_modules/') ||

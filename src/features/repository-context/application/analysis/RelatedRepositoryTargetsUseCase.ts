@@ -175,6 +175,9 @@ async function collectRelatedCandidates(
   return aggregateCandidates(rawItems, limit);
 }
 
+/** The depth is not selectable. The result keeps the field for contract compatibility. */
+const RESULT_DEPTH = 1;
+
 export class RelatedRepositoryTargetsUseCase {
   constructor(private readonly ports: RepositoryAnalysisPorts) {}
 
@@ -189,7 +192,6 @@ export class RelatedRepositoryTargetsUseCase {
       input.file
     );
     const dir = input.direction ?? 'both';
-    const depth = Math.min(Math.max(input.depth ?? 1, 1), 2);
     const limit = input.limit ?? 20;
     const candidates = await collectRelatedCandidates(target, dir, limit, search.ports);
 
@@ -203,7 +205,7 @@ export class RelatedRepositoryTargetsUseCase {
       },
       target,
       direction: dir,
-      depth,
+      depth: RESULT_DEPTH,
       count: candidates.length,
       candidates: Object.freeze(candidates),
       warnings: search.warnings(),

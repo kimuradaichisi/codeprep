@@ -122,7 +122,7 @@ CLI は、`--json` または `--format json` を指定した実行でエラー�
 }
 ```
 
-- **`code`**: 安定したエラーコード（`UNEXPECTED_FAILURE`, `INVALID_ARGUMENTS`, `TARGET_NOT_FOUND`, `AMBIGUOUS_SYMBOL`, `SEARCH_UNAVAILABLE` 等）。`SEARCH_UNAVAILABLE` は、テキスト検索を実行できずシンボルの有無を判断できない場合です（終了コード 1。MCP では `Error: SEARCH_UNAVAILABLE: ...`）。
+- **`code`**: 安定したエラーコード（`UNEXPECTED_FAILURE`, `INVALID_ARGUMENTS`, `REPOSITORY_UNAVAILABLE`, `TARGET_NOT_FOUND`, `AMBIGUOUS_SYMBOL`, `SEARCH_UNAVAILABLE` 等）。`SEARCH_UNAVAILABLE` は、テキスト検索を実行できずシンボルの有無を判断できない場合です（終了コード 1。MCP では `Error: SEARCH_UNAVAILABLE: ...`）。
 - **`suggestedAction`**: AI エージェントが自己回復するための手がかり。CLI コマンドの例、または次の操作を説明する文章。
 
 ---
@@ -168,7 +168,7 @@ interface RelatedTargetsResult {
   readonly repository: { readonly id: string; readonly root: string; readonly rootPath?: string };
   readonly target: ResolvedTargetDto;
   readonly direction: 'outgoing' | 'incoming' | 'both';
-  readonly depth: number;
+  readonly depth: number; // 常に 1（指定は廃止。互換のためにフィールドを残す）
   readonly count: number;
   readonly candidates: readonly CanonicalCandidateDto[];
   readonly warnings: readonly string[];

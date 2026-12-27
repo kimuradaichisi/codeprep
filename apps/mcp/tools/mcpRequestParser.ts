@@ -2,29 +2,26 @@
 /*
  * Copyright 2026 CodePrep Contributors
  */
-import type { ContextRequest, ContextBudgetOverride } from '../../../src/features/repository-context/domain/request/ContextRequest';
-import { createContextRequest } from '../../../src/features/repository-context/domain/request/ContextRequest';
-import type { ContextIntent } from '../../../src/features/repository-context/domain/request/ContextIntent';
-import { isValidContextIntent } from '../../../src/features/repository-context/domain/request/ContextIntent';
-import type { ContextAnchor } from '../../../src/features/repository-context/domain/request/ContextAnchor';
-import {
-  createFileAnchor,
-  createSymbolAnchor,
-  createTextAnchor,
-  createDirectoryAnchor,
-} from '../../../src/features/repository-context/domain/request/ContextAnchor';
-import type { ContextScope } from '../../../src/features/repository-context/domain/request/ContextScope';
 
 export interface ParsedMcpPrepareInput {
-  readonly request: ContextRequest;
   readonly task: string;
-  readonly strategy?: 'fast' | 'standard';
-  readonly budget?: ContextBudgetOverride;
-  readonly explicitPaths?: readonly string[];
-  readonly maxCandidates?: number;
-  readonly enrichTopN?: number;
+  /** Files from `anchors` and `explicitPaths`, not yet checked against the workspace. */
+  readonly pinnedPaths?: readonly string[];
+  readonly maxCandidates: number;
+  readonly enrichTopN: number;
+  readonly tokenLimit: number;
+}
+
+interface McpBudget {
+  readonly maxFiles?: number;
   readonly tokenLimit?: number;
 }
+
+const RETIRED_INPUTS: Readonly<Record<string, string>> = {
+  intent: 'Describe the intent in the task text.',
+  scope: 'Name the area in the task text, or pin files with explicitPaths.',
+  strategy: 'The strategy follows the confidence; codeprep_build_context_pack selects one explicitly.',
+};
 
 export class McpRequestParser {
   public static parse(raw: unknown): ParsedMcpPrepareInput {
@@ -32,115 +29,70 @@ export class McpRequestParser {
       throw new Error('Input must be an object');
     }
     const val = raw as Record<string, unknown>;
-    const goal = this.resolveGoal(val);
+    this.assertNoRetiredInput(val);
     const budget = this.resolveBudget(val.budget);
-    const explicitPaths = this.resolveExplicitPaths(val.explicitPaths);
-    const request = createContextRequest({
-      intent: this.resolveIntent(val.intent),
-      goal,
-      anchors: this.resolveAnchors(val),
-      scope: this.resolveScope(val.scope),
-      budget,
+    return Object.freeze({
+      task: this.resolveGoal(val),
+      pinnedPaths: this.resolvePinnedPaths(val),
+      maxCandidates: this.resolveMaxCandidates(val.maxCandidates, budget.maxFiles),
+      enrichTopN: typeof val.enrichTopN === 'number' ? Math.max(val.enrichTopN, 1) : 5,
+      tokenLimit: this.resolveTokenLimit(val.tokenLimit, budget.tokenLimit),
     });
-    return this.buildResult(val, request, goal, budget, explicitPaths);
   }
 
-  private static buildResult(
-    val: Record<string, unknown>,
-    request: ContextRequest,
-    goal: string,
-    budget?: ContextBudgetOverride,
-    explicitPaths?: readonly string[]
-  ): ParsedMcpPrepareInput {
-    const strategy = this.resolveStrategy(val.strategy);
-    const defaultTokenLimit = budget?.tokenLimit ?? 40000;
-    return Object.freeze({
-      request,
-      task: goal,
-      strategy,
-      budget,
-      explicitPaths,
-      maxCandidates: typeof val.maxCandidates === 'number' ? Math.min(Math.max(val.maxCandidates, 1), 50) : 10,
-      enrichTopN: typeof val.enrichTopN === 'number' ? Math.max(val.enrichTopN, 1) : 5,
-      tokenLimit: typeof val.tokenLimit === 'number' ? Math.max(val.tokenLimit, 1000) : defaultTokenLimit,
-    });
+  private static resolveTokenLimit(tokenLimit: unknown, budgetLimit = 40000): number {
+    return typeof tokenLimit === 'number' ? Math.max(tokenLimit, 1000) : budgetLimit;
+  }
+
+  private static assertNoRetiredInput(val: Record<string, unknown>): void {
+    for (const [name, replacement] of Object.entries(RETIRED_INPUTS)) {
+      if (val[name] !== undefined) {
+        throw new Error(`Input "${name}" was retired and is no longer accepted. ${replacement}`);
+      }
+    }
   }
 
   private static resolveGoal(val: Record<string, unknown>): string {
-    const rawGoal = typeof val.goal === 'string' && val.goal.trim() ? val.goal.trim() : undefined;
-    const rawTask = typeof val.task === 'string' && val.task.trim() ? val.task.trim() : undefined;
-    const candidate = rawGoal ?? rawTask;
+    const candidate = this.toText(val.goal) ?? this.toText(val.task);
     if (!candidate) {
       throw new Error('Field task must be a non-empty string');
     }
     return candidate;
   }
 
-  private static resolveIntent(intentRaw: unknown): ContextIntent {
-    if (typeof intentRaw !== 'string' || !intentRaw.trim()) return 'change';
-    const normalized = intentRaw.trim().toLowerCase();
-    if (!isValidContextIntent(normalized)) {
-      throw new Error(`Invalid intent: ${intentRaw}. Supported intents: change, review, understand, impact, investigate, document, test`);
-    }
-    return normalized;
+  private static toText(value: unknown): string | undefined {
+    return typeof value === 'string' && value.trim() ? value.trim() : undefined;
   }
 
-  private static resolveAnchors(val: Record<string, unknown>): readonly ContextAnchor[] {
-    const anchors: ContextAnchor[] = [];
-    if (Array.isArray(val.anchors)) {
-      for (const item of val.anchors) {
-        if (!item || typeof item !== 'object') continue;
-        const a = item as Record<string, unknown>;
-        if (a.kind === 'file' && typeof a.path === 'string') {
-          anchors.push(createFileAnchor(a.path));
-        } else if (a.kind === 'symbol' && typeof a.name === 'string') {
-          anchors.push(createSymbolAnchor(a.name, typeof a.filePath === 'string' ? a.filePath : undefined));
-        } else if (a.kind === 'text' && typeof a.text === 'string') {
-          anchors.push(createTextAnchor(a.text));
-        } else if (a.kind === 'directory' && typeof a.path === 'string') {
-          anchors.push(createDirectoryAnchor(a.path));
-        }
-      }
-    }
-    if (Array.isArray(val.explicitPaths)) {
-      for (const p of val.explicitPaths) {
-        if (typeof p === 'string' && p.trim() && !anchors.some((a) => a.kind === 'file' && a.path === p.trim())) {
-          anchors.push(createFileAnchor(p.trim()));
-        }
-      }
-    }
-    return Object.freeze(anchors);
+  private static resolveMaxCandidates(maxCandidates: unknown, maxFiles?: number): number {
+    const requested = typeof maxCandidates === 'number' ? maxCandidates : maxFiles ?? 10;
+    return Math.min(Math.max(requested, 1), 50);
   }
 
-  private static resolveScope(scopeRaw: unknown): ContextScope {
-    if (!scopeRaw || typeof scopeRaw !== 'object') return { kind: 'auto' };
-    const s = scopeRaw as Record<string, unknown>;
-    const kind = typeof s.kind === 'string' ? s.kind.toLowerCase() : 'auto';
-    const targetPath = typeof s.path === 'string' ? s.path : (typeof s.target === 'string' ? s.target : '');
-    if (kind === 'repository' || kind === 'repo') return { kind: 'repository' };
-    if (kind === 'directory' || kind === 'dir') return { kind: 'directory', path: targetPath };
-    if (kind === 'file') return { kind: 'file', path: targetPath };
-    if (kind === 'feature') return { kind: 'feature', name: typeof s.name === 'string' ? s.name : targetPath };
-    return { kind: 'auto' };
-  }
-
-  private static resolveBudget(budgetRaw: unknown): ContextBudgetOverride | undefined {
-    if (!budgetRaw || typeof budgetRaw !== 'object') return undefined;
-    const b = budgetRaw as Record<string, unknown>;
-    const maxFiles = typeof b.maxFiles === 'number' ? Math.max(1, b.maxFiles) : undefined;
-    const rawTokens = typeof b.tokenLimit === 'number' ? b.tokenLimit : b.maxTokens;
-    const tokenLimit = typeof rawTokens === 'number' ? Math.max(500, rawTokens) : undefined;
-    if (maxFiles === undefined && tokenLimit === undefined) return undefined;
-    return Object.freeze({ maxFiles, tokenLimit });
-  }
-
-  private static resolveExplicitPaths(raw: unknown): readonly string[] | undefined {
-    if (!Array.isArray(raw)) return undefined;
-    const paths = raw.filter((item): item is string => typeof item === 'string' && item.trim().length > 0);
+  private static resolvePinnedPaths(val: Record<string, unknown>): readonly string[] | undefined {
+    const anchored = Array.isArray(val.anchors) ? val.anchors.map((a: unknown) => this.toAnchorPath(a)) : [];
+    const explicit = Array.isArray(val.explicitPaths)
+      ? val.explicitPaths.filter((p): p is string => typeof p === 'string' && p.trim().length > 0)
+      : [];
+    const paths = [...anchored, ...explicit].map((p) => p.trim());
     return paths.length > 0 ? Object.freeze(paths) : undefined;
   }
 
-  private static resolveStrategy(raw: unknown): 'fast' | 'standard' | undefined {
-    return (raw === 'fast' || raw === 'standard') ? raw : undefined;
+  private static toAnchorPath(item: unknown): string {
+    const anchor = (item ?? {}) as Record<string, unknown>;
+    if (anchor.kind === 'file' && typeof anchor.path === 'string' && anchor.path.trim()) return anchor.path;
+    throw new Error('Only file anchors ({ "kind": "file", "path": "..." }) are accepted; other anchor kinds were retired.');
+  }
+
+  private static resolveBudget(budgetRaw: unknown): McpBudget {
+    if (!budgetRaw || typeof budgetRaw !== 'object') return {};
+    const b = budgetRaw as Record<string, unknown>;
+    const rawTokens = this.toNumber(b.tokenLimit) ?? this.toNumber(b.maxTokens);
+    const tokenLimit = rawTokens === undefined ? undefined : Math.max(500, rawTokens);
+    return { maxFiles: this.toNumber(b.maxFiles), tokenLimit };
+  }
+
+  private static toNumber(value: unknown): number | undefined {
+    return typeof value === 'number' ? value : undefined;
   }
 }

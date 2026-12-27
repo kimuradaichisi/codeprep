@@ -35,6 +35,14 @@ codeprep context pack --task "<task>" --file "<file1>" --file "<file2>" --format
 | `codeprep related` | `analysis` | Find files or symbols related to the target with direction and evidence. | `codeprep_related` |
 | `codeprep impact` | `analysis` | Analyze evidence-backed impact candidates if target file or symbol is changed. | `codeprep_impact` |
 
+## Global Options
+
+| Option | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `--help`, `-h` | `boolean` | - | Show help information. |
+| `--version`, `-v` | `boolean` | - | Show version number. |
+| `--json` | `boolean` | - | Report errors as structured JSON on stdout. |
+
 ---
 
 ## Detailed Command Specifications
@@ -139,20 +147,17 @@ Primary agent context entry point. Analyzes task goals, scores relevant reposito
 
 | Option | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
+| `task` | `string` | - | Task text as a positional argument (`context prepare` only; same as --task). |
 | `--task` | `string` | - | Task or bug description (required unless --task-file or --stdin is used). |
 | `--task-file` | `string` | - | Path to a file containing the task description. |
 | `--goal` | `string` | - | Explicit goal description (synonym for --task). |
 | `--stdin` | `boolean` | - | Read task description from standard input. |
 | `--format` | `string` | `json` | Output format (json, markdown). |
-| `--strategy` | `string` | - | Preparation strategy (standard, fast). |
 | `--pack` | `boolean` | - | Include packed file contents alongside candidate metadata. |
-| `--intent` | `string` | `change` | Context intent mode. |
-| `--scope` | `string` | `auto` | Scope restriction (auto, repo, dir, file, feature). |
-| `--scope-target` | `string` | - | Target path or feature name for scoped searches. |
-| `--file`, `--anchor-file` | `string` | - | Anchor file path (can be specified multiple times). |
-| `--symbol`, `--anchor-symbol` | `string` | - | Anchor symbol name (can be specified multiple times). |
-| `--max-files` | `number` | - | Maximum number of candidate files to return. |
-| `--max-tokens` | `number` | - | Budget token limit for packaged content. |
+| `--file`, `--anchor-file` | `string` | - | Workspace-relative file to pin as a candidate (can be specified multiple times). |
+| `--explicit-path` | `string` | - | Synonym for --file. |
+| `--max-files` | `number` | `10` | Maximum number of candidate files to return. |
+| `--max-tokens` | `number` | `40000` | Token limit reported for the context pack (shown with --pack). The pack is not trimmed; exceeding it only sets withinLimit to false. |
 | `--workspace`, `-w` | `string` | - | Target workspace root directory. |
 | `--output`, `-o` | `string` | - | Write output directly to file path. |
 | `--quiet` | `boolean` | - | Suppress non-essential progress output on stderr. |
@@ -198,8 +203,8 @@ Packages specified files with dependencies and budgets into a structured context
 | :--- | :--- | :--- | :--- |
 | `--task` **(required)** | `string` | - | Task or bug description. |
 | `--file`, `-f` **(required)** | `string` | - | Relative path of file to pack (can be specified multiple times). |
-| `--token-limit` | `number` | - | Token budget for context pack (default: 40000). |
-| `--strategy` | `string` | `auto` | Packaging strategy (auto, fast, standard, expanded). |
+| `--token-limit` | `number` | - | Token limit for the context pack (default: 40000). The pack is not trimmed; exceeding it only sets withinLimit to false. |
+| `--strategy` | `string` | `standard` | Packaging strategy (fast, standard, expanded). |
 | `--format` | `string` | `json` | Output format (json, markdown). |
 | `--workspace`, `-w` | `string` | - | Target workspace root directory. |
 | `--output`, `-o` | `string` | - | Write output directly to file path. |
@@ -213,6 +218,7 @@ Packages specified files with dependencies and budgets into a structured context
 | `1` | `UNEXPECTED_FAILURE` | Internal runtime error or unhandled exception. |
 | `2` | `INVALID_ARGUMENTS` | Missing required options or invalid argument values. |
 | `5` | `REPOSITORY_UNAVAILABLE` | Target workspace directory not found or unreadable. |
+| `6` | `ENTITY_NOT_FOUND` | Specified file or symbol anchor could not be located. |
 
 #### Examples
 
@@ -232,7 +238,7 @@ Analysis API to inspect target metadata, direct outgoing/incoming dependencies, 
 **Syntax:** `codeprep inspect [options]`
 
 **Category:** `analysis`
-**Default Output Format:** `json` (Supported: `json`, `text`)
+**Default Output Format:** `json` (Supported: `json`)
 **MCP Equivalent:** `codeprep_inspect` (Shared UseCase: `InspectRepositoryTargetUseCase`)
 
 #### Options
@@ -241,9 +247,10 @@ Analysis API to inspect target metadata, direct outgoing/incoming dependencies, 
 | :--- | :--- | :--- | :--- |
 | `target` **(required)** | `string` | - | Target file path or symbol name. |
 | `--type` | `string` | `file` | Target type (file, symbol). |
-| `--file` | `string` | - | Optional declaring file path for symbol targets. |
+| `--file` | `string` | - | Declaring file path (only with --type symbol). |
 | `--workspace`, `-w` | `string` | - | Target workspace root directory. |
-| `--format` | `string` | `json` | Output format (json, text). |
+| `--format` | `string` | `json` | Output format (json). |
+| `--target`, `-t` | `string` | - | Target file path or symbol name (same as the positional target). |
 | `--output`, `-o` | `string` | - | Write output directly to file path. |
 | `--quiet` | `boolean` | - | Suppress stderr diagnostics. |
 
@@ -283,7 +290,7 @@ Analysis API to discover related entities via outgoing, incoming, or bidirection
 **Syntax:** `codeprep related [options]`
 
 **Category:** `analysis`
-**Default Output Format:** `json` (Supported: `json`, `text`)
+**Default Output Format:** `json` (Supported: `json`)
 **MCP Equivalent:** `codeprep_related` (Shared UseCase: `RelatedRepositoryTargetsUseCase`)
 
 #### Options
@@ -293,11 +300,11 @@ Analysis API to discover related entities via outgoing, incoming, or bidirection
 | `target` **(required)** | `string` | - | Target file path or symbol name. |
 | `--type` | `string` | `file` | Target type (file, symbol). |
 | `--direction` | `string` | `both` | Traversal direction. |
-| `--depth` | `number` | `1` | Traversal depth limit (1-2). |
 | `--limit` | `number` | `20` | Max related candidates to return. |
-| `--file` | `string` | - | Optional declaring file path for symbol targets. |
+| `--file` | `string` | - | Declaring file path (only with --type symbol). |
 | `--workspace`, `-w` | `string` | - | Target workspace root directory. |
-| `--format` | `string` | `json` | Output format (json, text). |
+| `--format` | `string` | `json` | Output format (json). |
+| `--target`, `-t` | `string` | - | Target file path or symbol name (same as the positional target). |
 | `--output`, `-o` | `string` | - | Write output directly to file path. |
 | `--quiet` | `boolean` | - | Suppress stderr diagnostics. |
 
@@ -337,7 +344,7 @@ Analysis API to identify potentially affected dependents, tests, co-change files
 **Syntax:** `codeprep impact [options]`
 
 **Category:** `analysis`
-**Default Output Format:** `json` (Supported: `json`, `text`)
+**Default Output Format:** `json` (Supported: `json`)
 **MCP Equivalent:** `codeprep_impact` (Shared UseCase: `AnalyzeImpactUseCase`)
 
 #### Options
@@ -347,9 +354,10 @@ Analysis API to identify potentially affected dependents, tests, co-change files
 | `target` **(required)** | `string` | - | Target file path or symbol name. |
 | `--type` | `string` | `file` | Target type (file, symbol). |
 | `--limit` | `number` | `25` | Max impact candidates to return. |
-| `--file` | `string` | - | Optional declaring file path for symbol targets. |
+| `--file` | `string` | - | Declaring file path (only with --type symbol). |
 | `--workspace`, `-w` | `string` | - | Target workspace root directory. |
-| `--format` | `string` | `json` | Output format (json, text). |
+| `--format` | `string` | `json` | Output format (json). |
+| `--target`, `-t` | `string` | - | Target file path or symbol name (same as the positional target). |
 | `--output`, `-o` | `string` | - | Write output directly to file path. |
 | `--quiet` | `boolean` | - | Suppress stderr diagnostics. |
 

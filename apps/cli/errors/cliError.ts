@@ -42,6 +42,10 @@ export class CliError extends Error {
   }
 }
 
+export function invalidArgument(message: string, suggestedAction = 'codeprep commands --json'): CliError {
+  return new CliError({ message, suggestedAction, errorCode: 'INVALID_ARGUMENTS', exitCode: CLI_EXIT_CODES.INVALID_ARGUMENTS });
+}
+
 export function createStructuredErrorResponse(err: unknown): StructuredErrorPayload {
   if (err instanceof CliError) {
     return {

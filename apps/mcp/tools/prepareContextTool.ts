@@ -6,6 +6,7 @@ import type { McpContextContainer } from '../composition';
 import type { McpPrepareContextResponse, McpPrepareContextResult } from '../types';
 import { transformCandidates } from './candidateTransformer';
 import { stderrLog, stderrError } from '../logger';
+import { resolvePinnedPaths } from '../pinnedPaths';
 import { McpRequestParser, type ParsedMcpPrepareInput } from './mcpRequestParser';
 
 export const PREPARE_CONTEXT_TOOL_NAME = 'codeprep_prepare_context';
@@ -18,29 +19,19 @@ export const prepareContextToolDefinition = {
     properties: {
       task: { type: 'string', description: 'Task or bug description to prepare context for.' },
       goal: { type: 'string', description: 'Goal of the context preparation.' },
-      intent: {
-        type: 'string',
-        enum: ['change', 'review', 'understand', 'impact', 'investigate', 'document', 'test'],
-        description: 'Context intent (default: "change").',
-      },
       anchors: {
         type: 'array',
-        items: { type: 'object' },
-        description: 'Context anchors (file, symbol, text, directory).',
-      },
-      scope: {
-        type: 'object',
-        description: 'Context scope restriction (auto, file, directory, feature, repository).',
-      },
-      strategy: {
-        type: 'string',
-        enum: ['fast', 'standard'],
-        description: 'Preparation strategy ("fast" or "standard").',
+        items: {
+          type: 'object',
+          properties: { kind: { type: 'string', enum: ['file'] }, path: { type: 'string' } },
+          required: ['kind', 'path'],
+        },
+        description: 'Files to pin as candidates (same as explicitPaths).',
       },
       budget: {
         type: 'object',
         properties: {
-          maxFiles: { type: 'number', description: 'Maximum files in context (default: 10).' },
+          maxFiles: { type: 'number', description: 'Maximum candidate files; maxCandidates takes precedence (default: 10).' },
           maxTokens: { type: 'number', description: 'Token budget for context pack (default: 40000).' },
         },
         additionalProperties: false,
@@ -65,7 +56,7 @@ export async function handlePrepareContext(
   rawInput: unknown
 ): Promise<McpPrepareContextResponse> {
   const input = McpRequestParser.parse(rawInput);
-  stderrLog(`Executing codeprep_prepare_context: ${input.task} (strategy=${input.strategy ?? 'auto'})`);
+  stderrLog(`Executing codeprep_prepare_context: ${input.task}`);
 
   return executePrepareContext(container, input);
 }
@@ -75,7 +66,11 @@ async function executePrepareContext(
   input: ParsedMcpPrepareInput
 ): Promise<McpPrepareContextResult> {
   try {
-    const res = await container.prepareContextUseCase.execute(input);
+    const { pinnedPaths, ...query } = input;
+    const manualPinnedPaths = pinnedPaths
+      ? await resolvePinnedPaths(container.project, container.filesPort, pinnedPaths, query.maxCandidates)
+      : undefined;
+    const res = await container.prepareContextUseCase.execute({ ...query, manualPinnedPaths });
     return buildPrepareResponse(res, container.project.rootPath);
   } catch (error) {
     stderrError('Failed to prepare context', error);

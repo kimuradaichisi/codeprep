@@ -4,6 +4,8 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { createMcpContainer } from './composition';
 import { registerTools } from './toolRegistry';
 import { stderrLog, stderrError } from './logger';
+import { sanitizeWorkspacePath } from './security';
+import { findWorkspaceProblem } from '../../src/features/repository-context/infrastructure/security/workspaceAvailability';
 
 export const SERVER_NAME = 'codeprep-context-server';
 export const SERVER_VERSION = '0.8.8';
@@ -21,7 +23,15 @@ export function createServer(workspaceRoot: string): { server: Server; connect: 
   return { server, connect: () => startTransport(server, workspaceRoot) };
 }
 
+/** Same exit code as the CLI's REPOSITORY_UNAVAILABLE. */
+const REPOSITORY_UNAVAILABLE_EXIT_CODE = 5;
+
 export async function runServer(workspaceRoot: string): Promise<void> {
+  const problem = findWorkspaceProblem(sanitizeWorkspacePath(workspaceRoot));
+  if (problem) {
+    stderrError('Fatal error starting MCP server', new Error(problem));
+    process.exit(REPOSITORY_UNAVAILABLE_EXIT_CODE);
+  }
   try {
     const { connect } = createServer(workspaceRoot);
     await connect();

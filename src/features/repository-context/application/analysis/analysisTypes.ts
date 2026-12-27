@@ -73,6 +73,7 @@ export interface RelatedTargetsInput {
   readonly file?: string;
   readonly direction?: RelationDirection;
   readonly relationTypes?: readonly string[];
+  /** Ignored. Desktop still passes it; results always report 1. */
   readonly depth?: number;
   readonly limit?: number;
   readonly workspace?: string;

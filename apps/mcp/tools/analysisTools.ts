@@ -34,7 +34,6 @@ export const relatedToolDefinition: Tool = {
       target: { type: 'string', description: 'Target file path or symbol name.' },
       file: { type: 'string', description: 'Optional declaring file path for symbol target (qualified target).' },
       direction: { type: 'string', enum: ['both', 'outgoing', 'incoming'], description: 'Traversal direction.', default: 'both' },
-      depth: { type: 'number', description: 'Traversal depth limit (1-2).', default: 1 },
       limit: { type: 'number', description: 'Max candidates to return.', default: 20 },
     },
     required: ['target'],
@@ -79,19 +78,22 @@ interface RelatedToolArgs {
   readonly target: string;
   readonly file?: string;
   readonly direction?: RelationDirection;
-  readonly depth?: number;
+  /** Retired: accepted by the type only so that it can be rejected. */
+  readonly depth?: unknown;
   readonly limit?: number;
 }
 
 export async function handleRelated(container: McpContextContainer, rawArgs: unknown): Promise<unknown> {
   if (!container.relatedUseCase) throw new Error('relatedUseCase is not configured in container');
   const args = rawArgs as RelatedToolArgs;
+  if (args.depth !== undefined) {
+    throw new Error('Input "depth" was retired and is no longer accepted. The traversal depth is not selectable.');
+  }
   return container.relatedUseCase.execute({
     targetType: args.targetType ?? 'file',
     target: args.target,
     file: args.file,
     direction: args.direction,
-    depth: args.depth,
     limit: args.limit,
   });
 }

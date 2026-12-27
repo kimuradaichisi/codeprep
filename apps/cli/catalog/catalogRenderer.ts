@@ -2,11 +2,13 @@
  * Copyright 2026 CodePrep Contributors
  */
 import type { CliCommandSpec, CliOptionSpec } from './cliSpec';
+import { GLOBAL_OPTIONS } from './commandCatalog';
 
 export function renderCliReferenceMarkdown(commands: readonly CliCommandSpec[]): string {
   const lines: string[] = [
     ...renderReferenceHeader(),
     ...renderSummaryTable(commands),
+    '', '## Global Options', '', renderOptionsTable(GLOBAL_OPTIONS),
     '', '---', '', '## Detailed Command Specifications', '',
   ];
   for (const cmd of commands) {
@@ -145,8 +147,7 @@ export function renderGlobalHelp(commands: readonly CliCommandSpec[]): string {
     ...renderCommandsList(commands),
     '',
     'Global Options:',
-    '  --help, -h             Show help information',
-    '  --version, -v          Show version number',
+    ...renderOptionLines(GLOBAL_OPTIONS),
     '',
     'Discover all commands:',
     '  codeprep commands --json',
@@ -159,6 +160,13 @@ function renderCommandsList(commands: readonly CliCommandSpec[]): string[] {
   return commands.map((cmd) => `  ${cmd.name.padEnd(22, ' ')} ${cmd.summary}`);
 }
 
+function renderOptionLines(options: readonly CliOptionSpec[]): string[] {
+  return options.map((opt) => {
+    const label = opt.alias ? `${opt.name}, ${opt.alias}` : opt.name;
+    return `  ${label.padEnd(22, ' ')} ${opt.description}`;
+  });
+}
+
 export function renderCommandHelp(cmd: CliCommandSpec): string {
   const parts: string[] = [
     `Usage: codeprep ${cmd.name} [options]`,
@@ -167,11 +175,7 @@ export function renderCommandHelp(cmd: CliCommandSpec): string {
   ];
   if (cmd.description) parts.push('', cmd.description);
   parts.push('', 'Options:');
-  for (const opt of cmd.options) {
-    const optLabel = opt.alias ? `${opt.name}, ${opt.alias}` : opt.name;
-    const pad = optLabel.padEnd(24, ' ');
-    parts.push(`  ${pad} ${opt.description}`);
-  }
+  parts.push(...renderOptionLines(cmd.options));
   if (cmd.examples.length > 0) {
     parts.push('', 'Examples:');
     for (const eg of cmd.examples) {

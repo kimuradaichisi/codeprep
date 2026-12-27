@@ -50,7 +50,7 @@ describe('parseCliArguments', () => {
 
   it('should throw when both --task and --task-file are provided', () => {
     expect(() => parseCliArguments(['--task', 't', '--task-file', 'f'])).toThrow(
-      'Cannot specify both --task and --task-file'
+      'Cannot specify --task together with --task-file'
     );
   });
 
@@ -76,42 +76,42 @@ describe('parseCliArguments', () => {
     expect(args3.workspace).toBe(path.resolve('D:/ws'));
   });
 
-  it('should parse --strategy option correctly and validate', () => {
-    const args = parseCliArguments(['--task', 't', '--strategy', 'standard']);
-    expect(args.strategy).toBe('standard');
-
-    const fastArgs = parseCliArguments(['--task', 't', '--strategy', 'fast']);
-    expect(fastArgs.strategy).toBe('fast');
-
-    expect(() => parseCliArguments(['--task', 't', '--strategy', 'knowledge'])).toThrow('Invalid strategy: knowledge');
-    expect(() => parseCliArguments(['--task', 't', '--strategy', 'unknown'])).toThrow('Invalid strategy: unknown');
+  it('rejects retired options, both as flags and as positional words', () => {
+    for (const flag of ['--intent', '--scope', '--scope-target', '--symbol', '--anchor-symbol', '--strategy']) {
+      expect(() => parseCliArguments(['--task', 't', flag, 'x'], {})).toThrow(`${flag} was retired`);
+      expect(() => parseCliArguments(['--task', 't', `${flag}=x`], {})).toThrow('was retired');
+    }
+    expect(() => parseCliArguments(['--task', 't', 'fast'], {})).toThrow('was retired');
   });
 
-  it('should parse ContextRequest options (--goal, --intent, --file, --symbol, --scope)', () => {
-    const args = parseCliArguments([
-      '--goal', 'Refactor billing logic',
-      '--intent', 'review',
-      '--file', 'src/billing/service.ts',
-      '--symbol', 'processPayment',
-      '--scope', 'directory',
-      '--scope-target', 'src/billing',
-    ]);
-
-    expect(args.task).toBe('Refactor billing logic');
-    expect(args.request!.goal).toBe('Refactor billing logic');
-    expect(args.request!.intent).toBe('review');
-    expect(args.request!.anchors).toHaveLength(2);
-    expect(args.request!.anchors[0]).toEqual({ kind: 'file', path: 'src/billing/service.ts' });
-    expect(args.request!.anchors[1]).toEqual({ kind: 'symbol', name: 'processPayment' });
-    expect(args.request!.scope).toEqual({ kind: 'directory', path: 'src/billing' });
+  it('does not read retired options from the environment', () => {
+    const args = parseCliArguments(['--task', 't'], { npm_config_strategy: 'fast', npm_config_scope: 'repo' });
+    expect(args.task).toBe('t');
   });
 
-  it('should construct legacy request when only --task is supplied', () => {
-    const args = parseCliArguments(['--task', 'Fix bug']);
-    expect(args.request!.goal).toBe('Fix bug');
-    expect(args.request!.intent).toBe('change');
-    expect(args.request!.anchors).toHaveLength(0);
-    expect(args.request!.scope).toEqual({ kind: 'auto' });
+  it('collects --file, --anchor-file and --explicit-path, and reads budgets', () => {
+    const args = parseCliArguments(
+      ['--task', 't', '--file', 'a.ts', '--anchor-file=b.ts', '--explicit-path', 'c.ts', '--max-files=3', '--max-tokens', '900'],
+      {}
+    );
+    expect(args.files).toEqual(['a.ts', 'b.ts', 'c.ts']);
+    expect(args.maxFiles).toBe(3);
+    expect(args.maxTokens).toBe(900);
+  });
+
+  it('takes the value of --task as is, even when it starts with a dash', () => {
+    expect(parseCliArguments(['--task', '--help is broken'], {}).task).toBe('--help is broken');
+    expect(parseCliArguments(['--task', '-v'], {}).task).toBe('-v');
+  });
+
+  it('keeps the command-line task over the environment', () => {
+    expect(parseCliArguments(['--task', 'cli'], { npm_config_goal: 'env', npm_config_task: 'env' }).task).toBe('cli');
+  });
+
+  it('rejects a positional text when no command was named', () => {
+    expect(() => parseCliArguments(['some task'], {}, { positionalTask: false })).toThrow('Unexpected argument');
+    expect(() => parseCliArguments(['--task', 't', 'extra'], {})).toThrow('Unexpected argument');
+    expect(() => parseCliArguments(['--task', 't', '--goal', 'g'], {})).toThrow('Cannot specify --task together with --goal');
   });
 
   it('should parse --quiet flag', () => {
@@ -121,7 +121,7 @@ describe('parseCliArguments', () => {
 
   it('should throw when --stdin is used with --task', () => {
     expect(() => parseCliArguments(['--stdin', '--task', 'Fix bug'])).toThrow(
-      'Cannot specify --stdin together with --task or --task-file'
+      'Cannot specify --stdin together with --task'
     );
   });
 });

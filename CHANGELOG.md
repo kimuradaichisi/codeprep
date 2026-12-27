@@ -3,6 +3,7 @@
 All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
+- **破壊的変更（利用者への影響あり）** fix(cli,mcp): 無効な入力や効かない指定を受け付けないようにした（#8）。未知のコマンド・オプション、不正な値、タスクの指定なしは終了コード 2、利用できないワークスペースは終了コード 5 で、コマンドもオプションもない `codeprep "<タスク>"` は使えなくなった。`context prepare` の `--intent` / `--scope` / `--scope-target` / `--symbol` / `--strategy`（MCP の `intent` / `scope` / `strategy` / `file` 以外の `anchors`）、`context pack --strategy auto`、`inspect` / `related` / `impact` の `--format text`、`related` の `--depth`（MCP の `codeprep_related` の `depth`。結果の `depth` は常に 1）を廃止した。候補数の上限を下げても、確信度と `decision` は変わらない。`--file`（MCP の `anchors` / `explicitPaths`）、`--max-files`（MCP の `budget.maxFiles`）、`--max-tokens` は結果に反映するようにした。
 - fix(search): ripgrep がないために不完全になった結果を判別できるようにした（#7）。`context prepare` / `inspect` / `related` / `impact` と対応する MCP ツール、`codeprep_discover_entry_points` が `warnings`（`RIPGREP_UNAVAILABLE` / `RIPGREP_FAILED`）を返す。`rg` がない場合は確信度を `low`（10）に固定し、シンボル指定は `TARGET_NOT_FOUND` ではなく `SEARCH_UNAVAILABLE`（終了コード 1）を返す。`status` に `textSearch` を追加した。
 - docs(contract): README・構造化結果契約・CLI エージェント契約・インストールガイドを v0.8.28 の実装に合わせ、ripgrep の前提と未導入時の影響を明記した。未使用の終了コード定義 3（`KNOWLEDGE_MISSING`）と 4（`KNOWLEDGE_STALE`）を削除して欠番とし、CHANGELOG の v0.8.28 収録分を `[0.8.28]` に移した。
 - ci(release): リリースのパッケージ作成前に、版を固定した ripgrep の導入と `npm run check` を実行し、失敗した場合は公開に進まないようにした。あわせて、品質ゲートを妨げるテストを修正（開発機や OS のパスへの依存、mtime に依存する不安定さ、外部リポジトリが無い場合の扱いを skip 表示に変更）。

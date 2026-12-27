@@ -86,20 +86,26 @@ describe('MCP Analysis Tools (codeprep_inspect, codeprep_related, codeprep_impac
     expect(res.ok).toBe(true);
   });
 
-  it('handleRelated executes relatedUseCase with direction and depth', async () => {
+  it('handleRelated rejects the retired depth input and no longer offers it', async () => {
+    const container = createMockMcpContainer();
+    await expect(handleRelated(container, { target: 'src/order.ts', depth: 1 })).rejects.toThrow('"depth" was retired');
+    expect(container.relatedUseCase?.execute).not.toHaveBeenCalled();
+    const related = ALL_TOOLS.find((t) => t.name === RELATED_TOOL_NAME);
+    expect(Object.keys(related!.inputSchema.properties ?? {})).not.toContain('depth');
+  });
+
+  it('handleRelated executes relatedUseCase with direction', async () => {
     const container = createMockMcpContainer();
     const res = await handleRelated(container, {
       targetType: 'file',
       target: 'src/order.ts',
       direction: 'outgoing',
-      depth: 2,
     }) as any;
 
     expect(container.relatedUseCase?.execute).toHaveBeenCalledWith({
       targetType: 'file',
       target: 'src/order.ts',
       direction: 'outgoing',
-      depth: 2,
       limit: undefined,
     });
     expect(res.ok).toBe(true);

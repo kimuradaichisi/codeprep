@@ -1,7 +1,7 @@
 /*
  * Copyright 2026 CodePrep Contributors
  */
-import { CANONICAL_COMMAND_CATALOG } from '../catalog/commandCatalog';
+import { CANONICAL_COMMAND_CATALOG, GLOBAL_OPTIONS } from '../catalog/commandCatalog';
 import type { CommandCatalogDto } from '../catalog/cliSpec';
 import { writeCliResult } from '../io/cliOutput';
 
@@ -16,6 +16,7 @@ export function runCommandsCommand(args: CommandsCommandArgs): void {
     const catalog: CommandCatalogDto = {
       schemaVersion: 1,
       generatedAt: new Date().toISOString(),
+      globalOptions: GLOBAL_OPTIONS,
       commands: CANONICAL_COMMAND_CATALOG,
     };
     writeCliResult(JSON.stringify(catalog, null, 2));

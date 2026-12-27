@@ -7,7 +7,9 @@ import type { AnalysisWarning, ContextFormatterPort, DesktopContextFile, FileCon
 import type { ContextConfidence } from '../../domain/discovery/ContextConfidence';
 import { evaluateContextConfidence } from '../../domain/discovery/ContextConfidenceEvaluator';
 import { isSearchUnavailable, toPublicWarnings } from '../contract/searchWarnings';
-import { resolveAutoPackDecision, type AutoPackDecision } from '../../domain/discovery/AutoPackDecision';
+import type { EntryPointCandidate } from '../../domain/discovery/EntryPointCandidate';
+import { limitKeepingPinned } from '../../domain/discovery/EntryPointCandidateScorer';
+import { resolveAutoPackDecisionWithin, type AutoPackDecision } from '../../domain/discovery/AutoPackDecision';
 import type { EnrichedEntryPointCandidate } from '../../domain/discovery/CandidateEvidence';
 import type { ContextManifest } from '../../domain/context-pack/ContextManifest';
 
@@ -16,6 +18,8 @@ export type PrepareContextQuery = Readonly<{
   maxCandidates?: number;
   enrichTopN?: number;
   tokenLimit?: number;
+  /** Files the caller knows to be relevant. They are always among the candidates. */
+  manualPinnedPaths?: readonly string[];
 }>;
 
 export type TaskContextPack = Readonly<{
@@ -43,13 +47,15 @@ export type PrepareTaskContextPorts = Readonly<{
   formatter: ContextFormatterPort;
 }>;
 
+const DEFAULT_MAX_CANDIDATES = 10;
+
 export class PrepareTaskContextUseCase {
   constructor(private readonly ports: PrepareTaskContextPorts) {}
 
   async execute(query: PrepareContextQuery): Promise<PrepareContextResult> {
-    const { candidates, searchWarnings } = await this.discoverAndEnrich(query);
-    const confidence = evaluateContextConfidence({ candidates, searchUnavailable: isSearchUnavailable(searchWarnings) });
-    const decision = resolveAutoPackDecision(confidence, candidates);
+    const { evaluated, candidates, searchWarnings } = await this.discoverAndEnrich(query);
+    const confidence = evaluateContextConfidence({ candidates: evaluated, searchUnavailable: isSearchUnavailable(searchWarnings) });
+    const decision = resolveAutoPackDecisionWithin(confidence, evaluated, candidates);
     const contextPack = decision.decision === 'AUTO_FAST_PACK'
       ? await this.buildFastPack(query.task, decision.autoSelectedEntryPoints, query.tokenLimit)
       : undefined;
@@ -58,15 +64,51 @@ export class PrepareTaskContextUseCase {
     return Object.freeze({ task: query.task, candidates, confidence, decision, contextPack, warnings });
   }
 
-  private async discoverAndEnrich(
-    q: PrepareContextQuery
-  ): Promise<{ candidates: readonly EnrichedEntryPointCandidate[]; searchWarnings: readonly AnalysisWarning[] }> {
-    const pid = this.ports.project.id;
-    const maxC = q.maxCandidates ?? 10;
-    const enrichN = q.enrichTopN ?? 5;
-    const discovered = await this.ports.discoverUseCase.execute({ task: q.task, projectIds: [pid], maxCandidates: maxC });
-    const candidates = await this.ports.enrichUseCase.execute({ task: q.task, projectIds: [pid], candidates: discovered.candidates, options: { enrichTopN: enrichN } });
-    return { candidates, searchWarnings: discovered.warnings };
+  /**
+   * Confidence is judged on at least the default number of candidates: a smaller
+   * `maxCandidates` only shortens the returned list and must not hide competitors.
+   */
+  private async discoverAndEnrich(q: PrepareContextQuery): Promise<{
+    evaluated: readonly EnrichedEntryPointCandidate[];
+    candidates: readonly EnrichedEntryPointCandidate[];
+    searchWarnings: readonly AnalysisWarning[];
+  }> {
+    const limit = q.maxCandidates ?? DEFAULT_MAX_CANDIDATES;
+    const { found, warnings } = await this.discover(q, Math.max(limit, DEFAULT_MAX_CANDIDATES));
+    const evaluated = await this.enrich(q, found);
+    const candidates = await this.enrichReturned(q, limit, found, evaluated);
+    return { evaluated, candidates, searchWarnings: warnings };
+  }
+
+  private async discover(q: PrepareContextQuery, limit: number) {
+    const pins = q.manualPinnedPaths ?? [];
+    const result = await this.ports.discoverUseCase.execute({
+      task: q.task,
+      projectIds: [this.ports.project.id],
+      maxCandidates: pins.length > 0 ? Number.MAX_SAFE_INTEGER : limit,
+      manualPinnedPaths: q.manualPinnedPaths,
+    });
+    const found = pins.length > 0 ? limitKeepingPinned(result.candidates, limit) : result.candidates;
+    return { found, warnings: result.warnings };
+  }
+
+  private enrich(q: PrepareContextQuery, found: readonly EntryPointCandidate[]) {
+    const projectIds = [this.ports.project.id];
+    const options = { enrichTopN: q.enrichTopN ?? 5 };
+    return this.ports.enrichUseCase.execute({ task: q.task, projectIds, candidates: found, options });
+  }
+
+  private async enrichReturned(
+    q: PrepareContextQuery,
+    limit: number,
+    found: readonly EntryPointCandidate[],
+    evaluated: readonly EnrichedEntryPointCandidate[]
+  ): Promise<readonly EnrichedEntryPointCandidate[]> {
+    if (found.length <= limit) return evaluated;
+    const returned = limitKeepingPinned(found, limit);
+    const isPrefix = returned.every((c, i) => c.relativePath === found[i]?.relativePath);
+    // A pinned file moved up: enrich again so that it is treated by its returned position.
+    return isPrefix ? evaluated.slice(0, returned.length) : this.enrich(q, returned);
   }
 
   private async loadFiles(paths: readonly string[]): Promise<DesktopContextFile[]> {
