@@ -3,8 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
+- docs(contract): README・構造化結果契約・CLI エージェント契約・インストールガイドを v0.8.28 の実装に合わせ、ripgrep の前提と未導入時の影響を明記した。未使用の終了コード定義 3（`KNOWLEDGE_MISSING`）と 4（`KNOWLEDGE_STALE`）を削除して欠番とし、CHANGELOG の v0.8.28 収録分を `[0.8.28]` に移した。
 - ci(release): リリースのパッケージ作成前に、版を固定した ripgrep の導入と `npm run check` を実行し、失敗した場合は公開に進まないようにした。あわせて、品質ゲートを妨げるテストを修正（開発機や OS のパスへの依存、mtime に依存する不安定さ、外部リポジトリが無い場合の扱いを skip 表示に変更）。
 - test(evaluation): 候補探索の品質を測定する `npm run eval:entry-points` を追加（`context prepare` と同じ組み立てで Top1 / Hit@5 / Recall@10 / MRR と問題ごとの順位を出力、Ollama 不要）。再編で移動した正解データの参照パス 7 件を更新し、参照切れと指標計算を検査するテストを追加。
+
+## [0.8.28] - 2026-12-22
+- **破壊的変更（利用者への影響あり）**: `knowledge` コマンドと `--strategy knowledge` を撤去した。`--strategy knowledge` は `context prepare` ではエラー（終了コード 1）になり、`context pack` では `standard` として扱われる。`codeprep knowledge status` はエラーにならず、`context prepare` のタスク記述として扱われる。
 - refactor(desktop): Desktop Main の DI 統一・グローバル状態排除および Renderer Hooks の責務分割（Phase 4）。
   - **Composition Root 新設**: `apps/desktop/DesktopComposition.ts` を新設し、共通インフラクライアント・ポート生成（`createDesktopMainServices`）とセッション状態（`createDesktopSessionState`）を集約。`DesktopAnalysisHandlers`, `TaskContextHandler`, `TaskContextPackLoader`, `EntryPointDiscoveryHandler`, `TaskContextStrategyResolver`, `DesktopHandlers` へ DI 統一。
   - **グローバル状態排除**: `DesktopHandlers.ts` のモジュールグローバル可変状態（`lastChosenPath`, `activeScanController`, `currentScannedCount`）を `DesktopSessionState` へカプセル化。
@@ -42,8 +46,6 @@ All notable changes to this project will be documented in this file.
 - feat(desktop): 選択ファイルを ZIP で保存する機能を追加（出力パネルの「Save files as ZIP」）。ブラウザの LLM チャットへのアップロード用途。原本をフォルダ構成のまま格納し、複数プロジェクト選択時はプロジェクト名を接頭辞にする。読めないファイルは保存後に Skipped として通知。ZIP 生成は `node:zlib`（deflateRaw / crc32）のみで実装し、依存追加なし（ZIP64 非対応のため 65,535 ファイル / 4GB が上限）。
 - build(desktop): Windows 配布ターゲットに `zip` を追加。portable 版は起動のたびに自己展開するため毎回 6〜8 秒かかる（実測）。zip 版は初回の解凍のみで、展開後の起動は win-unpacked と同等（実測 0.5〜2.3 秒）。
 - ci(release): GitHub Release のアップロード対象に `dist-desktop/*.zip` を追加。
-
-## [0.8.28] - 2026-09-26
 - feat(analysis): Phase 7N-E Workspace Package Symbol Resolution + Symbol-Preserving Impact Graph
   - **Workspace Package Resolution**:
     - `WorkspacePackageResolver` を新設。Monorepo 内の `package.json`（name, exports, main, module, types）を走査・パースし、パッケージ名（例: `@changesets/config`）からエントリポイントへの解決を可能に。
@@ -404,8 +406,6 @@ All notable changes to this project will be documented in this file.
   - BLOCKER = 0, Final Verify (check, desktop:test, cli:test, mcp:test, standards:changed) PASS を確認
 
 ## [Unreleased] - Phase 7I-A
-- ci(release): リリースのパッケージ作成前に、版を固定した ripgrep の導入と `npm run check` を実行し、失敗した場合は公開に進まないようにした。あわせて、品質ゲートを妨げるテストを修正（開発機や OS のパスへの依存、mtime に依存する不安定さ、外部リポジトリが無い場合の扱いを skip 表示に変更）。
-- test(evaluation): 候補探索の品質を測定する `npm run eval:entry-points` を追加（`context prepare` と同じ組み立てで Top1 / Hit@5 / Recall@10 / MRR と問題ごとの順位を出力、Ollama 不要）。再編で移動した正解データの参照パス 7 件を更新し、参照切れと指標計算を検査するテストを追加。
 - feat(context-pack): Phase 7I-A Adaptive Working Set Budget / Context Pack Right-Sizing 実装および仕様策定（`docs/architecture/adaptive-working-set-budget.md`）
   - Task の構造的スコープ（**NARROW / STANDARD / BROAD**）と知識グラフ特徴量（主要モジュール集中度 `dominantFeatureRatio`、トップスコア、シード数など）に応じて Working Set 予算枠（ファイル数・トークン数・Recall Reserve枠）を動的に決定する `TaskScopeClassifier`、`AdaptiveBudgetPolicy`、および `AdaptiveBudgetResolver` を実装
   - 決定根拠を透明化・説明可能にする `AdaptiveBudgetDecision` DTO（`source`, `scope`, `budget`, `signals`, `reasons`）を導入し、CLI Markdown 出力および MCP 構造化レスポンス（`metrics.budgetDecision`）へ統合
@@ -422,8 +422,6 @@ All notable changes to this project will be documented in this file.
   - コード規約（最大 300 行 / 30 行 / 複雑度 5 制限）を全モジュールで完全遵守
 
 ## [Unreleased] - Phase 7H-B
-- ci(release): リリースのパッケージ作成前に、版を固定した ripgrep の導入と `npm run check` を実行し、失敗した場合は公開に進まないようにした。あわせて、品質ゲートを妨げるテストを修正（開発機や OS のパスへの依存、mtime に依存する不安定さ、外部リポジトリが無い場合の扱いを skip 表示に変更）。
-- test(evaluation): 候補探索の品質を測定する `npm run eval:entry-points` を追加（`context prepare` と同じ組み立てで Top1 / Hit@5 / Recall@10 / MRR と問題ごとの順位を出力、Ollama 不要）。再編で移動した正解データの参照パス 7 件を更新し、参照切れと指標計算を検査するテストを追加。
 - feat(mcp): Phase 7H-B Context Pack v2 → MCP / Agent Consumption Integration 実装および仕様策定（`docs/architecture/context-pack-v2-agent-integration.md`, `docs/guides/agent-quickstart.md`）
   - Context Pack v2（Working Set: CORE / SUPPORTING / RECALL_RESERVE）を外部 AI コーディングエージェント（Claude, Codex, Gemini 等）が直接取得・消費できる MCP ツール `codeprep_prepare_context`（`strategy="knowledge"`）を統合
   - CLI と MCP で同一の Application UseCase（`PrepareContextPackV2UseCase`）を唯一のオーケストレーション元とする単一ソースオブトゥルース設計を確立し、同一タスク・同一バジェットにおける **CLI / MCP Semantic Parity 100% 一致** を実現（オラクルテスト `CliMcpParity.test.ts`）
@@ -443,8 +441,6 @@ All notable changes to this project will be documented in this file.
   - コード規約（最大 300 行 / 30 行 / 複雑度 5 制限）を全モジュールで完全遵守
 
 ## [Unreleased] - Phase 7H-A
-- ci(release): リリースのパッケージ作成前に、版を固定した ripgrep の導入と `npm run check` を実行し、失敗した場合は公開に進まないようにした。あわせて、品質ゲートを妨げるテストを修正（開発機や OS のパスへの依存、mtime に依存する不安定さ、外部リポジトリが無い場合の扱いを skip 表示に変更）。
-- test(evaluation): 候補探索の品質を測定する `npm run eval:entry-points` を追加（`context prepare` と同じ組み立てで Top1 / Hit@5 / Recall@10 / MRR と問題ごとの順位を出力、Ollama 不要）。再編で移動した正解データの参照パス 7 件を更新し、参照切れと指標計算を検査するテストを追加。
 - feat(context-pack): Phase 7H-A Relevant Subgraph → Working Set → Context Pack v2 実装および仕様策定（`docs/architecture/context-pack-v2.md`）
   - Relevant Subgraph の広範な探索空間から、AI Coding Agent が作業開始できる最小十分な Working Set を決定論的に選択・圧縮する `WorkingSetSelector` および `PrepareContextPackV2UseCase` を実装
   - 3-Tier モデル（**CORE** / **SUPPORTING** / **RECALL_RESERVE**）を導入し、Graph Query の高い上位精度（MRR 0.714）を維持したまま、旧 Candidate Discovery が強かった広範な Recall を確実に回復

@@ -11,7 +11,7 @@ Repository / Working Tree
  Analyze / Resolve / Project
         ↓
 Versioned Structured Output
-    (JSON / JSONL)
+       (JSON)
         ↓
      CLI / MCP
         ↓
@@ -23,7 +23,7 @@ Agent / RepoScout / Other Tools
 ## 🎯 Why CodePrep?
 
 AI コーディングエージェントがタスクに着手する際、無秩序な `grep` や全ファイル探索を行うと、膨大なトークン・時間・注意力を浪費します。  
-CodePrep は、リポジトリの依存関係・構文解析・Git 変更共起履歴をもとに、**タスクに関連する正確なコンテキストとエビデンス（Context Projection / Context Pack）** を即座に解決し、機械可読な JSON / JSONL として提供します。
+CodePrep は、リポジトリの依存関係・構文解析・Git 変更共起履歴をもとに、**タスクに関連する正確なコンテキストとエビデンス（Context Projection / Context Pack）** を即座に解決し、機械可読な JSON として提供します。
 
 ---
 
@@ -32,9 +32,9 @@ CodePrep は、リポジトリの依存関係・構文解析・Git 変更共起�
 - **Repository Analysis**: 作業ツリーおよび Git コミット履歴に基づく決定論的なコード・構造解析。
 - **Fact & Evidence Extraction**: ファイル、シンボル、依存関係、Git 共起関係などの事実抽出。
 - **On-demand Context Projection**: タスク指示に応じた動的サブグラフ解決およびコンテキスト投影（Context Projection / Context Pack）。
-- **Versioned Structured Output**: 終了コードおよび `schemaVersion` を伴う JSON / JSONL 形式の標準出力。
+- **Versioned Structured Output**: 終了コードおよび `schemaVersion` を伴う JSON 形式の標準出力。
 - **CLI / MCP Transport**: シェル自動化（CLI）およびエージェント連携（MCP）の第一級インターフェース提供。
-- **Internal Rebuildable Cache**: クエリ高速化のための内部ローカルキャッシュ / SQLite 一時インデックスの自己管理。
+- **Internal Rebuildable Cache**: クエリ高速化のための内部ローカルキャッシュ / インデックスの自己管理。
 
 ---
 
@@ -53,7 +53,10 @@ CodePrep は、リポジトリの依存関係・構文解析・Git 変更共起�
 ## 📦 Install
 
 ### 前提条件
-- **Node.js**: `v22.0.0` 以上 (組み込み `node:sqlite` 機能を利用)
+- **Node.js**: `v22.0.0` 以上
+- **ripgrep**: `rg` コマンドが PATH にあること（CodePrep には同梱していません。`rg --version` で確認できます）
+
+> **Warning**: `rg` がない場合も、CLI はエラーや警告を出さず、テキスト検索の結果を空として処理を続けます。`context prepare` の候補と確信度が変わり、`inspect` / `related` / `impact` では参照元が欠けます。シンボル指定は `TARGET_NOT_FOUND`（終了コード 6）になります。`status` でも検出できません。
 
 ### グローバルインストール (ローカル Tarball 配布)
 ```bash
@@ -66,7 +69,7 @@ npm install -g ./codeprep-vscode-*.tgz
 
 # インストール確認
 codeprep --version
-# 出力例: codeprep 0.8.22
+# 出力例: codeprep 0.8.28
 ```
 
 詳細な手順やアンインストール方法は [Install Guide](docs/guides/install-cli.md) をご覧ください。
@@ -115,7 +118,7 @@ Start with `codeprep --help` or `codeprep commands --json`.
 | **MCP** | **Production First-Class** | Claude Desktop、Cursor、Roo Code 等のエージェントツール連携 |
 | **Desktop GUI** | **Human Inspector / Explorer** | 人間によるインスペクタ、探索、説明可能性（Explainability）確認、デモ |
 
-> **Note**: CLI と MCP は内部の Application UseCase を 100% 共有しており、同一のセマンティックパリティを保証します。Desktop GUI は共有 UseCase の薄いビューワーであり、独自のビジネスロジックや永続層を持ちません。
+> **Note**: CLI と MCP は内部の Application UseCase を共有しています。入力の扱いと出力の形には一部差異があります（[CLI Agent Contract](docs/architecture/agent-cli-contract.md#9-mcp--cli-mapping--parity)）。Desktop GUI は共有 UseCase の薄いビューワーであり、独自のビジネスロジックや永続層を持ちません。
 
 - 完全な CLI 仕様は [CLI Reference](docs/reference/cli-reference.md)（Command Catalog より自動生成）を参照してください。
 
@@ -125,17 +128,16 @@ Start with `codeprep --help` or `codeprep commands --json`.
 
 CodePrep は予測可能でスクリプトフレンドリーな入出力契約を厳格に維持します:
 
-- **stdout**: 成功結果のみ（純粋な JSON / JSONL または指定形式）を出力。ログや進捗メッセージの混入はゼロ。
-- **stderr**: 診断・進捗ログ（`[codeprep-cli]`）およびエラーログのみを出力。
+- **stdout**: 結果（純粋な JSON または指定形式）を出力。JSON モードではエラーの構造化 JSON もここに出力。ログや進捗メッセージの混入はゼロ。
+- **stderr**: 診断・進捗ログ（`[codeprep-cli]`）と、JSON モード以外のエラーログを出力。
 - **Exit Codes**:
   - `0`: SUCCESS
   - `1`: UNEXPECTED_FAILURE
   - `2`: INVALID_ARGUMENTS
-  - `3`: KNOWLEDGE_MISSING
-  - `4`: KNOWLEDGE_STALE
-  - `5`: REPOSITORY_UNAVAILABLE
+  - `3`, `4`: 欠番（v0.8.28 で廃止、再利用しない）
+  - `5`: REPOSITORY_UNAVAILABLE（現行実装は返しません。存在しないワークスペースの扱いは [CLI Agent Contract](docs/architecture/agent-cli-contract.md#6-exit-code-contract) を参照）
   - `6`: ENTITY_NOT_FOUND
-- **Structured Error (JSON)**: エラー発生時、`schemaVersion: 1`, `ok: false`, `code`, `message`, `suggestedAction` を返却。
+- **Structured Error (JSON)**: `--json` または `--format json` を指定した実行でエラーが発生すると、`schemaVersion: 1`, `ok: false`, `error`（`code`, `message`, `suggestedAction`）を返却。
 
 ---
 
@@ -145,7 +147,7 @@ CodePrep は Feature-First DDD (Domain-Driven Design) を採用しています:
 
 - **Domain Layer**: リポジトリ解析モデル、プロジェクションロジック、エンティティ（外部依存なし）。
 - **Application Layer**: UseCase、Ports インターフェース。
-- **Infrastructure / Adapters Layer**: ファイルシステム、AST/言語パーサー、SQLite 一時キャッシュ、CLI / MCP アダプタ。
+- **Infrastructure / Adapters Layer**: ファイルシステム、AST/言語パーサー、ローカルキャッシュ、CLI / MCP アダプタ。
 
 開発規約およびガードレールの詳細は [AGENTS.md](AGENTS.md) をご覧ください。
 

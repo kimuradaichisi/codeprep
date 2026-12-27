@@ -6,9 +6,23 @@
 
 ## 1. 前提条件 (Requirements)
 
-- **Node.js**: `v22.0.0` 以上 (組み込み `node:sqlite` 機能を利用)
+- **Node.js**: `v22.0.0` 以上
+- **ripgrep**: `rg` コマンドが PATH にあること（同梱していません）
 - **OS**: Windows / Linux / macOS (クロスプラットフォーム対応)
 - **パッケージマネージャー**: `npm` (`v9.0.0` 以上推奨)
+
+### ripgrep がない場合の影響
+
+CodePrep のテキスト検索は PATH 上の `rg` を呼び出します。`rg` がない場合も、CLI はエラーや警告を出さず、検索結果を空として処理を続けます。
+
+| コマンド | 影響 |
+| :--- | :--- |
+| `context prepare` | 本文検索による候補が抜け、候補の順位と確信度が変わる（終了コード 0） |
+| `inspect` / `related` / `impact`（ファイル指定） | 参照元（incoming）の関係が欠ける。`related` / `impact` は 0 件になる場合がある（終了コード 0） |
+| `inspect` / `related` / `impact`（シンボル指定） | 宣言を見つけられず `TARGET_NOT_FOUND`（終了コード 6） |
+| `context pack` / `status` / `commands` | 出力は変わらない |
+
+`codeprep status` はこの状態を検出しません。利用前に `rg --version` で確認してください。
 
 ---
 
@@ -50,7 +64,7 @@ Windows 環境または POSIX 環境の PATH に `codeprep` コマンドが配�
 ```bash
 # 1. バージョン確認
 codeprep --version
-# 出力例: codeprep 0.8.22
+# 出力例: codeprep 0.8.28
 
 # 2. 全体ヘルプの確認
 codeprep --help
@@ -89,5 +103,6 @@ codeprep --version
 ## 7. 既知の制約事項 (Known Limitations)
 
 - **npm Registry 未公開 (Phase 7M-B 時点)**: 現在はローカル tarball による配布・利用を標準としています（将来フェーズでレジストリ公開予定）。
-- **Node.js 22+ 必須**: SQLite データベース処理に Node.js 組み込みモジュール (`node:sqlite`) を採用しているため、Node 22 未満では動作しません。
+- **Node.js 22+ 必須**: パッケージの `engines` は Node 22 以上を指定しています。
+- **ripgrep 必須**: 同梱していません（「1. 前提条件」を参照）。
 - **MCP サーバーとの分離**: MCP サーバーは現時点で拡張機能・スタンドアロン実行形式で提供されており、同一パッケージ配布は DEFER としています。

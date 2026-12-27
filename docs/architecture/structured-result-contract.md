@@ -20,29 +20,28 @@ Canonical Result Model (Domain/Application)
 
 ## 2. Canonical Public Envelope
 
-CLI および MCP は以下の標準エンベロープ構造に準拠します。
+CLI の `context prepare --format json` は以下のエンベロープ構造で返します。他のコマンドと MCP ツールは、項目の構成が異なります（`inspect` / `related` / `impact` は「8. Analysis API Contract」を参照）。
 
 ```json
 {
-  "schemaVersion": 1,
-  "ok": true,
+  "schemaVersion": "1",
   "task": "Fix payment retry policy",
   "workspace": "D:/git/codeprep",
   "result": {
-    "decision": "AUTO_FAST_PACK",
-    "confidence": { "level": "HIGH", "score": 90 },
-    "requiresSelection": false,
-    "strategy": "standard",
+    "decision": "MANUAL_SELECTION_REQUIRED",
+    "confidence": { "level": "low", "score": 42, "reasons": [ ... ] },
+    "requiresSelection": true,
+    "strategy": "expanded",
     "candidates": [ ... ],
-    "contextPack": { ... }
-  },
-  "warnings": []
+    "contextPack": null
+  }
 }
 ```
 
-- **`schemaVersion`**: 必須（整数値 `1`）。外部コンシューマがスキーマバージョンを明示的に検証可能。
-- **`ok`**: ブール値。コマンド・ツール実行の成否。
-- **`workspace` / `path`**: 必ず **POSIX 相対パス**（または正規化されたワークスペース識別子）。Windows パス（`\`）や絶対ローカルパスの公開出力を排除。
+- **`schemaVersion`**: CLI の JSON 出力に含まれます。`context prepare` は文字列 `"1"`、それ以外は整数値 `1` です。MCP で持つのは `codeprep_inspect` / `codeprep_related` / `codeprep_impact` の結果です。
+- **`ok`**: `inspect` / `related` / `impact` の結果（`true`）と構造化エラー（`false`）に含まれます。`context prepare` / `context pack` / `status` の成功結果にはありません。
+- **`contextPack`**: `--pack` を指定し、`decision` が `AUTO_FAST_PACK` の場合のみ内容が入ります。
+- **`workspace`**: `context prepare` の `workspace` と `status` の `workspaceRoot` は、`/` 区切りの絶対パスです。候補の `path` は相対パスです。
 
 ---
 
@@ -59,11 +58,12 @@ interface CanonicalCandidateDto {
   readonly relevanceScore: number;    // 0..100 に正規化された説明可能な関連度スコア
   readonly rank?: number;             // 1-indexed ソート順位
   readonly role?: string;             // アーティファクト役割 ('IMPLEMENTATION' | 'TEST' | 'DOC' | 'CONFIG' | 'OTHER')
+  readonly projectionRole?: string;   // 'PRIMARY' | 'SUPPORTING' | 'RECALL_RESERVE' (related / impact)
   readonly source?: string;           // 抽出元 ('deterministic' | 'semantic' | 'manual')
   readonly supportScore?: number;     // エビデンス支持度スコア
   readonly reasons: readonly string[];// kebab-case 正規化シグナル名
-  readonly matchedTerms?: readonly string[];
-  readonly evidence?: readonly CanonicalEvidenceDto[];
+  readonly matchedTerms: readonly string[];
+  readonly evidence: readonly CanonicalEvidenceDto[];
 }
 ```
 
@@ -71,7 +71,8 @@ interface CanonicalCandidateDto {
 ```typescript
 interface CanonicalEvidenceDto {
   readonly id?: string;          // 一意識別子 (kind:path:relatedPath)
-  readonly kind: string;        // 'dependency' | 'relatedTest' | 'gitCoChange' | 'directoryProximity' | 'markdownLink' | 'symbolSupport'
+  readonly kind: string;        // context prepare: 'dependency' | 'relatedTest' | 'gitCoChange' | 'directoryProximity' | 'markdownLink' | 'symbolSupport'
+                                // inspect / related / impact: 関係の種類 ('imports' | 'depends-on' | 'tests' など)
   readonly path?: string;       // 候補ファイルの POSIX パス
   readonly relatedPath?: string;// 関連ファイルの POSIX 相対パス
   readonly relatedSymbol?: string;
@@ -98,29 +99,29 @@ interface CanonicalEvidenceDto {
 ## 5. Public Path Contract
 
 - **POSIX-separated**: プラットフォームによらず、常に `/` 区切り。
-- **Repository-relative**: ワークスペースルートを基準とする相対パス。
+- **Repository-relative**: ワークスペースルートを基準とする相対パス（`workspace` / `workspaceRoot` を除く）。
 - **一時ファイルの除外**: `.~*`, `~$*`, `*.swp`, `*.swo`, `.DS_Store`, `Thumbs.db` は完全除外。
 
 ---
 
 ## 6. Error Contract
 
-エラー発生時は以下の構造化エラーを返却します（CLI は Exit Code と連動）。
+CLI は、`--json` または `--format json` を指定した実行でエラーが発生した場合、以下の構造化エラーを stdout に返却します（Exit Code と連動）。例は `codeprep inspect no/such/file.ts --format json`（終了コード 6）の出力です。MCP はこの形式ではなく、`isError: true` の `Error: <message>` を返します。
 
 ```json
 {
   "schemaVersion": 1,
   "ok": false,
   "error": {
-    "code": "KNOWLEDGE_MISSING",
-    "message": "Knowledge database not found in workspace: D:/git/codeprep",
-    "suggestedAction": "Run 'codeprep status --format json' to check workspace readiness, or omit '--strategy knowledge' to use standard analysis."
+    "code": "TARGET_NOT_FOUND",
+    "message": "File target not found: no/such/file.ts",
+    "suggestedAction": "Run `codeprep commands --json` or verify the file path."
   }
 }
 ```
 
-- **`code`**: 安定したエラーコード（`INVALID_ARGUMENTS`, `KNOWLEDGE_MISSING`, `REPOSITORY_UNAVAILABLE` 等）。
-- **`suggestedAction`**: AI エージェントが自己回復できる実在する CLI コマンド。
+- **`code`**: 安定したエラーコード（`UNEXPECTED_FAILURE`, `INVALID_ARGUMENTS`, `TARGET_NOT_FOUND`, `AMBIGUOUS_SYMBOL` 等）。
+- **`suggestedAction`**: AI エージェントが自己回復するための手がかり。CLI コマンドの例、または次の操作を説明する文章。
 
 ---
 
@@ -146,7 +147,7 @@ Phase 7N-C により公開された、対象指定型の構造化リポジトリ
 interface InspectTargetResult {
   readonly schemaVersion: 1;
   readonly ok: true;
-  readonly repository: { readonly id: string; readonly rootPath: string };
+  readonly repository: { readonly id: string; readonly root: string; readonly rootPath?: string };
   readonly result: {
     readonly target: ResolvedTargetDto;
     readonly relations: readonly CanonicalRelationDto[];
@@ -161,7 +162,7 @@ interface InspectTargetResult {
 interface RelatedTargetsResult {
   readonly schemaVersion: 1;
   readonly ok: true;
-  readonly repository: { readonly id: string; readonly rootPath: string };
+  readonly repository: { readonly id: string; readonly root: string; readonly rootPath?: string };
   readonly target: ResolvedTargetDto;
   readonly direction: 'outgoing' | 'incoming' | 'both';
   readonly depth: number;
@@ -175,7 +176,7 @@ interface RelatedTargetsResult {
 interface ImpactAnalysisResult {
   readonly schemaVersion: 1;
   readonly ok: true;
-  readonly repository: { readonly id: string; readonly rootPath: string };
+  readonly repository: { readonly id: string; readonly root: string; readonly rootPath?: string };
   readonly target: ResolvedTargetDto;
   readonly count: number;
   readonly impactCandidates: readonly CanonicalCandidateDto[];
