@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, unlink, writeFile } from 'fs/promises';
+import { mkdir, mkdtemp, rm, stat, unlink, utimes, writeFile } from 'fs/promises';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -104,7 +104,12 @@ describe('Workspace Repository Index Foundation E2E', () => {
     expect(initial.metrics.added).toBe(1);
 
     // 'export class Money {}' と同じ 21 バイトの異なる文字列
-    await writeFile(join(commonDir, 'src/Money.ts'), 'export class Price {}');
+    const moneyPath = join(commonDir, 'src/Money.ts');
+    const before = await stat(moneyPath);
+    await writeFile(moneyPath, 'export class Price {}');
+    // 連続した書き込みは mtime が同じになり得るため、明示的に進める
+    const advanced = new Date(before.mtimeMs + 2000);
+    await utimes(moneyPath, advanced, advanced);
     const refreshed = await refreshUseCase.execute({ workspaceId: 'workspace-same-size', projects });
 
     expect(refreshed.metrics.modified).toBe(1);

@@ -15,8 +15,10 @@ describe('pathNormalization', () => {
   });
 
   it('normalizes relative path within workspace', () => {
-    const ws = 'C:/repo';
-    expect(toRepositoryRelativePosixPath('C:\\repo\\src\\app.ts', ws)).toBe('src/app.ts');
+    const isWindows = process.platform === 'win32';
+    const ws = isWindows ? 'C:/repo' : '/repo';
+    const absolutePath = isWindows ? 'C:\\repo\\src\\app.ts' : '/repo/src/app.ts';
+    expect(toRepositoryRelativePosixPath(absolutePath, ws)).toBe('src/app.ts');
     expect(toRepositoryRelativePosixPath('src\\app.ts', ws)).toBe('src/app.ts');
     expect(toRepositoryRelativePosixPath('./src/app.ts', ws)).toBe('src/app.ts');
     expect(toRepositoryRelativePosixPath('/src/app.ts', ws)).toBe('src/app.ts');

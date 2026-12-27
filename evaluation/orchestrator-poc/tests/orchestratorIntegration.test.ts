@@ -4,18 +4,22 @@
  */
 import { describe, it, expect } from 'vitest';
 import * as fs from 'fs';
+import * as path from 'path';
 import { createRepositoryContextContainer } from '../../../src/features/repository-context/infrastructure/composition/RepositoryContextContainer';
 import { ThinContextOrchestrator } from '../src/orchestrator';
 import type { EvaluationScenario } from '../src/types';
 
+const REPOSITORY_ROOT = path.resolve(__dirname, '../../..');
+const CHANGESETS_ROOT = 'D:/git/changesets';
+
 describe('ThinContextOrchestrator Integration', () => {
   it('executes orchestrator against codeprep workspace deterministically', async () => {
-    const container = createRepositoryContextContainer('D:/git/codeprep');
+    const container = createRepositoryContextContainer(REPOSITORY_ROOT);
     const orchestrator = new ThinContextOrchestrator(container);
 
     const scenario: EvaluationScenario = {
       id: 'codeprep-test',
-      workspace: 'D:/git/codeprep',
+      workspace: REPOSITORY_ROOT,
       task: 'evaluateContextConfidence signature change',
       anchor: {
         targetType: 'symbol',
@@ -40,16 +44,13 @@ describe('ThinContextOrchestrator Integration', () => {
     expect(res1.totalEstimatedTokens).toBeLessThanOrEqual(5000);
   });
 
-  it('handles changesets workspace if directory exists', async () => {
-    if (!fs.existsSync('D:/git/changesets')) {
-      return;
-    }
-    const container = createRepositoryContextContainer('D:/git/changesets');
+  it.skipIf(!fs.existsSync(CHANGESETS_ROOT))('handles changesets workspace if directory exists', async () => {
+    const container = createRepositoryContextContainer(CHANGESETS_ROOT);
     const orchestrator = new ThinContextOrchestrator(container);
 
     const scenario: EvaluationScenario = {
       id: 'changesets-test',
-      workspace: 'D:/git/changesets',
+      workspace: CHANGESETS_ROOT,
       task: 'readConfig contract impact',
       anchor: {
         targetType: 'symbol',

@@ -3,11 +3,31 @@
  * Copyright 2026 CodePrep Contributors
  */
 import { describe, it, expect } from 'vitest';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
 import { FROZEN_TASKS } from '../taskRegistry';
 import { buildExperimentPrompt } from '../promptBuilder';
 import { MockAgentAdapter, LiveAgentAdapter } from '../agentAdapter';
 import { runTrial, computeComparisonSummary } from '../runner';
 import { computePocHash } from '../runDryRun';
+
+const FIXTURE_FILES: Readonly<Record<string, string>> = {
+  'packages/config/src/parse.ts':
+    'export function readConfig(raw: string): unknown {\n  return JSON.parse(raw);\n}\n',
+  'packages/cli/src/index.ts':
+    "import { readConfig } from '../../config/src/parse';\n\nexport const config = readConfig('{}');\n",
+};
+
+function createFixtureWorkspace(): string {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'codeprep-stage2-'));
+  for (const [relativePath, content] of Object.entries(FIXTURE_FILES)) {
+    const filePath = path.join(root, relativePath);
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    fs.writeFileSync(filePath, content);
+  }
+  return root;
+}
 
 describe('Stage 2 Harness Unit Tests', () => {
   const task = FROZEN_TASKS[0];
@@ -93,22 +113,21 @@ describe('Stage 2 Harness Unit Tests', () => {
   it('executes mock trials with runner and captures burdens', async () => {
     const mockAgent = new MockAgentAdapter();
     const pocHash = computePocHash();
+    const workspace = createFixtureWorkspace();
+    const fixtureTask = { ...task, targetWorkspace: workspace };
+    const options = { runIndex: 1, modelName: 'mock-model', pocSourceHash: pocHash };
 
-    const resA = await runTrial(task, 'A_BARE_AI', mockAgent, task.targetWorkspace, {
-      runIndex: 1,
-      modelName: 'mock-model',
-      pocSourceHash: pocHash,
-    });
-    expect(resA.taskSuccess).toBe(true);
-    expect(resA.codePrepBurden).toBeUndefined();
+    try {
+      const resA = await runTrial(fixtureTask, 'A_BARE_AI', mockAgent, workspace, options);
+      expect(resA.taskSuccess).toBe(true);
+      expect(resA.codePrepBurden).toBeUndefined();
 
-    const resB = await runTrial(task, 'B_CODEPREP_C1', mockAgent, task.targetWorkspace, {
-      runIndex: 1,
-      modelName: 'mock-model',
-      pocSourceHash: pocHash,
-    });
-    expect(resB.taskSuccess).toBe(true);
-    expect(resB.codePrepBurden).toBeDefined();
-    expect(resB.codePrepBurden?.projectionBytes).toBeGreaterThan(0);
+      const resB = await runTrial(fixtureTask, 'B_CODEPREP_C1', mockAgent, workspace, options);
+      expect(resB.taskSuccess).toBe(true);
+      expect(resB.codePrepBurden).toBeDefined();
+      expect(resB.codePrepBurden?.projectionBytes).toBeGreaterThan(0);
+    } finally {
+      fs.rmSync(workspace, { recursive: true, force: true });
+    }
   });
 });

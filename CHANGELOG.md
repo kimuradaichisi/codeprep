@@ -3,6 +3,7 @@
 All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
+- ci(release): リリースのパッケージ作成前に、版を固定した ripgrep の導入と `npm run check` を実行し、失敗した場合は公開に進まないようにした。あわせて、品質ゲートを妨げるテストを修正（開発機や OS のパスへの依存、mtime に依存する不安定さ、外部リポジトリが無い場合の扱いを skip 表示に変更）。
 - test(evaluation): 候補探索の品質を測定する `npm run eval:entry-points` を追加（`context prepare` と同じ組み立てで Top1 / Hit@5 / Recall@10 / MRR と問題ごとの順位を出力、Ollama 不要）。再編で移動した正解データの参照パス 7 件を更新し、参照切れと指標計算を検査するテストを追加。
 - refactor(desktop): Desktop Main の DI 統一・グローバル状態排除および Renderer Hooks の責務分割（Phase 4）。
   - **Composition Root 新設**: `apps/desktop/DesktopComposition.ts` を新設し、共通インフラクライアント・ポート生成（`createDesktopMainServices`）とセッション状態（`createDesktopSessionState`）を集約。`DesktopAnalysisHandlers`, `TaskContextHandler`, `TaskContextPackLoader`, `EntryPointDiscoveryHandler`, `TaskContextStrategyResolver`, `DesktopHandlers` へ DI 統一。
@@ -403,6 +404,7 @@ All notable changes to this project will be documented in this file.
   - BLOCKER = 0, Final Verify (check, desktop:test, cli:test, mcp:test, standards:changed) PASS を確認
 
 ## [Unreleased] - Phase 7I-A
+- ci(release): リリースのパッケージ作成前に、版を固定した ripgrep の導入と `npm run check` を実行し、失敗した場合は公開に進まないようにした。あわせて、品質ゲートを妨げるテストを修正（開発機や OS のパスへの依存、mtime に依存する不安定さ、外部リポジトリが無い場合の扱いを skip 表示に変更）。
 - test(evaluation): 候補探索の品質を測定する `npm run eval:entry-points` を追加（`context prepare` と同じ組み立てで Top1 / Hit@5 / Recall@10 / MRR と問題ごとの順位を出力、Ollama 不要）。再編で移動した正解データの参照パス 7 件を更新し、参照切れと指標計算を検査するテストを追加。
 - feat(context-pack): Phase 7I-A Adaptive Working Set Budget / Context Pack Right-Sizing 実装および仕様策定（`docs/architecture/adaptive-working-set-budget.md`）
   - Task の構造的スコープ（**NARROW / STANDARD / BROAD**）と知識グラフ特徴量（主要モジュール集中度 `dominantFeatureRatio`、トップスコア、シード数など）に応じて Working Set 予算枠（ファイル数・トークン数・Recall Reserve枠）を動的に決定する `TaskScopeClassifier`、`AdaptiveBudgetPolicy`、および `AdaptiveBudgetResolver` を実装
@@ -420,6 +422,7 @@ All notable changes to this project will be documented in this file.
   - コード規約（最大 300 行 / 30 行 / 複雑度 5 制限）を全モジュールで完全遵守
 
 ## [Unreleased] - Phase 7H-B
+- ci(release): リリースのパッケージ作成前に、版を固定した ripgrep の導入と `npm run check` を実行し、失敗した場合は公開に進まないようにした。あわせて、品質ゲートを妨げるテストを修正（開発機や OS のパスへの依存、mtime に依存する不安定さ、外部リポジトリが無い場合の扱いを skip 表示に変更）。
 - test(evaluation): 候補探索の品質を測定する `npm run eval:entry-points` を追加（`context prepare` と同じ組み立てで Top1 / Hit@5 / Recall@10 / MRR と問題ごとの順位を出力、Ollama 不要）。再編で移動した正解データの参照パス 7 件を更新し、参照切れと指標計算を検査するテストを追加。
 - feat(mcp): Phase 7H-B Context Pack v2 → MCP / Agent Consumption Integration 実装および仕様策定（`docs/architecture/context-pack-v2-agent-integration.md`, `docs/guides/agent-quickstart.md`）
   - Context Pack v2（Working Set: CORE / SUPPORTING / RECALL_RESERVE）を外部 AI コーディングエージェント（Claude, Codex, Gemini 等）が直接取得・消費できる MCP ツール `codeprep_prepare_context`（`strategy="knowledge"`）を統合
@@ -440,6 +443,7 @@ All notable changes to this project will be documented in this file.
   - コード規約（最大 300 行 / 30 行 / 複雑度 5 制限）を全モジュールで完全遵守
 
 ## [Unreleased] - Phase 7H-A
+- ci(release): リリースのパッケージ作成前に、版を固定した ripgrep の導入と `npm run check` を実行し、失敗した場合は公開に進まないようにした。あわせて、品質ゲートを妨げるテストを修正（開発機や OS のパスへの依存、mtime に依存する不安定さ、外部リポジトリが無い場合の扱いを skip 表示に変更）。
 - test(evaluation): 候補探索の品質を測定する `npm run eval:entry-points` を追加（`context prepare` と同じ組み立てで Top1 / Hit@5 / Recall@10 / MRR と問題ごとの順位を出力、Ollama 不要）。再編で移動した正解データの参照パス 7 件を更新し、参照切れと指標計算を検査するテストを追加。
 - feat(context-pack): Phase 7H-A Relevant Subgraph → Working Set → Context Pack v2 実装および仕様策定（`docs/architecture/context-pack-v2.md`）
   - Relevant Subgraph の広範な探索空間から、AI Coding Agent が作業開始できる最小十分な Working Set を決定論的に選択・圧縮する `WorkingSetSelector` および `PrepareContextPackV2UseCase` を実装
