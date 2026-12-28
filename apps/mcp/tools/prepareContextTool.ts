@@ -7,7 +7,9 @@ import type { McpPrepareContextResponse, McpPrepareContextResult } from '../type
 import { transformCandidates } from './candidateTransformer';
 import { stderrLog, stderrError } from '../logger';
 import { resolvePinnedPaths } from '../pinnedPaths';
-import { McpRequestParser, type ParsedMcpPrepareInput } from './mcpRequestParser';
+import { McpRequestParser, prepareInputRules, type McpPrepareInput, type ParsedMcpPrepareInput } from './mcpRequestParser';
+import { withValidInput } from '../validation/toolInput';
+import { NON_BLANK } from '../validation/inputSchema';
 
 export const PREPARE_CONTEXT_TOOL_NAME = 'codeprep_prepare_context';
 
@@ -17,33 +19,34 @@ export const prepareContextToolDefinition = {
   inputSchema: {
     type: 'object',
     properties: {
-      task: { type: 'string', description: 'Task or bug description to prepare context for.' },
-      goal: { type: 'string', description: 'Goal of the context preparation.' },
+      task: { type: 'string', pattern: NON_BLANK, description: 'Task or bug description to prepare context for. Give either task or goal.' },
+      goal: { type: 'string', pattern: NON_BLANK, description: 'Goal of the context preparation. Give either task or goal.' },
       anchors: {
         type: 'array',
         items: {
           type: 'object',
-          properties: { kind: { type: 'string', enum: ['file'] }, path: { type: 'string' } },
+          properties: { kind: { type: 'string', enum: ['file'] }, path: { type: 'string', pattern: NON_BLANK } },
           required: ['kind', 'path'],
+          additionalProperties: false,
         },
         description: 'Files to pin as candidates (same as explicitPaths).',
       },
       budget: {
         type: 'object',
         properties: {
-          maxFiles: { type: 'number', description: 'Maximum candidate files; maxCandidates takes precedence (default: 10).' },
-          maxTokens: { type: 'number', description: 'Token budget for context pack (default: 40000).' },
+          maxFiles: { type: 'integer', minimum: 1, maximum: 50, description: 'Maximum candidate files; maxCandidates takes precedence (default: 10).' },
+          maxTokens: { type: 'integer', minimum: 500, description: 'Token budget for context pack; tokenLimit takes precedence (default: 40000).' },
         },
         additionalProperties: false,
       },
       explicitPaths: {
         type: 'array',
-        items: { type: 'string' },
+        items: { type: 'string', pattern: NON_BLANK },
         description: 'Explicit file paths known to be relevant to the task.',
       },
-      maxCandidates: { type: 'number', description: 'Maximum candidate entry points (default: 10).' },
-      enrichTopN: { type: 'number', description: 'Top candidates to enrich (default: 5).' },
-      tokenLimit: { type: 'number', description: 'Token limit (default: 40000).' },
+      maxCandidates: { type: 'integer', minimum: 1, maximum: 50, description: 'Maximum candidate entry points (default: 10, max: 50).' },
+      enrichTopN: { type: 'integer', minimum: 1, description: 'Top candidates to enrich (default: 5).' },
+      tokenLimit: { type: 'integer', minimum: 1000, description: 'Token limit (default: 40000).' },
     },
     additionalProperties: false,
   },
@@ -51,15 +54,17 @@ export const prepareContextToolDefinition = {
 
 export type PrepareContextInput = ParsedMcpPrepareInput;
 
-export async function handlePrepareContext(
+async function runPrepareContext(
   container: McpContextContainer,
-  rawInput: unknown
+  rawInput: McpPrepareInput
 ): Promise<McpPrepareContextResponse> {
   const input = McpRequestParser.parse(rawInput);
   stderrLog(`Executing codeprep_prepare_context: ${input.task}`);
 
   return executePrepareContext(container, input);
 }
+
+export const handlePrepareContext = withValidInput(prepareContextToolDefinition, runPrepareContext, prepareInputRules);
 
 async function executePrepareContext(
   container: McpContextContainer,

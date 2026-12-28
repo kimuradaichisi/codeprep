@@ -27,7 +27,7 @@ CLI は関心事とワークフローに基づいて以下の4系統に体系化
 ### `context prepare` の指定
 - `--file` / `--anchor-file` / `--explicit-path`: ワークスペース内の相対パスを指定します。候補に必ず含まれます（`manual-pin`）。存在しないファイルは `TARGET_NOT_FOUND`（終了コード 6）、ワークスペース外・ディレクトリ・解析対象外のファイルは終了コード 2 です。候補数の上限より多く指定した場合も終了コード 2 です。
 - `--max-files`: 返す候補数の上限（既定 10）。確信度と `decision` は、上限が 10 未満でも既定の 10 件で判定するため、上限を下げても変わりません。例外として、指定ファイルに押し出されて自動選択の対象が候補に残らない場合は、`MANUAL_SELECTION_REQUIRED` になります。MCP の `maxCandidates` と `budget.maxFiles` も同じです。
-- `--max-tokens`: パックのトークン上限（既定 40000）。`manifest.budget.limit` に反映されます。上限を超えてもパックは削られず、`manifest.budget.withinLimit` が `false` になるだけです。`context pack` の `--token-limit`、MCP の `tokenLimit` / `budget.maxTokens` も同じです。パックは `--pack` を指定し、`decision` が `AUTO_FAST_PACK` の場合にだけ出力されます。
+- `--max-tokens`: パックのトークン上限（既定 40000）。`manifest.budget.limit` に反映されます。上限を超えてもパックは削られず、`manifest.budget.withinLimit` が `false` になるだけです。`context pack` の `--token-limit`、MCP の `tokenLimit` / `budget.maxTokens` も同じです（MCP で両方を指定した場合は `tokenLimit` を使います）。パックは `--pack` を指定し、`decision` が `AUTO_FAST_PACK` の場合にだけ出力されます。
 
 ### 廃止した指定
 次の指定は廃止しました。使うと終了コード 2 になります（MCP ではエラー）。
@@ -138,7 +138,18 @@ CLI と MCP は同一のドメイン・ユースケース層を共有する Adap
 | `impact` | `codeprep_impact` | `AnalyzeImpactUseCase` | 同じ結果モデル |
 | （なし） | `codeprep_discover_entry_points` | `DiscoverEntryPointCandidatesUseCase` / `EnrichEntryPointCandidatesUseCase` | MCP のみ |
 
-MCP のエラーは構造化 JSON ではなく、`isError: true` の `Error: <message>` で返します。`codeprep_prepare_context` は、`anchors`（`kind: "file"` のみ）と `explicitPaths` を CLI の `--file` と同じく扱い、`budget.maxFiles` を候補数の上限にします（`maxCandidates` があればそちらを優先）。`intent` / `scope` / `strategy` と `file` 以外の `anchors` は廃止し、指定するとエラーになります。
+MCP のエラーは構造化 JSON ではなく、`isError: true` の `Error: <message>` で返します。
+
+### MCP の入力の検査
+各ツールの `inputSchema`（`tools/list` で取得できます）にない指定は、無視せずにエラーにします（破壊的変更）。
+- エラーになるもの: 未知の項目（入れ子を含む）、型の不一致（`null` を含む）、選択肢の範囲外、必須項目の欠落、空白だけの文字列、整数でない数値、範囲外の数値（丸めません）。
+- 数値の範囲: `maxCandidates` と `budget.maxFiles` は 1〜50。`enrichTopN` は `codeprep_discover_entry_points` が 1〜20、`codeprep_prepare_context` が 1 以上。`tokenLimit` は 1000 以上、`budget.maxTokens` は 500 以上。`limit` は 1 以上。
+- 組み合わせ: `goal` と `task` はどちらか一方だけを指定します。`file` は `targetType: "symbol"` の場合にだけ指定できます。
+- `codeprep_inspect` の `limit` は、効果がなかったため廃止しました。返す関係の数は指定できません。
+- `codeprep_discover_entry_points` の確信度と `suggestedPackStrategy` は、`maxCandidates` が 10 未満でも既定の 10 件で判定します。
+- 引数（`arguments`）を省略した呼び出しは、`{}` と同じです。`_meta` は `arguments` の中ではなく、リクエストの `params` に指定します。
+
+MCP サーバーの起動引数は `--workspace <path>`（`-w`、`--workspace=<path>`）だけです。値の欠落、未知の引数、異なる値の重複は、終了コード 2 で終了します。`codeprep_prepare_context` は、`anchors`（`kind: "file"` のみ）と `explicitPaths` を CLI の `--file` と同じく扱い、`budget.maxFiles` を候補数の上限にします（`maxCandidates` があればそちらを優先）。`intent` / `scope` / `strategy` と `file` 以外の `anchors` は廃止し、指定するとエラーになります。
 
 ## 10. Backward Compatibility (後方互換性)
 `npm run context -- --task "..."`、`--goal`、`--file`、`--anchor-file`、`-w`、`-o` は、引き続き `context prepare` として使えます。廃止した指定、未知のコマンド、コマンドもオプションもない `codeprep "<タスク>"` は、エラーになります（破壊的変更）。

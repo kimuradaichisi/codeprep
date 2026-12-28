@@ -7,6 +7,7 @@ import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import { createMcpContainer } from '../composition';
 import { handlePrepareContext } from '../tools/prepareContextTool';
+import { handleDiscoverEntryPoints } from '../tools/discoverEntryPointsTool';
 import { dispatchCli } from '../../cli/dispatcher';
 
 /** A lower candidate limit must shorten the list without making the answer look more certain. */
@@ -76,6 +77,18 @@ describe('candidate limit and confidence', { timeout: 30000 }, () => {
         const shown = result.candidates.map((c) => c.relativePath);
         expect(shown).toEqual(expect.arrayContaining([...result.autoSelectedEntryPoints]));
       }
+    }
+  });
+
+  it.each(tasks)('codeprep_discover_entry_points maxCandidates: %s', async (task) => {
+    const container = createMcpContainer(ws);
+    const full = await handleDiscoverEntryPoints(container, { task });
+    for (const limit of limits) {
+      const result = await handleDiscoverEntryPoints(container, { task, maxCandidates: limit });
+      expect(result.confidence).toEqual(full.confidence);
+      expect(result.suggestedPackStrategy).toBe(full.suggestedPackStrategy);
+      expect(result.warnings).toEqual(full.warnings);
+      expect(result.candidates).toEqual(full.candidates.slice(0, limit));
     }
   });
 });

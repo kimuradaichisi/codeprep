@@ -73,7 +73,7 @@ describe(PREPARE_CONTEXT_TOOL_NAME, () => {
 
   it('rejects empty or invalid task input', async () => {
     const container = createMockContainer({});
-    await expect(handlePrepareContext(container, { task: '' })).rejects.toThrow('Field task must be a non-empty string');
+    await expect(handlePrepareContext(container, { task: '' })).rejects.toThrow('Field "task" must be a non-empty string');
     await expect(handlePrepareContext(container, null)).rejects.toThrow('Input must be an object');
   });
 

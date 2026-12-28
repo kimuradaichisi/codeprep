@@ -4,6 +4,8 @@ import type { McpBuildContextPackResult } from '../types';
 import type { DesktopContextFile } from '../../../src/features/repository-context/application/ports';
 import { validateSafeRelativePaths } from '../security';
 import { stderrLog, stderrError } from '../logger';
+import { withValidInput } from '../validation/toolInput';
+import { NON_BLANK } from '../validation/inputSchema';
 import type { AdaptiveStrategyOverride, AdaptivePackMode } from '../../../src/features/repository-context/domain/discovery/ContextConfidence';
 import { evaluateContextConfidence } from '../../../src/features/repository-context/domain/discovery/ContextConfidenceEvaluator';
 import { isSearchUnavailable } from '../../../src/features/repository-context/application/contract/searchWarnings';
@@ -17,9 +19,14 @@ export const buildContextPackToolDefinition = {
   inputSchema: {
     type: 'object',
     properties: {
-      task: { type: 'string', description: 'Task or instruction for context pack.' },
-      selectedEntryPoints: { type: 'array', items: { type: 'string' }, description: 'List of relative paths to entry points chosen by caller/human.' },
-      tokenLimit: { type: 'number', description: 'Budget limit in estimated tokens (default: 40000).' },
+      task: { type: 'string', pattern: NON_BLANK, description: 'Task or instruction for context pack.' },
+      selectedEntryPoints: {
+        type: 'array',
+        items: { type: 'string', pattern: NON_BLANK },
+        minItems: 1,
+        description: 'List of relative paths to entry points chosen by caller/human.',
+      },
+      tokenLimit: { type: 'integer', minimum: 1000, description: 'Budget limit in estimated tokens (default: 40000).' },
       strategy: {
         type: 'string',
         enum: ['auto', 'fast', 'standard', 'expanded'],
@@ -38,18 +45,12 @@ export type BuildContextPackInput = {
   strategy?: AdaptiveStrategyOverride;
 };
 
-async function validateInput(root: string, raw: unknown): Promise<BuildContextPackInput> {
-  if (!raw || typeof raw !== 'object') throw new Error('Input must be an object');
-  const val = raw as Record<string, unknown>;
-  if (typeof val.task !== 'string' || !val.task.trim()) throw new Error('Field task must be a non-empty string');
-  if (!Array.isArray(val.selectedEntryPoints) || val.selectedEntryPoints.length === 0) throw new Error('Field selectedEntryPoints must be a non-empty array of strings');
-  const safePaths = await validateSafeRelativePaths(root, val.selectedEntryPoints as string[]);
-  const strat = typeof val.strategy === 'string' ? val.strategy : 'auto';
+async function resolveInput(root: string, input: BuildContextPackInput): Promise<BuildContextPackInput> {
   return {
-    task: val.task.trim(),
-    selectedEntryPoints: safePaths,
-    tokenLimit: typeof val.tokenLimit === 'number' ? Math.max(val.tokenLimit, 1000) : 40000,
-    strategy: strat === 'fast' || strat === 'standard' || strat === 'expanded' ? strat : 'auto',
+    task: input.task.trim(),
+    selectedEntryPoints: await validateSafeRelativePaths(root, input.selectedEntryPoints),
+    tokenLimit: input.tokenLimit ?? 40000,
+    strategy: input.strategy ?? 'auto',
   };
 }
 
@@ -83,8 +84,8 @@ async function executeBuild(container: McpContextContainer, input: BuildContextP
   return { manifest: result.manifest, content, warnings: result.warnings.map((w) => w.message) };
 }
 
-export async function handleBuildContextPack(container: McpContextContainer, rawInput: unknown): Promise<McpBuildContextPackResult> {
-  const input = await validateInput(container.project.rootPath, rawInput);
+async function runBuildContextPack(container: McpContextContainer, rawInput: BuildContextPackInput): Promise<McpBuildContextPackResult> {
+  const input = await resolveInput(container.project.rootPath, rawInput);
   stderrLog('Executing codeprep_build_context_pack with ' + input.selectedEntryPoints.length + ' entry points');
   try {
     const res = await executeBuild(container, input);
@@ -95,3 +96,5 @@ export async function handleBuildContextPack(container: McpContextContainer, raw
     throw error;
   }
 }
+
+export const handleBuildContextPack = withValidInput(buildContextPackToolDefinition, runBuildContextPack);

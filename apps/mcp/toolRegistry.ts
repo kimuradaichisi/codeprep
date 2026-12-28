@@ -56,7 +56,7 @@ export function describeError(error: unknown): string {
 }
 
 async function dispatchTool(name: string, args: unknown, container: McpContextContainer): Promise<unknown> {
-  if (name === WORKSPACE_STATUS_TOOL_NAME) return handleWorkspaceStatus(container);
+  if (name === WORKSPACE_STATUS_TOOL_NAME) return handleWorkspaceStatus(container, args);
   if (name === DISCOVER_ENTRY_POINTS_TOOL_NAME) return handleDiscoverEntryPoints(container, args);
   if (name === BUILD_CONTEXT_PACK_TOOL_NAME) return handleBuildContextPack(container, args);
   if (name === PREPARE_CONTEXT_TOOL_NAME) return handlePrepareContext(container, args);

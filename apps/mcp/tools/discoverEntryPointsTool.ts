@@ -3,8 +3,10 @@ import type { McpContextContainer } from '../composition';
 import type { McpDiscoverEntryPointsResult } from '../types';
 import { transformCandidates } from './candidateTransformer';
 import { stderrLog, stderrError } from '../logger';
-import { evaluateContextConfidence } from '../../../src/features/repository-context/domain/discovery/ContextConfidenceEvaluator';
-import { isSearchUnavailable, toPublicWarnings } from '../../../src/features/repository-context/application/contract/searchWarnings';
+import { withValidInput } from '../validation/toolInput';
+import { NON_BLANK } from '../validation/inputSchema';
+import { discoverJudgedCandidates } from '../../../src/features/repository-context/application/discovery/discoverJudgedCandidates';
+import { toPublicWarnings } from '../../../src/features/repository-context/application/contract/searchWarnings';
 import { resolveAdaptivePackMode } from '../../../src/features/repository-context/application/context-pack/AdaptiveContextStrategy';
 
 export const DISCOVER_ENTRY_POINTS_TOOL_NAME = 'codeprep_discover_entry_points';
@@ -15,9 +17,9 @@ export const discoverEntryPointsToolDefinition = {
   inputSchema: {
     type: 'object',
     properties: {
-      task: { type: 'string', description: 'Task or bug description to search entry points for.' },
-      maxCandidates: { type: 'number', description: 'Maximum number of candidates to return (default: 10, max: 50).' },
-      enrichTopN: { type: 'number', description: 'Number of top candidates to enrich with structural evidence (default: 5).' },
+      task: { type: 'string', pattern: NON_BLANK, description: 'Task or bug description to search entry points for.' },
+      maxCandidates: { type: 'integer', minimum: 1, maximum: 50, description: 'Maximum number of candidates to return (default: 10, max: 50).' },
+      enrichTopN: { type: 'integer', minimum: 1, maximum: 20, description: 'Number of top candidates to enrich with structural evidence (default: 5, max: 20).' },
     },
     required: ['task'],
     additionalProperties: false,
@@ -26,34 +28,26 @@ export const discoverEntryPointsToolDefinition = {
 
 export type DiscoverEntryPointsInput = { task: string; maxCandidates?: number; enrichTopN?: number };
 
-function validateInput(raw: unknown): DiscoverEntryPointsInput {
-  if (!raw || typeof raw !== 'object') throw new Error('Input must be an object');
-  const val = raw as Record<string, unknown>;
-  if (typeof val.task !== 'string' || !val.task.trim()) throw new Error('Field "task" must be a non-empty string');
-  return {
-    task: val.task.trim(),
-    maxCandidates: typeof val.maxCandidates === 'number' ? Math.min(Math.max(val.maxCandidates, 1), 50) : 10,
-    enrichTopN: typeof val.enrichTopN === 'number' ? Math.min(Math.max(val.enrichTopN, 1), 20) : 5,
-  };
+function applyDefaults(input: DiscoverEntryPointsInput): Required<DiscoverEntryPointsInput> {
+  return { task: input.task.trim(), maxCandidates: input.maxCandidates ?? 10, enrichTopN: input.enrichTopN ?? 5 };
 }
 
-async function executeDiscovery(container: McpContextContainer, input: DiscoverEntryPointsInput): Promise<McpDiscoverEntryPointsResult> {
-  const pid = container.project.id;
-  const disc = await container.discoverUseCase.execute({ task: input.task, projectIds: [pid], maxCandidates: input.maxCandidates });
-  const enriched = await container.enrichUseCase.execute({ task: input.task, projectIds: [pid], candidates: disc.candidates, options: { enrichTopN: input.enrichTopN } });
-  const confidence = evaluateContextConfidence({ candidates: enriched, searchUnavailable: isSearchUnavailable(disc.warnings) });
-  const suggestedPackStrategy = resolveAdaptivePackMode(confidence);
+async function executeDiscovery(container: McpContextContainer, input: Required<DiscoverEntryPointsInput>): Promise<McpDiscoverEntryPointsResult> {
+  const { confidence, candidates, searchWarnings } = await discoverJudgedCandidates(
+    { projectId: container.project.id, discoverUseCase: container.discoverUseCase, enrichUseCase: container.enrichUseCase },
+    input
+  );
   return {
     task: input.task,
-    candidates: transformCandidates(enriched),
+    candidates: transformCandidates(candidates),
     confidence,
-    suggestedPackStrategy,
-    warnings: toPublicWarnings(disc.warnings),
+    suggestedPackStrategy: resolveAdaptivePackMode(confidence),
+    warnings: toPublicWarnings(searchWarnings),
   };
 }
 
-export async function handleDiscoverEntryPoints(container: McpContextContainer, rawInput: unknown): Promise<McpDiscoverEntryPointsResult> {
-  const input = validateInput(rawInput);
+async function runDiscoverEntryPoints(container: McpContextContainer, rawInput: DiscoverEntryPointsInput): Promise<McpDiscoverEntryPointsResult> {
+  const input = applyDefaults(rawInput);
   stderrLog('Executing codeprep_discover_entry_points: ' + input.task.slice(0, 50));
   try {
     const res = await executeDiscovery(container, input);
@@ -64,3 +58,5 @@ export async function handleDiscoverEntryPoints(container: McpContextContainer, 
     throw error;
   }
 }
+
+export const handleDiscoverEntryPoints = withValidInput(discoverEntryPointsToolDefinition, runDiscoverEntryPoints);

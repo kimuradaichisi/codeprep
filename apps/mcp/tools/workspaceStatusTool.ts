@@ -2,6 +2,7 @@
 import type { McpContextContainer } from '../composition';
 import type { McpWorkspaceStatusResult } from '../types';
 import { stderrLog, stderrError } from '../logger';
+import { withValidInput } from '../validation/toolInput';
 
 export const WORKSPACE_STATUS_TOOL_NAME = 'codeprep_workspace_status';
 
@@ -15,7 +16,7 @@ export const workspaceStatusToolDefinition = {
   },
 } as const;
 
-export async function handleWorkspaceStatus(container: McpContextContainer): Promise<McpWorkspaceStatusResult> {
+async function runWorkspaceStatus(container: McpContextContainer): Promise<McpWorkspaceStatusResult> {
   stderrLog('Executing codeprep_workspace_status');
   try {
     const status = await container.checkStatus();
@@ -26,3 +27,5 @@ export async function handleWorkspaceStatus(container: McpContextContainer): Pro
     throw error;
   }
 }
+
+export const handleWorkspaceStatus = withValidInput(workspaceStatusToolDefinition, runWorkspaceStatus);
