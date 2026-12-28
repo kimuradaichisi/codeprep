@@ -4,13 +4,15 @@ import { execFile } from 'child_process';
 import { promisify } from 'util';
 import { IGitClient } from '../domain/IGitClient';
 import { Result, ok, fail } from '../../../shared/domain/Result';
-import { resolveExecutable } from '../../../shared/infrastructure/process/resolveExecutable';
+import { prepareGit } from '../../../shared/infrastructure/git/safeGit';
 
 type ExecGit = (args: readonly string[], opts: { cwd: string }) => Promise<{ stdout: string }>;
 
 const execGit: ExecGit = async (args, opts) => {
-    const git = resolveExecutable('git', opts.cwd);
-    const { stdout } = await promisify(execFile)(git, [...args], { cwd: opts.cwd });
+    const prepared = await prepareGit(args, opts.cwd);
+    if (!prepared.ok) throw new Error(prepared.output.stderr);
+    const { command, args: hardened, env } = prepared.invocation;
+    const { stdout } = await promisify(execFile)(command, [...hardened], { cwd: opts.cwd, env });
     return { stdout: String(stdout) };
 };
 

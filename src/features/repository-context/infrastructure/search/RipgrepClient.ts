@@ -1,4 +1,3 @@
-import { spawn } from 'child_process';
 import { existsSync } from 'fs';
 import type {
   AnalysisWarning,
@@ -6,14 +5,12 @@ import type {
   RipgrepResult,
 } from '../../application/ports';
 import type { Project } from '../../domain/Project';
+import { runGit } from '../../../../shared/infrastructure/git/safeGit';
 import { resolveExecutable } from '../../../../shared/infrastructure/process/resolveExecutable';
+import { spawnProcess, type ProcessOutput } from '../../../../shared/infrastructure/process/spawnProcess';
 import { parseRipgrepJson } from './RipgrepJsonParser';
 
-export type ProcessOutput = Readonly<{
-  stdout: string;
-  stderr: string;
-  exitCode: number;
-}>;
+export type { ProcessOutput };
 
 export type ProcessRunner = Readonly<{
   run(command: string, args: readonly string[], cwd: string): Promise<ProcessOutput>;
@@ -73,35 +70,15 @@ const rgFailureWarning = (project: Project): AnalysisWarning => ({
   message: 'Ripgrep search could not be completed.',
 });
 
-function runProcess(
+// git never starts directly: runGit keeps the analyzed repository's configuration from running commands.
+async function runProcess(
   command: string,
   args: readonly string[],
   cwd: string,
 ): Promise<ProcessOutput> {
-  return new Promise((resolve, reject) => {
-    const child = spawn(resolveExecutable(command, cwd), [...args], { cwd, shell: false, stdio: ['ignore', 'pipe', 'pipe'] });
-    const chunks = collectProcessChunks(child, resolve);
-    child.stdout.on('data', chunks.stdout);
-    child.stderr.on('data', chunks.stderr);
-    child.on('error', reject);
-  });
+  if (command === 'git') return runGit(args, cwd);
+  return spawnProcess(resolveExecutable(command, cwd), args, { cwd });
 }
-
-const collectProcessChunks = (
-  child: ReturnType<typeof spawn>,
-  resolve: (output: ProcessOutput) => void,
-) => {
-  const stdout: Buffer[] = [];
-  const stderr: Buffer[] = [];
-  child.on('close', code => {
-    resolve({ stdout: join(stdout), stderr: join(stderr), exitCode: code ?? 1 });
-  });
-  return { stdout: pushChunk(stdout), stderr: pushChunk(stderr) };
-};
-
-const pushChunk = (chunks: Buffer[]) => (chunk: Buffer) => chunks.push(chunk);
-
-const join = (chunks: readonly Buffer[]): string => Buffer.concat(chunks).toString('utf8');
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;

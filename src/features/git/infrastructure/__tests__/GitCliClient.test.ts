@@ -10,6 +10,13 @@ vi.mock('../../../../shared/infrastructure/process/resolveExecutable', () => ({
     resolveExecutable: vi.fn(() => '/usr/bin/git'),
 }));
 
+// Answers the safety inspection: the guard setting only, and no repository.
+vi.mock('../../../../shared/infrastructure/process/spawnProcess', () => ({
+    spawnProcess: vi.fn(async (_file: string, args: readonly string[]) => args.includes('config')
+        ? { stdout: 'command\0codeprep.guard\n1\0', stderr: '', exitCode: 0 }
+        : { stdout: '', stderr: 'fatal: not a git repository', exitCode: 128 }),
+}));
+
 vi.mock('util', () => ({
     promisify: (fn: any) => (...args: any[]) => new Promise((resolve, reject) => {
         fn(...args, (err: any, stdout: any, stderr: any) => {
@@ -102,7 +109,20 @@ describe('GitCliClient', () => {
 
         await client.getModifiedFiles('/mock');
 
-        expect(child_process.execFile).toHaveBeenCalledWith('/usr/bin/git', ['-c', 'core.quotepath=false', 'status', '--porcelain'], { cwd: '/mock' }, expect.any(Function));
+        expect(child_process.execFile).toHaveBeenCalledWith('/usr/bin/git', [
+            '-c', 'core.fsmonitor=',
+            '-c', 'core.hooksPath=/usr/bin/git/no-hooks',
+            '-c', 'hook.post-index-change.enabled=false',
+            '-c', 'hook.reference-transaction.enabled=false',
+            '-c', 'hook.pre-auto-gc.enabled=false',
+            '-c', 'log.showSignature=false',
+            '-c', 'maintenance.auto=false',
+            '-c', 'gc.auto=0',
+            '-c', 'core.quotepath=false', 'status', '--porcelain',
+        ], {
+            cwd: '/mock',
+            env: expect.objectContaining({ GIT_OPTIONAL_LOCKS: '0', GIT_CONFIG_COUNT: expect.any(String) }),
+        }, expect.any(Function));
     });
 
 
