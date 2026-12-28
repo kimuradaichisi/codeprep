@@ -7,7 +7,9 @@ export class GitHistoryReader implements GitHistoryPort {
 
   public async getCommitPaths(project: Project, ref: string) {
     try {
-      const output = await this.runner.run('git', ['show', '--format=', '--name-only', ref], project.rootPath);
+      // The ref is user input: after --end-of-options, git never reads it as an option.
+      const args = ['show', '--format=', '--name-only', '--end-of-options', ref];
+      const output = await this.runner.run('git', args, project.rootPath);
       if (output.exitCode !== 0) throw new Error(output.stderr);
       return { paths: parseCommitPaths(output.stdout) };
     } catch {

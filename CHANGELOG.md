@@ -3,6 +3,7 @@
 All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
+- **セキュリティ修正** fix(security): Desktop で入力したコミット指定が `-` で始まる場合に、`git show` のオプションとして解釈される問題を修正した（#15）。`--output=<パス>` を指定するとファイルが書き出されていた。コミット指定の前に `--end-of-options` を置き、`-` で始まる値は空の結果と警告（`gitFailure`）になる。`HEAD`、ブランチ名、タグ、ハッシュ、`HEAD~1`、`A..B` の結果は変わらない。コミット指定の読み取りには Git 2.24 以上が必要になる。
 - fix(mcp): MCP サーバーが `initialize` で返すバージョンが `0.8.8` のままになっていた問題を修正した（#14、v0.8.28 も該当）。製品のバージョンの定義を `src/shared/version.ts` の 1 か所にまとめて CLI と MCP で共有し、`package.json` との一致を単体テストで検査する。CLI の `--version` の出力は変わらない。
 - fix(analysis): `inspect` / `related` / `impact`（対応する MCP ツールと Desktop の関連ファイル追加を含む）の結果が、同じ入力でも実行ごとに変わる問題を修正した（#10）。ripgrep の結果をパスのコードポイント順に並べてから解析する。参照元が 30 件を超える場合は、見つかった順の先頭 30 件ではなく、関係の点数が高い順（同点はパス順）の 30 件を残す。**残る参照元はこれまでと異なることがある**（呼び出しや import が、言及だけの文書より優先される）。`impact` の間接的な依存は、この順の上位の利用元から探す。同じシンボル名の宣言が複数ある場合のエラーの候補一覧、再エクスポートをたどる順序も一定になる。点数、件数の上限、出力の項目と並べ方は変えていない。
 - fix(search): Windows で同じファイルが候補に重複して返る問題を修正した（#6）。ripgrep が返す `\` 区切りのパスを、Windows では `/` にそろえる（POSIX では `\` はファイル名の一部なので変えない）。`context prepare` / `context pack`、`codeprep_discover_entry_points`、Desktop の解析では、同じファイルの根拠が 1 つの候補にまとまり、候補のパスは `/` 区切りになる。**Windows では候補の順位、確信度、`decision`、推奨される pack の戦略が変わることがある。**
