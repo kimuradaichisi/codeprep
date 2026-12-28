@@ -9,7 +9,7 @@ import { logCliError, writeCliResult } from './io/cliOutput';
 import { parseCommandLine, type ParsedCommandLine } from './parsing/commandLine';
 import { COMMAND_RUNNERS, type ContainerFactory } from './routes';
 
-import { CODEPREP_CLI_VERSION } from './version';
+import { CODEPREP_VERSION } from '../../src/shared/version';
 import { createCliContainer } from './composition';
 
 interface CliRoute {
@@ -59,8 +59,8 @@ function renderInformation(route: CliRoute, line: ParsedCommandLine, isJsonMode:
 
 function renderVersion(isJsonMode: boolean): string {
   return isJsonMode
-    ? JSON.stringify({ version: CODEPREP_CLI_VERSION }, null, 2)
-    : `codeprep ${CODEPREP_CLI_VERSION}`;
+    ? JSON.stringify({ version: CODEPREP_VERSION }, null, 2)
+    : `codeprep ${CODEPREP_VERSION}`;
 }
 
 function resolveRoute(argv: readonly string[]): CliRoute {

@@ -6,9 +6,9 @@ import { registerTools } from './toolRegistry';
 import { stderrLog, stderrError } from './logger';
 import { sanitizeWorkspacePath } from './security';
 import { findWorkspaceProblem } from '../../src/features/repository-context/infrastructure/security/workspaceAvailability';
+import { CODEPREP_VERSION } from '../../src/shared/version';
 
 export const SERVER_NAME = 'codeprep-context-server';
-export const SERVER_VERSION = '0.8.8';
 
 async function startTransport(server: Server, root: string): Promise<void> {
   stderrLog('Starting MCP stdio server for workspace: ' + root);
@@ -18,7 +18,7 @@ async function startTransport(server: Server, root: string): Promise<void> {
 
 export function createServer(workspaceRoot: string): { server: Server; connect: () => Promise<void> } {
   const container = createMcpContainer(workspaceRoot);
-  const server = new Server({ name: SERVER_NAME, version: SERVER_VERSION }, { capabilities: { tools: {} } });
+  const server = new Server({ name: SERVER_NAME, version: CODEPREP_VERSION }, { capabilities: { tools: {} } });
   registerTools(server, container);
   return { server, connect: () => startTransport(server, workspaceRoot) };
 }

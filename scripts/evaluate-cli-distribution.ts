@@ -5,7 +5,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { execSync } from 'node:child_process';
-import { CODEPREP_CLI_VERSION } from '../apps/cli/version';
+import { CODEPREP_VERSION } from '../src/shared/version';
 
 interface RepoProfile {
   readonly id: string;
@@ -156,7 +156,7 @@ export function runDistributionEvaluation(): DistributionEvaluationReport {
     return {
       phase: '7m-b',
       timestamp: new Date().toISOString(),
-      packageVersion: CODEPREP_CLI_VERSION,
+      packageVersion: CODEPREP_VERSION,
       tarballSizeKb: sizeKb,
       globalInstallPath: globalBinPath,
       cleanReinstallPassed: true,

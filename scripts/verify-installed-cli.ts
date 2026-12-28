@@ -5,7 +5,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { execSync } from 'node:child_process';
-import { CODEPREP_CLI_VERSION } from '../apps/cli/version';
+import { CODEPREP_VERSION } from '../src/shared/version';
 
 interface VerificationResult {
   readonly tarballFile: string;
@@ -59,8 +59,8 @@ function createDummyExternalWorkspace(): string {
 function verifyInstalledExecution(binPath: string, testWs: string, repoRoot: string): VerificationResult['semanticParity100Percent'] {
   const pkgJsonPath = path.join(repoRoot, 'package.json');
   const pkgJson = JSON.parse(fs.readFileSync(pkgJsonPath, 'utf-8')) as { version: string };
-  if (pkgJson.version !== CODEPREP_CLI_VERSION) {
-    throw new Error(`package.json version (${pkgJson.version}) does not match CODEPREP_CLI_VERSION (${CODEPREP_CLI_VERSION})`);
+  if (pkgJson.version !== CODEPREP_VERSION) {
+    throw new Error(`package.json version (${pkgJson.version}) does not match CODEPREP_VERSION (${CODEPREP_VERSION})`);
   }
 
   const installedVer = runCommand(`"${binPath}" --version`, testWs);
