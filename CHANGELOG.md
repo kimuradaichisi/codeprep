@@ -3,6 +3,24 @@
 All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
+
+## [0.9.0] - 2026-12-28
+
+### 利用者向けの要約
+- **安全性の修正があるため、更新を勧めます。** 解析対象に置かれた実行ファイルが起動する問題（Windows、#9）、解析対象の Git 設定に書かれたコマンドが実行される問題（#13）、Desktop のコミット指定が Git のオプションとして解釈される問題（#15）を修正しました。
+- **これまで受け付けていた指定の一部は、エラーになります（破壊的変更、#8、#12）。** CLI は、未知のコマンド・オプション、不正な値、タスクの指定なしが終了コード 2、利用できないワークスペースが終了コード 5 です。MCP は、各ツールの `inputSchema` にない指定や不正な値が `isError` になります。代わりの方法は次のとおりです。
+  - `codeprep "<タスク>"` → `codeprep --task "<タスク>"` または `codeprep context prepare --task "<タスク>"`
+  - `context prepare` の `--intent`（MCP の `intent`） → タスク文に書く
+  - `context prepare` の `--scope` / `--scope-target`（MCP の `scope`） → タスク文に書くか、`--file`（MCP の `explicitPaths`）で指定する
+  - `context prepare` の `--symbol`（MCP の `file` 以外の `anchors`） → タスク文に書くか、`inspect <name> --type symbol` を使う
+  - `context prepare` の `--strategy`（MCP の `strategy`） → 自動で決まる。明示する場合は `context pack --strategy`（MCP は `codeprep_build_context_pack` の `strategy`）
+  - `context pack --strategy auto` → 省略する（既定は `standard`）
+  - `inspect` / `related` / `impact` の `--format text` → `--format` を省略する（JSON のみ）
+  - `related` の `--depth`（MCP の `depth`）、MCP の `codeprep_inspect` の `limit` → 省略する（代わりの指定はない）
+- **必要な環境**: Node.js 22 以上。`rg`（ripgrep）と `git` が PATH にあること（解析対象の中にある実行ファイルは使いません）。`status` / `diff`（Desktop の変更ファイル）と VSCode 拡張の Git 操作には Git 2.31 以上、コミット指定には Git 2.24 以上が必要です。解析対象の中の `docgraph` を使っていた場合は、`CODEPREP_DOCGRAPH_PATH` に絶対パスを指定してください。
+- **結果が変わる点**: Windows では、同じファイルの重複した候補が 1 つにまとまり、候補の順位、確信度、`decision`、推奨される pack の戦略が変わることがあります（#6）。`inspect` / `related` / `impact` は同じ入力で同じ結果を返すようになり、参照元が 30 件を超える場合は、残る参照元がこれまでと異なることがあります（#10）。
+
+### 変更内容
 - **セキュリティ修正** fix(security): Desktop で入力したコミット指定が `-` で始まる場合に、`git show` のオプションとして解釈される問題を修正した（#15）。`--output=<パス>` を指定するとファイルが書き出されていた。コミット指定の前に `--end-of-options` を置き、`-` で始まる値は空の結果と警告（`gitFailure`）になる。`HEAD`、ブランチ名、タグ、ハッシュ、`HEAD~1`、`A..B` の結果は変わらない。コミット指定の読み取りには Git 2.24 以上が必要になる。
 - fix(mcp): MCP サーバーが `initialize` で返すバージョンが `0.8.8` のままになっていた問題を修正した（#14、v0.8.28 も該当）。製品のバージョンの定義を `src/shared/version.ts` の 1 か所にまとめて CLI と MCP で共有し、`package.json` との一致を単体テストで検査する。CLI の `--version` の出力は変わらない。
 - fix(analysis): `inspect` / `related` / `impact`（対応する MCP ツールと Desktop の関連ファイル追加を含む）の結果が、同じ入力でも実行ごとに変わる問題を修正した（#10）。ripgrep の結果をパスのコードポイント順に並べてから解析する。参照元が 30 件を超える場合は、見つかった順の先頭 30 件ではなく、関係の点数が高い順（同点はパス順）の 30 件を残す。**残る参照元はこれまでと異なることがある**（呼び出しや import が、言及だけの文書より優先される）。`impact` の間接的な依存は、この順の上位の利用元から探す。同じシンボル名の宣言が複数ある場合のエラーの候補一覧、再エクスポートをたどる順序も一定になる。点数、件数の上限、出力の項目と並べ方は変えていない。
