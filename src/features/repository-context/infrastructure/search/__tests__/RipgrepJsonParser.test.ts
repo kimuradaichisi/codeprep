@@ -95,3 +95,15 @@ describe('parseRipgrepJson path separators', () => {
     expect(pathsOf(matchEvent({ bytes: 'c3Jj/2EudHM=' }), 'win32')).toEqual([]);
   });
 });
+
+describe('parseRipgrepJson result order', () => {
+  const files = ['src/b.ts', 'src/a/z.ts', 'docs/x.md', 'src/B.ts', 'src/a.ts'];
+  const outputOf = (paths: readonly string[]): string => paths.map(text => matchEvent({ text })).join('\n');
+
+  it('orders files by code point, whatever order ripgrep reports them in', () => {
+    const expected = ['docs/x.md', 'src/B.ts', 'src/a.ts', 'src/a/z.ts', 'src/b.ts'];
+
+    expect(pathsOf(outputOf(files))).toEqual(expected);
+    expect(pathsOf(outputOf([...files].reverse()))).toEqual(expected);
+  });
+});

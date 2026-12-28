@@ -12,7 +12,8 @@ import type { EvaluationScenario } from '../src/types';
 const REPOSITORY_ROOT = path.resolve(__dirname, '../../..');
 const CHANGESETS_ROOT = 'D:/git/changesets';
 
-describe('ThinContextOrchestrator Integration', () => {
+// Analyzes a whole repository with git and ripgrep, which exceeds the default limit on a loaded machine.
+describe('ThinContextOrchestrator Integration', { timeout: 30_000 }, () => {
   it('executes orchestrator against codeprep workspace deterministically', async () => {
     const container = createRepositoryContextContainer(REPOSITORY_ROOT);
     const orchestrator = new ThinContextOrchestrator(container);

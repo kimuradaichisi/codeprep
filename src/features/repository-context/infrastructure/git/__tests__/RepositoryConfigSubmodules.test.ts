@@ -1,32 +1,42 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { addAttributes, analyze, createSandbox, makeStale, type Sandbox } from './hostileRepository';
 
 vi.mock('vscode', () => ({}));
 // Each case starts git many times.
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
+let template: Sandbox;
 let box: Sandbox;
 let repo = '';
 let inner = '';
 let nested = '';
 
+// Adding submodules takes seconds, so they are added once and every case gets a copy. git records
+// the paths between a repository and its submodules as relative ones, so a copy stands on its own.
+beforeAll(() => {
+  template = createSandbox();
+  template.repository('leaf');
+  const middle = template.repository('middle');
+  template.git(middle, 'submodule', '--quiet', 'add', '../leaf', 'leaf');
+  template.git(middle, 'commit', '--quiet', '-m', 'leaf');
+  const source = template.repository('repo');
+  template.git(source, 'submodule', '--quiet', 'add', '../middle', 'mid dle');
+  template.git(source, 'submodule', '--quiet', 'update', '--init', '--recursive');
+  template.git(source, 'commit', '--quiet', '-m', 'middle');
+});
+
 beforeEach(() => {
   box = createSandbox();
-  box.repository('leaf');
-  const middle = box.repository('middle');
-  box.git(middle, 'submodule', '--quiet', 'add', '../leaf', 'leaf');
-  box.git(middle, 'commit', '--quiet', '-m', 'leaf');
-  repo = box.repository('repo');
-  box.git(repo, 'submodule', '--quiet', 'add', '../middle', 'mid dle');
-  box.git(repo, 'submodule', '--quiet', 'update', '--init', '--recursive');
-  box.git(repo, 'commit', '--quiet', '-m', 'middle');
+  repo = join(box.root, 'repo');
+  cpSync(join(template.root, 'repo'), repo, { recursive: true });
   inner = join(repo, 'mid dle');
   nested = join(inner, 'leaf');
 });
 
 afterEach(() => box.dispose());
+afterAll(() => template.dispose());
 
 const config = (cwd: string, name: string, value: string) => box.git(cwd, 'config', name, value);
 
@@ -44,6 +54,13 @@ const expectOnlyPlainGitRunsIt = async (args: readonly string[], cwd = repo) => 
 };
 
 describe('commands named in the configuration of a submodule', () => {
+  it('uses a fixture whose submodules belong to the copy', () => {
+    for (const directory of [inner, nested]) {
+      const gitDir = box.git(directory, 'rev-parse', '--absolute-git-dir').trim();
+      expect(gitDir).toContain(`${basename(box.root)}/repo/.git/modules/`);
+    }
+  });
+
   it('core.fsmonitor', async () => {
     config(inner, 'core.fsmonitor', box.command('fsmonitor'));
     await expectOnlyPlainGitRunsIt(['status', '--porcelain']);

@@ -11,6 +11,7 @@ import type { CanonicalArtifactRole } from '../contract/CanonicalResultModel';
 import { SymbolChainResolver, type SymbolIdentity } from './SymbolChainResolver';
 import { WorkspacePackageResolver } from './WorkspacePackageResolver';
 import { createSearchWarningScope } from './searchWarningScope';
+import { scoreForRelationType, takeStrongestReferences } from './relationPriority';
 
 function buildImpactEvidence(kind: string, path: string, targetPath: string, detail: string): CanonicalEvidenceDto {
   return {
@@ -20,15 +21,6 @@ function buildImpactEvidence(kind: string, path: string, targetPath: string, det
     relatedPath: targetPath,
     detail,
   };
-}
-
-function scoreForRelationType(relType: string): number {
-  if (relType === 'calls') return 95;
-  if (relType === 'tests') return 90;
-  if (relType === 'reexports') return 85;
-  if (relType === 'imports' || relType === 'depends-on') return 80;
-  if (relType === 'unresolved-reference') return 40;
-  return 20;
 }
 
 function isChainWrapped(identity?: SymbolIdentity): boolean {
@@ -89,7 +81,7 @@ async function collectDirectDependents(
       if (!c) continue;
       candidates.push(buildDirectCandidate(posix, role, c, target.path));
     }
-    return candidates.slice(0, 30);
+    return takeStrongestReferences(candidates, (d) => ({ score: d.score, path: d.path }));
   } catch {
     return [];
   }

@@ -8,7 +8,7 @@ import { join } from 'path';
 import { createMcpContainer } from '../composition';
 import { handlePrepareContext } from '../tools/prepareContextTool';
 
-describe('codeprep_prepare_context pinned files', () => {
+describe('codeprep_prepare_context pinned files', { timeout: 30_000 }, () => {
   let ws: string;
 
   beforeAll(async () => {

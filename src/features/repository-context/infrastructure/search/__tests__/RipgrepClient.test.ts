@@ -9,8 +9,8 @@ import {
 
 const project = { id: 'p1', name: 'App', rootPath: '/repo' };
 const expectedMatches = [
-  { relativePath: 'src/app.ts', excerpts: [] },
-  { relativePath: 'README.md', excerpts: [] }
+  { relativePath: 'README.md', excerpts: [] },
+  { relativePath: 'src/app.ts', excerpts: [] }
 ];
 
 const runner = (run: ProcessRunner['run']): ProcessRunner => ({ run });

@@ -19,6 +19,7 @@ import { aggregateCandidates, type RawRelationCandidate } from './CandidateAggre
 import { SymbolChainResolver } from './SymbolChainResolver';
 import { WorkspacePackageResolver } from './WorkspacePackageResolver';
 import { createSearchWarningScope } from './searchWarningScope';
+import { incomingPriority, scoreForRelationType, takeStrongestReferences } from './relationPriority';
 
 function buildRelationDto(
   type: string,
@@ -79,7 +80,7 @@ async function collectIncomingLiveRelations(
       if (!c) continue;
       rels.push(buildRelationDto(c.relationType, 'incoming', posix, target.path, `${c.relationType} in ${posix}`, c.confidence));
     }
-    return rels.slice(0, 30);
+    return takeStrongestReferences(rels, incomingPriority);
   } catch {
     return [];
   }
@@ -108,19 +109,11 @@ async function collectTestRelations(
 function toRawCandidate(rel: CanonicalRelationDto): RawRelationCandidate {
   const relPath = rel.direction === 'outgoing' ? rel.targetPath : rel.sourcePath;
   const role = classifyArtifactRole(relPath);
-  let score = 60;
-  if (rel.relationType === 'calls') score = 95;
-  else if (rel.relationType === 'tests') score = 90;
-  else if (rel.relationType === 'reexports') score = 85;
-  else if (rel.relationType === 'imports' || rel.relationType === 'depends-on') score = 80;
-  else if (rel.relationType === 'unresolved-reference') score = 40;
-  else if (rel.relationType === 'mentions') score = 20;
-
   return {
     path: relPath,
     relationType: rel.relationType,
     direction: rel.direction,
-    score,
+    score: scoreForRelationType(rel.relationType),
     role,
     projectionRole: role === 'DOC' ? 'RECALL_RESERVE' : role === 'TEST' ? 'SUPPORTING' : 'PRIMARY',
     reason: `${rel.direction}:${rel.relationType}`,

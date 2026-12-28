@@ -1,5 +1,6 @@
 import { mergeSourceLines, type SourceLine } from '../../domain/SourceExcerpt';
 import type { RipgrepMatch } from '../../application/ports';
+import { sortMatchesByPath } from '../../application/search/orderRipgrepMatches';
 import { toPosixPath } from '../../../../shared/path/pathNormalization';
 
 type ParsedLine = Readonly<{
@@ -65,9 +66,10 @@ export const parseRipgrepJson = (
   platform: NodeJS.Platform = process.platform,
 ): readonly RipgrepMatch[] => {
   const linesByPath = groupLinesByPath(output.split(/\r?\n/).flatMap(parseRipgrepLine), platform);
-  return Array.from(linesByPath.entries()).map(([relativePath, lines]) => ({
+  const matches = Array.from(linesByPath.entries()).map(([relativePath, lines]) => ({
     relativePath,
     excerpts: mergeSourceLines(lines),
   }));
+  return sortMatchesByPath(matches);
 };
 

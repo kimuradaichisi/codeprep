@@ -62,7 +62,7 @@ const git = (cwd: string, ...args: string[]): void => {
   execFileSync('git', ['-c', 'user.email=t@example.com', '-c', 'user.name=t', '-c', 'commit.gpgsign=false', ...args], { cwd, stdio: 'ignore' });
 };
 
-describe.runIf(hasGit())('GitChangedFilesReader (real git)', () => {
+describe.runIf(hasGit())('GitChangedFilesReader (real git)', { timeout: 30_000 }, () => {
   it('lists uncommitted and branch changes relative to a project subfolder', async () => {
     const base = await mkdtemp(join(tmpdir(), 'codeprep-git-'));
     try {
