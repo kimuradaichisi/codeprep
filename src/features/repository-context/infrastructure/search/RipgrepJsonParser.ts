@@ -1,5 +1,6 @@
 import { mergeSourceLines, type SourceLine } from '../../domain/SourceExcerpt';
 import type { RipgrepMatch } from '../../application/ports';
+import { toPosixPath } from '../../../../shared/path/pathNormalization';
 
 type ParsedLine = Readonly<{
   relativePath: string;
@@ -14,6 +15,11 @@ const getTextPath = (path: unknown): string | undefined =>
 
 const getTextContent = (lines: unknown): string | undefined =>
   isRecord(lines) && typeof lines.text === 'string' ? lines.text : undefined;
+
+// ripgrep reports paths with the OS separator, while file listings use "/". Converted on Windows only:
+// on POSIX "\" is a legal character in a file name.
+const toListingPath = (path: string, platform: NodeJS.Platform): string =>
+  platform === 'win32' ? toPosixPath(path) : path;
 
 const parseJsonLine = (value: unknown): readonly ParsedLine[] => {
   if (!isRecord(value)) return [];
@@ -40,18 +46,25 @@ const parseRipgrepLine = (line: string): readonly ParsedLine[] => {
   }
 };
 
-const groupLinesByPath = (lines: readonly ParsedLine[]): Map<string, readonly SourceLine[]> => {
+const groupLinesByPath = (
+  lines: readonly ParsedLine[],
+  platform: NodeJS.Platform,
+): Map<string, readonly SourceLine[]> => {
   const map = new Map<string, readonly SourceLine[]>();
   for (const item of lines) {
-    const current = map.get(item.relativePath) ?? [];
+    const relativePath = toListingPath(item.relativePath, platform);
+    const current = map.get(relativePath) ?? [];
     const next = item.sourceLine ? [...current, item.sourceLine] : current;
-    map.set(item.relativePath, next);
+    map.set(relativePath, next);
   }
   return map;
 };
 
-export const parseRipgrepJson = (output: string): readonly RipgrepMatch[] => {
-  const linesByPath = groupLinesByPath(output.split(/\r?\n/).flatMap(parseRipgrepLine));
+export const parseRipgrepJson = (
+  output: string,
+  platform: NodeJS.Platform = process.platform,
+): readonly RipgrepMatch[] => {
+  const linesByPath = groupLinesByPath(output.split(/\r?\n/).flatMap(parseRipgrepLine), platform);
   return Array.from(linesByPath.entries()).map(([relativePath, lines]) => ({
     relativePath,
     excerpts: mergeSourceLines(lines),
