@@ -16,7 +16,9 @@ import { aggregateCandidates, type RawRelationCandidate } from './CandidateAggre
 import { SymbolChainResolver } from './SymbolChainResolver';
 import { WorkspacePackageResolver } from './WorkspacePackageResolver';
 import { createSearchWarningScope } from './searchWarningScope';
-import { incomingPriority, scoreForRelationType, takeStrongestReferences } from './relationPriority';
+import { incomingPriority, orderByPriority, REFERENCE_LIMIT, scoreForRelationType } from './relationPriority';
+import { selectWithDirectionSlots } from './relatedSlots';
+import { candidateTruncationWarnings } from './truncationWarnings';
 
 function createEvidenceDto(
   kind: string,
@@ -81,7 +83,7 @@ async function collectIncomingRefs(
         evidence: [createEvidenceDto(c.relationType, posix, target.path, `${c.relationType} in ${posix}`)],
       });
     }
-    return takeStrongestReferences(rels, incomingPriority);
+    return orderByPriority(rels, incomingPriority, target.path);
   } catch {
     return [];
   }
@@ -151,21 +153,47 @@ async function buildTargetContext(
   };
 }
 
-async function collectRelatedCandidates(
+type RelatedRelations = Readonly<{
+  relations: readonly CanonicalRelationDto[];
+  references: number;
+}>;
+
+/** Collects the relations of one direction; referencing files are cut to the reference limit. */
+async function collectRelatedRelations(
   target: ResolvedTargetDto,
   direction: RelationDirection,
-  limit: number,
   ports: RepositoryAnalysisPorts
-): Promise<CanonicalCandidateDto[]> {
+): Promise<RelatedRelations & Readonly<{ found: number }>> {
   const targetCtx = await buildTargetContext(target, ports);
   const [outgoing, incoming, tests] = await Promise.all([
     collectOutgoingDeps(target, ports),
     collectIncomingRefs(target, ports, targetCtx),
     collectTestEdges(target, ports),
   ]);
-  const filtered = filterByDirection([...outgoing, ...incoming, ...tests], direction);
-  const rawItems = filtered.map(toRawRelationCandidate);
-  return aggregateCandidates(rawItems, limit);
+  const all = filterByDirection([...outgoing, ...incoming, ...tests], direction);
+  const relations = filterByDirection([...outgoing, ...incoming.slice(0, REFERENCE_LIMIT), ...tests], direction);
+  const found = new Set(all.map((r) => toRawRelationCandidate(r).path).filter(Boolean)).size;
+  return { relations, found, references: direction === 'outgoing' ? 0 : incoming.length };
+}
+
+type RelatedSelection = Readonly<{
+  candidates: readonly CanonicalCandidateDto[];
+  warnings(exact: boolean): readonly string[];
+}>;
+
+async function collectRelatedCandidates(
+  target: ResolvedTargetDto,
+  direction: RelationDirection,
+  limit: number,
+  ports: RepositoryAnalysisPorts
+): Promise<RelatedSelection> {
+  const { relations, found, references } = await collectRelatedRelations(target, direction, ports);
+  const ranked = aggregateCandidates(relations.map(toRawRelationCandidate), undefined, target.path);
+  const dependencies = new Set(relations.filter((r) => r.direction === 'outgoing').map((r) => r.targetPath));
+  const candidates = selectWithDirectionSlots(ranked, dependencies, limit);
+  const caps = [{ label: 'referencing files', found: references, used: Math.min(references, REFERENCE_LIMIT) }];
+  const cut = { label: 'related files', found, returned: candidates.length, limit, caps };
+  return { candidates, warnings: (exact) => candidateTruncationWarnings({ ...cut, exact }) };
 }
 
 /** The depth is not selectable. The result keeps the field for contract compatibility. */
@@ -186,7 +214,8 @@ export class RelatedRepositoryTargetsUseCase {
     );
     const dir = input.direction ?? 'both';
     const limit = input.limit ?? 20;
-    const candidates = await collectRelatedCandidates(target, dir, limit, search.ports);
+    const { candidates, warnings } = await collectRelatedCandidates(target, dir, limit, search.ports);
+    const searchWarnings = search.warnings();
 
     return {
       schemaVersion: 1,
@@ -201,7 +230,7 @@ export class RelatedRepositoryTargetsUseCase {
       depth: RESULT_DEPTH,
       count: candidates.length,
       candidates: Object.freeze(candidates),
-      warnings: search.warnings(),
+      warnings: Object.freeze([...searchWarnings, ...warnings(searchWarnings.length === 0)]),
     };
   }
 }

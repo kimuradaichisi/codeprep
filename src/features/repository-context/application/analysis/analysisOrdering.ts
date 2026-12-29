@@ -21,13 +21,14 @@ export function compareStringCodePoint(a: string, b: string): number {
 
 export function compareCandidatesDeterministically(
   a: CanonicalCandidateDto,
-  b: CanonicalCandidateDto
+  b: CanonicalCandidateDto,
+  comparePaths: (a: string, b: string) => number = compareStringCodePoint
 ): number {
   if (b.score !== a.score) return b.score - a.score;
   const aRole = a.role ? (ROLE_PRIORITY[a.role] ?? 0) : 0;
   const bRole = b.role ? (ROLE_PRIORITY[b.role] ?? 0) : 0;
   if (bRole !== aRole) return bRole - aRole;
-  const pathCmp = compareStringCodePoint(a.path ?? '', b.path ?? '');
+  const pathCmp = comparePaths(a.path ?? '', b.path ?? '');
   if (pathCmp !== 0) return pathCmp;
   return compareStringCodePoint(a.id ?? '', b.id ?? '');
 }

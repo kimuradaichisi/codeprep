@@ -8,6 +8,7 @@ import type {
   CanonicalProjectionRole,
 } from '../contract/CanonicalResultModel';
 import { compareCandidatesDeterministically } from './analysisOrdering';
+import { compareByProximity } from './pathProximity';
 
 export interface RawRelationCandidate {
   readonly path: string;
@@ -87,7 +88,8 @@ function mergeGroup(path: string, group: readonly RawRelationCandidate[]): Canon
 
 export function aggregateCandidates(
   items: readonly RawRelationCandidate[],
-  limit?: number
+  limit?: number,
+  targetPath = ''
 ): CanonicalCandidateDto[] {
   const groups = new Map<string, RawRelationCandidate[]>();
   for (const item of items) {
@@ -101,7 +103,8 @@ export function aggregateCandidates(
   }
 
   const merged = Array.from(groups.entries()).map(([p, g]) => mergeGroup(p, g));
-  const sorted = merged.sort(compareCandidatesDeterministically);
+  const nearer = compareByProximity(targetPath);
+  const sorted = merged.sort((a, b) => compareCandidatesDeterministically(a, b, nearer));
   const sliced = typeof limit === 'number' ? sorted.slice(0, limit) : sorted;
   return sliced.map((c, i) => ({ ...c, rank: i + 1 }));
 }

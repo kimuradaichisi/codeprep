@@ -41,7 +41,7 @@ CLI の `context prepare --format json` は以下のエンベロープ構造で�
 
 - **`schemaVersion`**: CLI の JSON 出力に含まれます。`context prepare` は文字列 `"1"`、それ以外は整数値 `1` です。MCP で持つのは `codeprep_inspect` / `codeprep_related` / `codeprep_impact` の結果です。
 - **`ok`**: `inspect` / `related` / `impact` の結果（`true`）と構造化エラー（`false`）に含まれます。`context prepare` / `context pack` / `status` の成功結果にはありません。
-- **`warnings`**: テキスト検索の警告（`RIPGREP_UNAVAILABLE: ...` / `RIPGREP_FAILED: ...`）。`context prepare`、`inspect` / `related` / `impact` と MCP の対応するツールは常に返し、問題がなければ `[]` です。`contextPack.warnings` はパック作成時の警告で、MCP の `codeprep_prepare_context` の `warnings` は両方を含みます。
+- **`warnings`**: テキスト検索の警告（`RIPGREP_UNAVAILABLE: ...` / `RIPGREP_FAILED: ...`）と、`inspect` / `related` / `impact` で上限により結果を切った場合の `RESULTS_TRUNCATED: ...`（「8.4 上限と順位」を参照）。`context prepare`、`inspect` / `related` / `impact` と MCP の対応するツールは常に返し、問題がなければ `[]` です。`contextPack.warnings` はパック作成時の警告で、MCP の `codeprep_prepare_context` の `warnings` は両方を含みます。
 - **`contextPack`**: `--pack` を指定し、`decision` が `AUTO_FAST_PACK` の場合のみ内容が入ります。
 - **`workspace`**: `context prepare` の `workspace` と `status` の `workspaceRoot` は、`/` 区切りの絶対パスです。候補の `path` は相対パスです。
 
@@ -187,6 +187,33 @@ interface ImpactAnalysisResult {
   readonly warnings: readonly string[];
 }
 ```
+
+### 8.4 上限と順位
+
+CLI、MCP、Desktop の関連ファイル追加に共通です。
+
+| 対象 | 上限 |
+| :--- | :--- |
+| 参照元ファイル（`inspect` / `related` / `impact`） | 30 件（指定できません） |
+| `related` の `candidates` | `limit`（既定 20） |
+| `inspect` の `related` | 20 件（指定できません） |
+| `impact` の `impactCandidates` | `limit`（既定 25） |
+| `impact` の共変更の文書 | 5 件（指定できません） |
+| `impact` の間接的な依存 | 参照元のうち上位 3 件をたどり、10 ファイルまで（指定できません） |
+
+- **順位**: 関係の点数が高い順です。点数が同じ場合は、解析対象と先頭から一致するディレクトリの数が多いファイルを先にし、それも同じならパスのコードポイント順です。`\` と `/` は区別しません。候補の一覧では、点数の次に役割（実装、テスト、設定、文書、その他）で並べ、そのあとに同じ規則を使います。`inspect` の `relations` の並び順は変わりません。
+- **`related` の枠**: `limit` を超える場合は、依存先（`depends-on`）と参照元（テストを含む）に半分ずつ割り当てます。片方が足りなければ、残りはもう片方が使います。`limit` が奇数の場合の 1 件は、順位が最も高い候補の側に入ります。`limit` が 1 の場合は、順位が最も高い 1 件だけを返します（もう片方は返りません）。依存先でも参照元でもあるファイルは、依存先に数えます。返す候補の順序は順位のままです。
+- **警告**: 上限で切った場合は、`warnings` に見つかった件数と返した件数を示します。切っていなければ出しません。検索の一部が失敗した場合や、間接的な依存を一部の参照元からしかたどっていない場合、確定できない件数は `at least N`（N 件以上）と書きます。
+
+```text
+RESULTS_TRUNCATED: Returned 20 of 47 related files (referencing files: 45 found, 30 used). Raise the limit to see more.
+RESULTS_TRUNCATED: relations includes 30 of 169 referencing files (fixed limit).
+RESULTS_TRUNCATED: related includes 20 of 169 related files (fixed limit).
+RESULTS_TRUNCATED: Returned 25 of at least 189 impact candidates (referencing files: 169 found, 30 used; indirect dependents: at least 62 found, 10 used). Raise the limit to see more.
+RESULTS_TRUNCATED: Indirect dependents were searched through only 3 of 30 eligible referencing files; more may exist.
+```
+
+`limit` を上げても、指定できない上限（参照元の 30 件など）を超える分は返りません。
 
 ---
 

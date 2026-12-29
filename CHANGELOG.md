@@ -7,8 +7,10 @@ All notable changes to this project will be documented in this file.
 ### 利用者向けの要約
 - **Context Pack のトークン上限が守られるようになり、上限を超える場合はファイルが外れます**（`context pack` / `context prepare --pack`、MCP の `codeprep_build_context_pack` / `codeprep_prepare_context`、Desktop）。これまでは超えても全ファイルを出力していました。既定の上限（40000）でも、大きいパックではファイルが外れます。全部必要な場合は、上限を上げてください。
 - **`manifest.budget.bytes` と `estimatedTokens` の値が変わります。** 実際のパック本文の大きさになるため、多くの場合これまでより大きくなります。
+- **`inspect` / `related` / `impact` が、上限で結果を切ったことを `warnings` で知らせるようになりました。** あわせて、残る候補が変わります。点数が同じ場合は調べたファイルに近いものを優先し、`related` は依存先と参照元の両方を返します（`--limit 1` を除く）。
 
 ### 変更内容
+- fix(analysis): 参照元が多いと、`inspect` / `related` / `impact`（対応する MCP ツールと Desktop の関連ファイル追加を含む）から重要な関係が落ち、落ちたことも分からない問題を修正した（#16）。上限（参照元 30 件、候補の件数、`impact` の共変更と間接的な依存）で切った場合は、`warnings` に `RESULTS_TRUNCATED` として見つかった件数と返した件数を示す（確定できない件数は `at least N`）。出力の項目と `schemaVersion`、点数、上限の値は変えていない。**残る候補はこれまでと異なる**: 点数が同じ場合は、パス順ではなく解析対象と共通するディレクトリが深いものを優先する。`related` は `limit` を依存先と参照元に分け、空いた枠はもう片方が使う。`impact` の間接的な依存の 10 件は、ファイル単位で数え、近いものを残す。Desktop の関連ファイル追加には警告を表示しない。詳細は Structured Result Contract の 8.4。
 - fix(context-pack): トークン数の推定が実際と合わず、上限も守られない問題を修正した。これまで CLI と MCP は全ファイルを 100 バイトとして数えていた。推定は、出力するパック本文の UTF-8 バイト数 / 4 に変えた。上限を超える場合は、優先度（役割、スコア、パス順）の低いファイルからファイル単位で外し、`manifest.omittedEntries`（新しい任意の項目）と本文の末尾に一覧を出す。指定した起点は外さず、起点だけで超える場合は `withinLimit: false` と `## Token Limit Exceeded` で示す。`manifest.entries` と `metrics.candidateCount`、Desktop のファイル数と ZIP の対象は、残ったファイルになる。`schemaVersion` は変えていない。処理は `BuildTaskContextUseCase` にまとめ、各入口で共有する。
 
 ## [0.9.0] - 2026-12-28

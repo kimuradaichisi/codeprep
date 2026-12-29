@@ -96,6 +96,8 @@ codeprep context pack --task "Refactor checkout" --file src/checkout.ts --format
 
 パックがトークン上限（既定 40000、本文の UTF-8 バイト数 / 4 の推定）を超える場合は、`--file` 以外のファイルを優先度の低い順にファイル単位で外し、`manifest.omittedEntries` に示します。詳細は [Structured Result Contract](docs/architecture/structured-result-contract.md#9-context-pack-のトークン上限) を参照してください。
 
+`inspect` / `related` / `impact` は、上限（参照元 30 件、`--limit` など）で結果を切った場合、`warnings` に `RESULTS_TRUNCATED` として見つかった件数と返した件数を示します。詳細は [Structured Result Contract](docs/architecture/structured-result-contract.md#84-上限と順位) を参照してください。
+
 ---
 
 ## 🤖 Agent Usage

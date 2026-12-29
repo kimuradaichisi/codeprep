@@ -11,17 +11,10 @@ import type { CanonicalArtifactRole } from '../contract/CanonicalResultModel';
 import { SymbolChainResolver, type SymbolIdentity } from './SymbolChainResolver';
 import { WorkspacePackageResolver } from './WorkspacePackageResolver';
 import { createSearchWarningScope } from './searchWarningScope';
-import { scoreForRelationType, takeStrongestReferences } from './relationPriority';
-
-function buildImpactEvidence(kind: string, path: string, targetPath: string, detail: string): CanonicalEvidenceDto {
-  return {
-    id: `impact:${kind}:${path}->${targetPath}`,
-    kind,
-    path,
-    relatedPath: targetPath,
-    detail,
-  };
-}
+import { orderByPriority, REFERENCE_LIMIT, scoreForRelationType, takeNearestFiles } from './relationPriority';
+import { buildImpactEvidence } from './impactEvidence';
+import { collectIndirectDependents, type IndirectSearch } from './indirectDependents';
+import { candidateTruncationWarnings, sampledIndirectWarnings } from './truncationWarnings';
 
 function isChainWrapped(identity?: SymbolIdentity): boolean {
   let curr: SymbolIdentity | undefined = identity;
@@ -81,72 +74,10 @@ async function collectDirectDependents(
       if (!c) continue;
       candidates.push(buildDirectCandidate(posix, role, c, target.path));
     }
-    return takeStrongestReferences(candidates, (d) => ({ score: d.score, path: d.path }));
+    return orderByPriority(candidates, (d) => ({ score: d.score, path: d.path }), target.path);
   } catch {
     return [];
   }
-}
-
-async function findIndirectCandidatesForBase(
-  item: { path: string; base: string },
-  targetPath: string,
-  directSet: Set<string>,
-  ports: RepositoryAnalysisPorts
-): Promise<RawRelationCandidate[]> {
-  if (!ports.ripgrep) return [];
-  try {
-    const res = await ports.ripgrep.search(ports.project, `\\b${item.base}\\b`, 0);
-    const found: RawRelationCandidate[] = [];
-    for (const m of res.matches) {
-      const posix = toRepositoryRelativePosixPath(m.relativePath, ports.project.rootPath);
-      if (posix === targetPath || directSet.has(posix)) continue;
-      const role = classifyArtifactRole(posix);
-      if (role === 'DOC') continue;
-      found.push({
-        path: posix,
-        relationType: 'indirect-dependent',
-        direction: 'incoming',
-        score: 50,
-        role,
-        projectionRole: 'SUPPORTING',
-        reason: 'indirect:dependent-reference',
-        evidence: [buildImpactEvidence('indirect-dependent', posix, item.path, `Indirectly depends on ${item.path}`)],
-      });
-    }
-    return found;
-  } catch {
-    return [];
-  }
-}
-
-async function collectIndirectDependents(
-  directs: readonly RawRelationCandidate[],
-  target: ResolvedTargetDto,
-  ports: RepositoryAnalysisPorts
-): Promise<RawRelationCandidate[]> {
-  // For symbol targets, indirect propagation is bound via SymbolChain (re-exports & wrappers).
-  // Crude file-basename expansion leaks unrelated symbols and configs.
-  if (target.targetType === 'symbol') {
-    return [];
-  }
-
-  const validConsumers = directs.filter((d) => {
-    if (d.role === 'DOC') return false;
-    return ['calls', 'imports'].includes(d.relationType);
-  });
-
-  const genericBasenames = new Set(['index', 'main', 'cli', 'config', 'types', 'utils']);
-  const structuralBases = validConsumers
-    .map((d) => ({ path: d.path, base: d.path.split('/').pop()?.replace(/\.[^.]+$/, '') ?? '' }))
-    .filter((b) => b.base.length > 2 && !genericBasenames.has(b.base.toLowerCase()))
-    .slice(0, 3);
-  const directSet = new Set(directs.map((d) => d.path));
-  const results: RawRelationCandidate[] = [];
-  for (const item of structuralBases) {
-    const items = await findIndirectCandidatesForBase(item, target.path, directSet, ports);
-    results.push(...items);
-  }
-  return results.slice(0, 10);
 }
 
 async function collectImpactTests(
@@ -185,7 +116,8 @@ async function collectCoChangeImpacts(
   if (!ports.gitCoChange) return [];
   try {
     const records = await ports.gitCoChange.recommend(ports.project, target.path);
-    return records.slice(0, 5).map((r) => ({
+    const ordered = orderByPriority(records, (r) => ({ score: r.reason.score, path: r.relativePath }), target.path);
+    return ordered.map((r) => ({
       path: r.relativePath,
       relationType: 'co-change',
       direction: 'incoming',
@@ -214,20 +146,59 @@ async function buildTargetContext(
   };
 }
 
-async function collectAllImpactCandidates(
+/** Fixed caps of the sources that are searched before the result limit applies. */
+const CO_CHANGE_LIMIT = 5;
+const INDIRECT_LIMIT = 10;
+
+type ImpactSources = Readonly<{
+  directs: readonly RawRelationCandidate[];
+  tests: readonly RawRelationCandidate[];
+  coChanges: readonly RawRelationCandidate[];
+  indirect: IndirectSearch;
+}>;
+
+async function collectImpactSources(
   target: ResolvedTargetDto,
   ports: RepositoryAnalysisPorts,
-  targetCtx: TargetContext,
-  limit?: number
-): Promise<CanonicalCandidateDto[]> {
+  targetCtx: TargetContext
+): Promise<ImpactSources> {
   const [directs, tests, coChanges] = await Promise.all([
     collectDirectDependents(target, ports, targetCtx),
     collectImpactTests(target, ports),
     collectCoChangeImpacts(target, ports),
   ]);
-  const indirects = await collectIndirectDependents(directs, target, ports);
-  const merged = [...directs, ...tests, ...coChanges, ...indirects];
-  return aggregateCandidates(merged, limit ?? 25);
+  const indirect = await collectIndirectDependents(directs.slice(0, REFERENCE_LIMIT), target, ports);
+  return { directs, tests, coChanges, indirect };
+}
+
+const countFiles = (items: readonly RawRelationCandidate[]): number =>
+  new Set(items.map((item) => item.path).filter(Boolean)).size;
+
+type ImpactSelection = Readonly<{
+  candidates: readonly CanonicalCandidateDto[];
+  warnings(searchComplete: boolean): readonly string[];
+}>;
+
+function selectImpactCandidates(sources: ImpactSources, targetPath: string, limit: number): ImpactSelection {
+  const { directs, tests, coChanges, indirect } = sources;
+  const directsUsed = directs.slice(0, REFERENCE_LIMIT);
+  const coChangesUsed = coChanges.slice(0, CO_CHANGE_LIMIT);
+  const indirectsUsed = takeNearestFiles(indirect.candidates, targetPath, INDIRECT_LIMIT);
+  const used = [...directsUsed, ...tests, ...coChangesUsed, ...indirectsUsed];
+  const candidates = aggregateCandidates(used, limit, targetPath);
+  const found = countFiles([...directs, ...tests, ...coChanges, ...indirect.candidates]);
+  const sampled = indirect.eligible > indirect.searched;
+  const caps = [
+    { label: 'referencing files', found: directs.length, used: directsUsed.length },
+    { label: 'co-changed documents', found: coChanges.length, used: coChangesUsed.length },
+    { label: 'indirect dependents', found: countFiles(indirect.candidates), used: countFiles(indirectsUsed), sampled },
+  ];
+  const cut = { label: 'impact candidates', found, returned: candidates.length, limit, caps, sampled };
+  const warnings = (searchComplete: boolean): readonly string[] => [
+    ...candidateTruncationWarnings({ ...cut, exact: searchComplete }),
+    ...sampledIndirectWarnings(indirect.searched, indirect.eligible),
+  ];
+  return { candidates, warnings };
 }
 
 export class AnalyzeImpactUseCase {
@@ -244,7 +215,9 @@ export class AnalyzeImpactUseCase {
       input.file
     );
     const targetCtx = await buildTargetContext(target, search.ports);
-    const candidates = await collectAllImpactCandidates(target, search.ports, targetCtx, input.limit);
+    const sources = await collectImpactSources(target, search.ports, targetCtx);
+    const { candidates, warnings } = selectImpactCandidates(sources, target.path, input.limit ?? 25);
+    const searchWarnings = search.warnings();
 
     return {
       schemaVersion: 1,
@@ -257,7 +230,7 @@ export class AnalyzeImpactUseCase {
       target,
       count: candidates.length,
       impactCandidates: Object.freeze(candidates),
-      warnings: search.warnings(),
+      warnings: Object.freeze([...searchWarnings, ...warnings(searchWarnings.length === 0)]),
     };
   }
 }

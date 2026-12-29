@@ -114,6 +114,9 @@ CLI は終了コードを一意に標準化し、エージェントがプログ�
 - シンボル指定で、警告があり一致が 0 件の場合は `SEARCH_UNAVAILABLE` です。MCP では `Error: SEARCH_UNAVAILABLE: ...` になります。
 - `status` は `textSearch`（`ready` / `missing` / `error`、`rg --version` で判定）を返し、`ready` 以外では `diagnostics` に理由が入ります。
 
+### 上限で結果を切ったときの警告
+`inspect`、`related`、`impact` と対応する MCP ツールは、上限で結果を切ると、`warnings` に `RESULTS_TRUNCATED:` で始まる警告を返します。見つかった件数と返した件数を示し、CLI と MCP で同じ文言です。上限、順位、`related` の枠の分け方は、[Structured Result Contract の 8.4](structured-result-contract.md#84-上限と順位) を参照してください。
+
 ## 7. Non-interactive First
 エージェント利用において、CLI が対話プロンプト（ユーザー入力を促してハングする状態）に入ることを排除します。
 入力が不足している場合は対話で尋ねず、直ちに終了します。`INVALID_ARGUMENTS`（終了コード 2）と `suggestedAction` を返します。

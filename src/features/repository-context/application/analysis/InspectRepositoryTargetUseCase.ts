@@ -19,7 +19,8 @@ import { aggregateCandidates, type RawRelationCandidate } from './CandidateAggre
 import { SymbolChainResolver } from './SymbolChainResolver';
 import { WorkspacePackageResolver } from './WorkspacePackageResolver';
 import { createSearchWarningScope } from './searchWarningScope';
-import { incomingPriority, scoreForRelationType, takeStrongestReferences } from './relationPriority';
+import { incomingPriority, orderByPriority, REFERENCE_LIMIT, scoreForRelationType } from './relationPriority';
+import { fixedListWarnings } from './truncationWarnings';
 
 function buildRelationDto(
   type: string,
@@ -80,7 +81,7 @@ async function collectIncomingLiveRelations(
       if (!c) continue;
       rels.push(buildRelationDto(c.relationType, 'incoming', posix, target.path, `${c.relationType} in ${posix}`, c.confidence));
     }
-    return takeStrongestReferences(rels, incomingPriority);
+    return orderByPriority(rels, incomingPriority, target.path);
   } catch {
     return [];
   }
@@ -121,17 +122,32 @@ function toRawCandidate(rel: CanonicalRelationDto): RawRelationCandidate {
   };
 }
 
+/** How many candidates the `related` list of one inspection holds. */
+const RELATED_LIMIT = 20;
+
+type Inspection = Readonly<{
+  relations: CanonicalRelationDto[];
+  evidence: CanonicalEvidenceDto[];
+  related: CanonicalCandidateDto[];
+  warnings(exact: boolean): readonly string[];
+}>;
+
 function assembleInspectionResult(
   target: ResolvedTargetDto,
   outgoing: readonly CanonicalRelationDto[],
   incoming: readonly CanonicalRelationDto[],
   tests: readonly CanonicalRelationDto[]
-): { relations: CanonicalRelationDto[]; evidence: CanonicalEvidenceDto[]; related: CanonicalCandidateDto[] } {
-  const allRelations = [...outgoing, ...incoming, ...tests].sort(compareRelationsDeterministically);
+): Inspection {
+  const kept = incoming.slice(0, REFERENCE_LIMIT);
+  const allRelations = [...outgoing, ...kept, ...tests].sort(compareRelationsDeterministically);
   const evidence = allRelations.flatMap((r) => r.evidence ?? []).sort(compareEvidenceDeterministically);
-  const rawCandidates = allRelations.map(toRawCandidate);
-  const related = aggregateCandidates(rawCandidates, 20);
-  return { relations: allRelations, evidence, related };
+  const related = aggregateCandidates(allRelations.map(toRawCandidate), RELATED_LIMIT, target.path);
+  const found = new Set([...outgoing, ...incoming, ...tests].map((r) => toRawCandidate(r).path).filter(Boolean)).size;
+  const warnings = (exact: boolean): readonly string[] => [
+    ...fixedListWarnings('relations', 'referencing files', { found: incoming.length, returned: kept.length, exact }),
+    ...fixedListWarnings('related', 'related files', { found, returned: related.length, exact }),
+  ];
+  return { relations: allRelations, evidence, related, warnings };
 }
 
 async function buildTargetContext(
@@ -151,7 +167,7 @@ async function buildTargetContext(
 async function collectLiveRelations(
   target: ResolvedTargetDto,
   ports: RepositoryAnalysisPorts
-): Promise<{ relations: CanonicalRelationDto[]; evidence: CanonicalEvidenceDto[]; related: CanonicalCandidateDto[] }> {
+): Promise<Inspection> {
   const targetCtx = await buildTargetContext(target, ports);
   const [outgoing, incoming, tests] = await Promise.all([
     collectOutgoingLiveRelations(target, ports),
@@ -175,7 +191,8 @@ export class InspectRepositoryTargetUseCase {
       input.file
     );
 
-    const { relations, evidence, related } = await collectLiveRelations(target, search.ports);
+    const { relations, evidence, related, warnings } = await collectLiveRelations(target, search.ports);
+    const searchWarnings = search.warnings();
 
     return {
       schemaVersion: 1,
@@ -191,7 +208,7 @@ export class InspectRepositoryTargetUseCase {
         evidence: Object.freeze(evidence),
         related: Object.freeze(related),
       },
-      warnings: search.warnings(),
+      warnings: Object.freeze([...searchWarnings, ...warnings(searchWarnings.length === 0)]),
     };
   }
 }
