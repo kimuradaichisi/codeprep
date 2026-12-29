@@ -53,7 +53,7 @@ function createFsPorts(): { files: ProjectFilePort; content: FileContentPort } {
   };
 }
 
-function createUseCases(p: Project, reg: ProjectRegistryPort, f: ProjectFilePort, c: FileContentPort, dir: string) {
+function createUseCases(p: Project, reg: ProjectRegistryPort, f: ProjectFilePort, c: FileContentPort, dir: string, formatter: DesktopContextFormatter) {
   const kStore = new JsonStructuredKnowledgeIndexStore(dir);
   const sStore = new JsonSemanticIndexStore(dir);
   const embedAdapter = new HttpEmbeddingAdapter();
@@ -64,7 +64,7 @@ function createUseCases(p: Project, reg: ProjectRegistryPort, f: ProjectFilePort
   const gitCoChange = new GitCoChangeClient();
   const discoverUseCase = new DiscoverEntryPointCandidatesUseCase({ projects: reg, files: f, fileContent: c, ripgrep, customSources: [semanticSource] });
   const enrichUseCase = new EnrichEntryPointCandidatesUseCase({ projects: reg, files: f, fileContent: c, dependencyScanner: scanner, recommendations: { gitCoChange }, knowledgeIndexStore: kStore });
-  const buildContextUseCase = new BuildTaskContextUseCase({ projects: reg, files: f, fileContent: c, dependencyScanner: scanner });
+  const buildContextUseCase = new BuildTaskContextUseCase({ projects: reg, files: f, fileContent: c, formatter, dependencyScanner: scanner });
   const analysisPorts = { project: p, filesPort: f, fileContentPort: c, dependencyScanner: scanner, ripgrep, gitCoChange };
   const inspectUseCase = new InspectRepositoryTargetUseCase(analysisPorts);
   const relatedUseCase = new RelatedRepositoryTargetsUseCase(analysisPorts);
@@ -82,15 +82,13 @@ export function createRepositoryContextContainer(workspaceRootRaw: string, proje
   };
   const registry: ProjectRegistryPort = { getByIds: async (ids) => ids.includes(project.id) ? [project] : [] };
   const { files, content } = createFsPorts();
-  const uc = createUseCases(project, registry, files, content, join(root, '.codeprep'));
   const formatter = new DesktopContextFormatter();
+  const uc = createUseCases(project, registry, files, content, join(root, '.codeprep'), formatter);
   const prepareContextUseCase = new PrepareTaskContextUseCase({
     project,
     discoverUseCase: uc.discoverUseCase,
     enrichUseCase: uc.enrichUseCase,
     buildContextUseCase: uc.buildContextUseCase,
-    fileContentPort: content,
-    formatter,
   });
   return {
     project, discoverUseCase: uc.discoverUseCase, enrichUseCase: uc.enrichUseCase,

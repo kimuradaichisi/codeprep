@@ -54,3 +54,19 @@ describe('TaskContextHandler', () => {
     await expect(handleBuildTaskContext(mockRegistry, null)).rejects.toThrow('Invalid task context request.');
   });
 });
+
+describe('TaskContextHandler token budget', () => {
+  const registry = {
+    getByIds: vi.fn(async () => [{ id: 'proj-1', name: 'proj', rootPath: '/test/proj' }]),
+  } as unknown as ProjectRegistryStore;
+
+  it('measures the whole pack including the prompt header', async () => {
+    const result = await handleBuildTaskContext(registry, {
+      projectId: 'proj-1', task: 'Add return policy', entryPoints: ['src/order/OrderService.ts'], tokenLimit: 1,
+    });
+    expect(result.content.startsWith('# Task Context: Add return policy')).toBe(true);
+    expect(result.manifest.budget.bytes).toBe(new TextEncoder().encode(result.content).byteLength);
+    expect(result.manifest.budget.withinLimit).toBe(false);
+    expect(result.candidates.map((c) => c.relativePath)).toEqual(['src/order/OrderService.ts']);
+  });
+});

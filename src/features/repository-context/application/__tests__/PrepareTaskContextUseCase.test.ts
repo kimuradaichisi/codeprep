@@ -4,7 +4,6 @@ import { PrepareTaskContextUseCase } from '../context-pack/PrepareTaskContextUse
 import type { DiscoverEntryPointCandidatesUseCase } from '../discovery/DiscoverEntryPointCandidatesUseCase';
 import type { EnrichEntryPointCandidatesUseCase } from '../discovery/EnrichEntryPointCandidatesUseCase';
 import type { BuildTaskContextUseCase } from '../context-pack/BuildTaskContextUseCase';
-import type { ContextFormatterPort, FileContentPort } from '../ports';
 import { Project } from '../../domain/Project';
 
 describe('PrepareTaskContextUseCase', () => {
@@ -27,17 +26,10 @@ describe('PrepareTaskContextUseCase', () => {
         entries: [{ relativePath: 'src/a.ts', role: 'target', size: 100 }],
         budget: { bytes: 400, estimatedTokens: 100, limit: 40000, marginReserve: 0, withinLimit: true },
       },
+      content: '## src/a.ts',
       warnings: [],
     }),
   }) as unknown as BuildTaskContextUseCase;
-
-  const makeMockContentPort = () => ({
-    read: vi.fn().mockResolvedValue('export const a = 1;'),
-  }) as unknown as FileContentPort;
-
-  const makeMockFormatter = () => ({
-    format: vi.fn().mockReturnValue('## src/a.ts\n```ts\nexport const a = 1;\n```'),
-  }) as unknown as ContextFormatterPort;
 
   const makeCandidate = (file: string, score: number, supportScore: number) => ({
     candidate: { projectId: 'p1', relativePath: file, score, reasons: ['exactFilenameMatch'], matchedTerms: ['test'] },
@@ -57,13 +49,13 @@ describe('PrepareTaskContextUseCase', () => {
       discoverUseCase: makeMockDiscover(highCandidates),
       enrichUseCase: makeMockEnrich(highCandidates),
       buildContextUseCase: build,
-      fileContentPort: makeMockContentPort(),
-      formatter: makeMockFormatter(),
     });
 
     const result = await useCase.execute({ task: 'Fix specific bug in a.ts', tokenLimit: 1234 });
 
     expect(build.execute).toHaveBeenCalledWith(expect.objectContaining({ tokenLimit: 1234 }));
+    const [{ renderHeader }] = vi.mocked(build.execute).mock.calls[0];
+    expect(renderHeader?.([{ relativePath: 'src/kept.ts' } as never])).toContain('- `src/kept.ts`');
     expect(result.decision.decision).toBe('AUTO_FAST_PACK');
     expect(result.decision.requiresSelection).toBe(false);
     expect(result.contextPack).toBeDefined();
@@ -80,8 +72,6 @@ describe('PrepareTaskContextUseCase', () => {
       discoverUseCase: makeMockDiscover(mediumCandidates),
       enrichUseCase: makeMockEnrich(mediumCandidates),
       buildContextUseCase: makeMockBuild(),
-      fileContentPort: makeMockContentPort(),
-      formatter: makeMockFormatter(),
     });
 
     const result = await useCase.execute({ task: 'Explore something ambiguous' });
@@ -106,8 +96,6 @@ describe('PrepareTaskContextUseCase', () => {
       discoverUseCase: discover,
       enrichUseCase: enrich as unknown as EnrichEntryPointCandidatesUseCase,
       buildContextUseCase: makeMockBuild(),
-      fileContentPort: makeMockContentPort(),
-      formatter: makeMockFormatter(),
     });
 
     const result = await useCase.execute({ task: 't', maxCandidates: 2, manualPinnedPaths: ['src/pinned.ts'] });
@@ -127,8 +115,6 @@ describe('PrepareTaskContextUseCase', () => {
       discoverUseCase: { execute: discover } as unknown as DiscoverEntryPointCandidatesUseCase,
       enrichUseCase: { execute: enrich } as unknown as EnrichEntryPointCandidatesUseCase,
       buildContextUseCase: makeMockBuild(),
-      fileContentPort: makeMockContentPort(),
-      formatter: makeMockFormatter(),
     });
   };
 

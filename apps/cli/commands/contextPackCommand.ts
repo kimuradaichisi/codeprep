@@ -6,7 +6,6 @@ import { createCliContainer } from '../composition';
 import { writeCliResult, logCliProgress } from '../io/cliOutput';
 import { CliError, CLI_EXIT_CODES } from '../errors/cliError';
 import { resolveCliPackFiles } from '../pinnedFiles';
-import type { DesktopContextFile } from '../../../src/features/repository-context/application/ports';
 import type { AdaptiveStrategyOverride, AdaptivePackMode } from '../../../src/features/repository-context/domain/discovery/ContextConfidence';
 import type { ContextManifest } from '../../../src/features/repository-context/domain/context-pack/ContextManifest';
 import type { BuildTaskContextResult } from '../../../src/features/repository-context/application/context-pack/taskContextPorts';
@@ -50,25 +49,21 @@ export async function runContextPackCommand(
     tokenLimit: args.tokenLimit ?? 40000,
     strategy: mode,
   });
-  const includedPaths = res.manifest.entries.map((e) => e.relativePath);
-  const loadedFiles = await loadFiles(container, includedPaths);
-  const content = container.formatter.format({ format: 'markdown', files: loadedFiles });
-  const result = buildPackResult(args.task!, res, content);
-  const outputText = args.format === 'markdown' ? content : JSON.stringify(result, null, 2);
+  const result = buildPackResult(args.task!, res);
+  const outputText = args.format === 'markdown' ? res.content : JSON.stringify(result, null, 2);
   writeCliResult(outputText, { output: args.output, quiet: args.quiet });
   return result;
 }
 
 function buildPackResult(
   task: string,
-  res: BuildTaskContextResult,
-  content: string
+  res: BuildTaskContextResult
 ): CliPackResult {
   return {
     schemaVersion: 1,
     task,
     manifest: res.manifest,
-    content,
+    content: res.content,
     warnings: res.warnings.map((w: { message: string }) => w.message),
     metrics: {
       candidateCount: res.manifest.entries.length,
@@ -102,16 +97,4 @@ function validatePackArgs(args: ContextPackArgs): void {
       suggestedAction: 'codeprep context pack --task "<task>" --file "<path>"',
     });
   }
-}
-
-async function loadFiles(
-  container: ReturnType<typeof createCliContainer>,
-  safePaths: readonly string[]
-): Promise<DesktopContextFile[]> {
-  const files: DesktopContextFile[] = [];
-  for (const rel of safePaths) {
-    const content = await container.fileContentPort.read(container.project, rel);
-    if (content !== undefined) files.push({ relativePath: rel, content });
-  }
-  return files;
 }

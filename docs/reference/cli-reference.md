@@ -157,7 +157,7 @@ Primary agent context entry point. Analyzes task goals, scores relevant reposito
 | `--file`, `--anchor-file` | `string` | - | Workspace-relative file to pin as a candidate (can be specified multiple times). |
 | `--explicit-path` | `string` | - | Synonym for --file. |
 | `--max-files` | `number` | `10` | Maximum number of candidate files to return. |
-| `--max-tokens` | `number` | `40000` | Token limit reported for the context pack (shown with --pack). The pack is not trimmed; exceeding it only sets withinLimit to false. |
+| `--max-tokens` | `number` | `40000` | Limit on the estimated tokens of the context pack (used with --pack). Files other than the entry points are left out from the lowest priority to fit it. |
 | `--workspace`, `-w` | `string` | - | Target workspace root directory. |
 | `--output`, `-o` | `string` | - | Write output directly to file path. |
 | `--quiet` | `boolean` | - | Suppress non-essential progress output on stderr. |
@@ -203,7 +203,7 @@ Packages specified files with dependencies and budgets into a structured context
 | :--- | :--- | :--- | :--- |
 | `--task` **(required)** | `string` | - | Task or bug description. |
 | `--file`, `-f` **(required)** | `string` | - | Relative path of file to pack (can be specified multiple times). |
-| `--token-limit` | `number` | - | Token limit for the context pack (default: 40000). The pack is not trimmed; exceeding it only sets withinLimit to false. |
+| `--token-limit` | `number` | - | Limit on the estimated tokens of the pack content (default: 40000). Files other than --file are left out from the lowest priority to fit it. |
 | `--strategy` | `string` | `standard` | Packaging strategy (fast, standard, expanded). |
 | `--format` | `string` | `json` | Output format (json, markdown). |
 | `--workspace`, `-w` | `string` | - | Target workspace root directory. |

@@ -187,3 +187,20 @@ interface ImpactAnalysisResult {
   readonly warnings: readonly string[];
 }
 ```
+
+---
+
+## 9. Context Pack のトークン上限
+
+`context pack` / `context prepare --pack`、`codeprep_build_context_pack` / `codeprep_prepare_context`、Desktop のパックに共通です。
+
+### 9.1 推定方法と対象
+- **`manifest.budget.bytes`**: パック本文（`content`）の UTF-8 のバイト数。見出し、前置き、下記の一覧や注記を含みます。
+- **`manifest.budget.estimatedTokens`**: `bytes / 4`（切り上げ）。実際のトークナイザーの値ではなく推定です。日本語は 1 文字（3 バイト）を 0.75 トークンと数えます。
+- 対象は `content` だけです。JSON の出力（`manifest` などを含む全体）の大きさは数えません。このため `--format json` と `--format markdown` で値は同じです。`--format markdown` の出力は `content` そのものです（標準出力では末尾に改行が 1 つ付きます）。`context prepare --format markdown` が `content` の前に出力する候補の一覧などは含みません。
+
+### 9.2 上限を超える場合
+- 優先度の低いファイルから、ファイル単位で外します。ファイルの途中では切りません。優先度は役割（`target` > `repositoryRule` > `test` > `architecture` > `specification` > `dependency` > `supporting`）、次にスコアの高い順、次にパス順です。
+- 外したファイルは `manifest.omittedEntries`（`entries` と同じ形式）に入り、`content` の末尾と Desktop の Manifest にも一覧を出します。`manifest.entries` は、外した後に残ったファイルです。外したファイルがなければ `omittedEntries` はありません。
+- 指定した起点（`role: "target"`）は外しません。起点以外をすべて外しても超える場合は、そのまま出力し、`manifest.budget.withinLimit` を `false` にして、`content` の末尾に `## Token Limit Exceeded` を付けます。
+- 読めないファイルは、本文を含めずに続行します。

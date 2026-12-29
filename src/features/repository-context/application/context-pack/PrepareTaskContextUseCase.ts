@@ -3,7 +3,6 @@ import type { Project } from '../../domain/Project';
 import type { DiscoverEntryPointCandidatesUseCase } from '../discovery/DiscoverEntryPointCandidatesUseCase';
 import type { EnrichEntryPointCandidatesUseCase } from '../discovery/EnrichEntryPointCandidatesUseCase';
 import type { BuildTaskContextUseCase } from './BuildTaskContextUseCase';
-import type { ContextFormatterPort, DesktopContextFile, FileContentPort } from '../ports';
 import type { ContextConfidence } from '../../domain/discovery/ContextConfidence';
 import { discoverJudgedCandidates } from '../discovery/discoverJudgedCandidates';
 import { toPublicWarnings } from '../contract/searchWarnings';
@@ -41,8 +40,6 @@ export type PrepareTaskContextPorts = Readonly<{
   discoverUseCase: DiscoverEntryPointCandidatesUseCase;
   enrichUseCase: EnrichEntryPointCandidatesUseCase;
   buildContextUseCase: BuildTaskContextUseCase;
-  fileContentPort: FileContentPort;
-  formatter: ContextFormatterPort;
 }>;
 
 export class PrepareTaskContextUseCase {
@@ -61,28 +58,16 @@ export class PrepareTaskContextUseCase {
     return Object.freeze({ task: query.task, candidates, confidence, decision, contextPack, warnings });
   }
 
-  private async loadFiles(paths: readonly string[]): Promise<DesktopContextFile[]> {
-    const files: DesktopContextFile[] = [];
-    for (const rel of paths) {
-      const content = await this.ports.fileContentPort.read(this.ports.project, rel);
-      if (content !== undefined) files.push({ relativePath: rel, content });
-    }
-    return files;
-  }
-
   private async buildFastPack(task: string, entryPoints: readonly string[], tokenLimit?: number): Promise<TaskContextPack> {
     const buildRes = await this.ports.buildContextUseCase.execute({
       taskContext: { projectId: this.ports.project.id, task, entryPoints },
       tokenLimit: tokenLimit ?? 40000,
       strategy: 'fast',
+      renderHeader: (entries) => createCompletePackHeader(entries.map((e) => e.relativePath)),
     });
-    const paths = buildRes.manifest.entries.map((e) => e.relativePath);
-    const files = await this.loadFiles(paths);
-    const header = createCompletePackHeader(paths);
-    const body = this.ports.formatter.format({ format: 'markdown', files });
     return Object.freeze({
       manifest: buildRes.manifest,
-      content: header + body,
+      content: buildRes.content,
       warnings: buildRes.warnings.map((w) => w.message),
     });
   }

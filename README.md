@@ -94,6 +94,8 @@ codeprep context prepare --task "Fix authentication token refresh" --format json
 codeprep context pack --task "Refactor checkout" --file src/checkout.ts --format json
 ```
 
+パックがトークン上限（既定 40000、本文の UTF-8 バイト数 / 4 の推定）を超える場合は、`--file` 以外のファイルを優先度の低い順にファイル単位で外し、`manifest.omittedEntries` に示します。詳細は [Structured Result Contract](docs/architecture/structured-result-contract.md#9-context-pack-のトークン上限) を参照してください。
+
 ---
 
 ## 🤖 Agent Usage

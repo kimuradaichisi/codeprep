@@ -46,7 +46,7 @@ export const prepareContextToolDefinition = {
       },
       maxCandidates: { type: 'integer', minimum: 1, maximum: 50, description: 'Maximum candidate entry points (default: 10, max: 50).' },
       enrichTopN: { type: 'integer', minimum: 1, description: 'Top candidates to enrich (default: 5).' },
-      tokenLimit: { type: 'integer', minimum: 1000, description: 'Token limit (default: 40000).' },
+      tokenLimit: { type: 'integer', minimum: 1000, description: 'Limit on the estimated tokens of the context pack content (default: 40000). Files other than the entry points are left out to fit it and listed in manifest.omittedEntries.' },
     },
     additionalProperties: false,
   },

@@ -1,7 +1,6 @@
 // apps/mcp/tools/buildContextPackTool.ts
 import type { McpContextContainer } from '../composition';
 import type { McpBuildContextPackResult } from '../types';
-import type { DesktopContextFile } from '../../../src/features/repository-context/application/ports';
 import { validateSafeRelativePaths } from '../security';
 import { stderrLog, stderrError } from '../logger';
 import { withValidInput } from '../validation/toolInput';
@@ -15,7 +14,7 @@ export const BUILD_CONTEXT_PACK_TOOL_NAME = 'codeprep_build_context_pack';
 
 export const buildContextPackToolDefinition = {
   name: BUILD_CONTEXT_PACK_TOOL_NAME,
-  description: 'Build a bounded task context pack for selected entry points, returning both structured manifest and packaged file contents.',
+  description: 'Build a bounded task context pack for selected entry points, returning both structured manifest and packaged file contents. When the pack exceeds tokenLimit, whole files other than the entry points are left out from the lowest priority and listed in manifest.omittedEntries.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -26,7 +25,7 @@ export const buildContextPackToolDefinition = {
         minItems: 1,
         description: 'List of relative paths to entry points chosen by caller/human.',
       },
-      tokenLimit: { type: 'integer', minimum: 1000, description: 'Budget limit in estimated tokens (default: 40000).' },
+      tokenLimit: { type: 'integer', minimum: 1000, description: 'Limit on the estimated tokens (UTF-8 bytes / 4) of the returned content (default: 40000). Entry points are kept even if they alone exceed it (manifest.budget.withinLimit is then false).' },
       strategy: {
         type: 'string',
         enum: ['auto', 'fast', 'standard', 'expanded'],
@@ -54,15 +53,6 @@ async function resolveInput(root: string, input: BuildContextPackInput): Promise
   };
 }
 
-async function loadFiles(container: McpContextContainer, relativePaths: readonly string[]): Promise<DesktopContextFile[]> {
-  const files: DesktopContextFile[] = [];
-  for (const rel of relativePaths) {
-    const content = await container.fileContentPort.read(container.project, rel);
-    if (content !== undefined) files.push({ relativePath: rel, content });
-  }
-  return files;
-}
-
 async function resolveStrategyMode(container: McpContextContainer, task: string, strategy?: AdaptiveStrategyOverride): Promise<AdaptivePackMode> {
   if (strategy && strategy !== 'auto') return strategy;
   const pid = container.project.id;
@@ -78,10 +68,7 @@ async function executeBuild(container: McpContextContainer, input: BuildContextP
     tokenLimit: input.tokenLimit,
     strategy: mode,
   });
-  const includedPaths = result.manifest.entries.map((e) => e.relativePath);
-  const files = await loadFiles(container, includedPaths);
-  const content = container.formatter.format({ format: 'markdown', files });
-  return { manifest: result.manifest, content, warnings: result.warnings.map((w) => w.message) };
+  return { manifest: result.manifest, content: result.content, warnings: result.warnings.map((w) => w.message) };
 }
 
 async function runBuildContextPack(container: McpContextContainer, rawInput: BuildContextPackInput): Promise<McpBuildContextPackResult> {

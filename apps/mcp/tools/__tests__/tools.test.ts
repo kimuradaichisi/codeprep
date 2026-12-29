@@ -32,6 +32,7 @@ describe('MCP Tools', () => {
           entries: [{ projectId: 'test-proj', relativePath: 'src/order.ts', role: 'target', packMode: 'full', score: 100 }],
           budget: { bytes: 500, estimatedTokens: 125, limit: 40000, withinLimit: true },
         },
+        content: '# Packaged Code Context',
         warnings: [],
       }),
     } as any,

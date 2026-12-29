@@ -1,7 +1,6 @@
 import type { BuildTaskContextInput, BuildTaskContextPorts, BuildTaskContextResult } from './taskContextPorts';
 import type { Project } from '../../domain/Project';
 import { createContextManifest } from '../../domain/context-pack/ContextManifest';
-import { evaluateBudget } from '../../domain/context-pack/ContextBudget';
 import { createCandidateFile } from '../../domain/CandidateFile';
 import {
   validateAndGetFiles,
@@ -12,6 +11,9 @@ import {
   type DiscoveredContextItem,
 } from './TaskContextExplorer';
 import { assembleContextEntries } from './TaskContextAssembler';
+import { fitPackToBudget } from './fitPackToBudget';
+import { readPackContents } from './readPackContents';
+import type { ContextEntry } from '../../domain/context-pack/ContextEntry';
 
 import { createAdaptivePackPolicy, type AdaptivePackPolicy } from './AdaptiveContextStrategy';
 
@@ -26,10 +28,15 @@ export class BuildTaskContextUseCase {
     const { items, warnings } = await this.discoverAll(project, taskContext.entryPoints, allFiles, policy);
 
     const entries = assembleContextEntries(project.id, items, taskContext.entryPoints);
-    const totalBytes = calculateTotalBytes(entries, allFiles);
-    const budget = evaluateBudget(totalBytes, input.tokenLimit ?? 40000);
-    const manifest = createContextManifest(project.id, taskContext.task, taskContext.entryPoints, entries, budget);
-    return { manifest, warnings };
+    const pack = await this.buildPack(project, entries, input);
+    const manifest = createContextManifest(project.id, taskContext.task, taskContext.entryPoints, pack.entries, pack.budget, undefined, pack.omittedEntries);
+    return { manifest, content: pack.content, warnings };
+  }
+
+  private async buildPack(project: Project, entries: readonly ContextEntry[], input: BuildTaskContextInput) {
+    const { fileContent, formatter } = this.ports;
+    const contents = await readPackContents(project, entries.map((e) => e.relativePath), fileContent);
+    return fitPackToBudget({ entries, contents, formatter, limit: input.tokenLimit ?? 40000, renderHeader: input.renderHeader });
   }
 
   private async discoverAll(
@@ -59,15 +66,3 @@ const toTargetItems = (projectId: string, entryPoints: readonly string[]): reado
     candidate: createCandidateFile(projectId, ep, ['pathAffinity']),
     recommendationReasons: [],
   }));
-
-const calculateTotalBytes = (
-  entries: readonly { relativePath: string }[],
-  allFiles: readonly { relativePath: string; size: number }[]
-): number => {
-  const sizeMap = new Map(allFiles.map(f => [f.relativePath.replace(/\\/g, '/').toLowerCase(), f.size]));
-  let sum = 0;
-  for (const e of entries) {
-    sum += sizeMap.get(e.relativePath.replace(/\\/g, '/').toLowerCase()) ?? 1000;
-  }
-  return sum;
-};

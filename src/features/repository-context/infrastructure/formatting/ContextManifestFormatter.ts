@@ -11,6 +11,9 @@ export const formatContextManifest = (manifest: ContextManifest): string => {
     formatContextTable(manifest.entries),
     formatBudget(manifest.budget),
   ];
+  if (manifest.omittedEntries) {
+    sections.push(formatOmitted(manifest.omittedEntries));
+  }
   if (manifest.evidences && manifest.evidences.length > 0) {
     sections.push(formatEvidences(manifest.evidences));
   }
@@ -47,6 +50,9 @@ const formatBudget = (budget: ContextManifest['budget']): string => {
   const within = budget.withinLimit ? 'yes' : 'no';
   return `## Budget\n\n- Bytes: ${budget.bytes}\n- Estimated tokens: ${budget.estimatedTokens}\n- Limit: ${budget.limit}\n- Within limit: ${within}`;
 };
+
+const formatOmitted = (entries: readonly ContextEntry[]): string =>
+  `## Omitted (token limit)\n\n${entries.map((e) => `- ${e.relativePath} (${e.role})`).join('\n')}`;
 
 const formatEvidences = (evidences: readonly CandidateEvidence[]): string => {
   const byCandidate = groupEvidencesByCandidate(evidences);

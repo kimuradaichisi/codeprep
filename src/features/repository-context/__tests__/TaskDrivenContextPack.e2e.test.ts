@@ -1,5 +1,6 @@
 // src/features/repository-context/__tests__/TaskDrivenContextPack.e2e.test.ts
 import { describe, expect, it, vi } from 'vitest';
+import { fakeFormatter } from '../application/__tests__/fakeFormatter';
 import { BuildTaskContextUseCase } from '../application/context-pack/BuildTaskContextUseCase';
 import { formatContextManifest } from '../infrastructure/formatting/ContextManifestFormatter';
 import type { BuildTaskContextPorts } from '../application/context-pack/taskContextPorts';
@@ -21,6 +22,7 @@ describe('Task-driven Context Pack E2E Scenario', () => {
   const createMockPorts = (): BuildTaskContextPorts => ({
     projects: { getByIds: vi.fn(async () => [project]) },
     files: { list: vi.fn(async () => allFiles) },
+    formatter: fakeFormatter,
     fileContent: {
       read: vi.fn(async (_p, rel) => {
         if (rel === 'src/order/OrderService.ts') return 'import { ReturnPolicy } from "./ReturnPolicy";';

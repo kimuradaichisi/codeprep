@@ -11,6 +11,8 @@ export type ContextManifest = Readonly<{
   entries: readonly ContextEntry[];
   budget: ContextBudget;
   evidences?: readonly CandidateEvidence[];
+  /** Files left out to keep the pack within the token limit. Absent when nothing was left out. */
+  omittedEntries?: readonly ContextEntry[];
 }>;
 
 export const createContextManifest = (
@@ -19,7 +21,8 @@ export const createContextManifest = (
   entryPoints: readonly string[],
   entries: readonly ContextEntry[],
   budget: ContextBudget,
-  evidences?: readonly CandidateEvidence[]
+  evidences?: readonly CandidateEvidence[],
+  omittedEntries?: readonly ContextEntry[]
 ): ContextManifest => Object.freeze({
   projectId,
   task,
@@ -27,4 +30,5 @@ export const createContextManifest = (
   entries: Object.freeze([...entries]),
   budget,
   ...(evidences && evidences.length > 0 ? { evidences: Object.freeze([...evidences]) } : {}),
+  ...(omittedEntries && omittedEntries.length > 0 ? { omittedEntries: Object.freeze([...omittedEntries]) } : {}),
 });

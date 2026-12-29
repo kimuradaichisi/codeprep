@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { fakeFormatter } from './fakeFormatter';
 import { BuildTaskContextUseCase } from '../context-pack/BuildTaskContextUseCase';
 import { createTaskContext } from '../../domain/context-pack/TaskContext';
 import type { BuildTaskContextPorts } from '../context-pack/taskContextPorts';
@@ -18,6 +19,7 @@ describe('BuildTaskContextUseCase Ordering and Multi-entry', () => {
           { relativePath: 'src/b.ts', size: 200 },
         ]),
       },
+      formatter: fakeFormatter,
       fileContent: { canRead: vi.fn().mockResolvedValue(true), read: vi.fn().mockResolvedValue('') },
     };
 
@@ -42,6 +44,7 @@ describe('BuildTaskContextUseCase Ordering and Multi-entry', () => {
           { relativePath: 'AGENTS.md', size: 100 },
         ]),
       },
+      formatter: fakeFormatter,
       fileContent: { canRead: vi.fn().mockResolvedValue(true), read: vi.fn().mockResolvedValue('') },
     };
 

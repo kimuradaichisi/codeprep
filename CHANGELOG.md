@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### 利用者向けの要約
+- **Context Pack のトークン上限が守られるようになり、上限を超える場合はファイルが外れます**（`context pack` / `context prepare --pack`、MCP の `codeprep_build_context_pack` / `codeprep_prepare_context`、Desktop）。これまでは超えても全ファイルを出力していました。既定の上限（40000）でも、大きいパックではファイルが外れます。全部必要な場合は、上限を上げてください。
+- **`manifest.budget.bytes` と `estimatedTokens` の値が変わります。** 実際のパック本文の大きさになるため、多くの場合これまでより大きくなります。
+
+### 変更内容
+- fix(context-pack): トークン数の推定が実際と合わず、上限も守られない問題を修正した。これまで CLI と MCP は全ファイルを 100 バイトとして数えていた。推定は、出力するパック本文の UTF-8 バイト数 / 4 に変えた。上限を超える場合は、優先度（役割、スコア、パス順）の低いファイルからファイル単位で外し、`manifest.omittedEntries`（新しい任意の項目）と本文の末尾に一覧を出す。指定した起点は外さず、起点だけで超える場合は `withinLimit: false` と `## Token Limit Exceeded` で示す。`manifest.entries` と `metrics.candidateCount`、Desktop のファイル数と ZIP の対象は、残ったファイルになる。`schemaVersion` は変えていない。処理は `BuildTaskContextUseCase` にまとめ、各入口で共有する。
+
 ## [0.9.0] - 2026-12-28
 
 ### 利用者向けの要約

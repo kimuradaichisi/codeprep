@@ -100,4 +100,10 @@ describe('ContextManifestFormatter', () => {
     const output = formatContextManifest(manifest);
     expect(output).toContain('- Within limit: no');
   });
+
+  it('lists the files left out by the token limit', () => {
+    const omitted = [createContextEntry('p1', 'src/b.ts', 'dependency', [], [], 40, 'full')];
+    const manifest = createContextManifest('p1', 't', ['src/a.ts'], [], evaluateBudget(10, 10), undefined, omitted);
+    expect(formatContextManifest(manifest)).toContain('## Omitted (token limit)\n\n- src/b.ts (dependency)');
+  });
 });

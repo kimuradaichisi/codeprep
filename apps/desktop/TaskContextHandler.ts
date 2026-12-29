@@ -11,7 +11,7 @@ import type { BuildTaskContextRequest, DesktopTaskContextResult } from './Deskto
 import { createDesktopMainServices, type DesktopMainServices } from './DesktopComposition';
 import { toBuildTaskContextRequest } from './TaskContextRequestParser';
 import { resolveTaskContextStrategy } from './TaskContextStrategyResolver';
-import { loadPackContent } from './TaskContextPackLoader';
+import { buildTaskContextPromptHeader } from './TaskContextPromptHeader';
 
 export const handleBuildTaskContext = async (
   registry: ProjectRegistryStore,
@@ -22,8 +22,7 @@ export const handleBuildTaskContext = async (
   const project = await findProject(registry, request.projectId);
   const resolvedStrategy = await resolveTaskContextStrategy(registry, project, request.task, request.strategy, services);
   const result = await executeUseCase(project, registry, request, resolvedStrategy, services);
-  const content = await loadPackContent(project, result.manifest.entries, request.task, resolvedStrategy, services);
-  return formatResult(result, content, resolvedStrategy);
+  return formatResult(result, resolvedStrategy);
 };
 
 
@@ -46,17 +45,17 @@ const executeUseCase = async (
     taskContext: { projectId: project.id, task: request.task, entryPoints: request.entryPoints ?? [] },
     tokenLimit: request.tokenLimit,
     strategy,
+    renderHeader: (entries) => buildTaskContextPromptHeader(request.task, strategy, entries),
   });
 };
 
 const formatResult = (
   result: BuildTaskContextResult,
-  content: string,
   resolvedStrategy: AdaptivePackMode,
 ): DesktopTaskContextResult => ({
   manifest: result.manifest,
   markdown: formatContextManifest(result.manifest),
-  content,
+  content: result.content,
   resolvedStrategy,
   candidates: Object.freeze(result.manifest.entries.map(toAnalyzedCandidate)),
   warnings: Object.freeze(result.warnings.map(w => w.message)),
@@ -80,6 +79,7 @@ const createTaskContextPorts = (
   projects: registry,
   files: services.files,
   fileContent: services.fileContent,
+  formatter: services.formatter,
   dependencyScanner: services.dependencyScanner,
   recommendations: services.recommendations,
 });

@@ -1,5 +1,6 @@
 // src/features/repository-context/__tests__/EntryPointCandidateDiscovery.e2e.test.ts
 import { describe, expect, it, vi } from 'vitest';
+import { fakeFormatter } from '../application/__tests__/fakeFormatter';
 import { DiscoverEntryPointCandidatesUseCase } from '../application/discovery/DiscoverEntryPointCandidatesUseCase';
 import { BuildTaskContextUseCase } from '../application/context-pack/BuildTaskContextUseCase';
 import { formatContextManifest } from '../infrastructure/formatting/ContextManifestFormatter';
@@ -52,6 +53,7 @@ describe('Phase 2: Entry Point Candidate Discovery E2E Scenario', () => {
   const createBuildTaskContextPorts = (): BuildTaskContextPorts => ({
     projects: { getByIds: vi.fn(async () => [project]) },
     files: { list: vi.fn(async () => workspaceFiles) },
+    formatter: fakeFormatter,
     fileContent: {
       read: vi.fn(async () => 'export class RefundSettlementService {}'),
       canRead: vi.fn(async () => true),

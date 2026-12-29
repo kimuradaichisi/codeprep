@@ -1,5 +1,6 @@
 // src/features/repository-context/application/__tests__/AdaptivePackContext.test.ts
 import { describe, expect, it, vi } from 'vitest';
+import { fakeFormatter } from './fakeFormatter';
 import { BuildTaskContextUseCase } from '../context-pack/BuildTaskContextUseCase';
 import { createTaskContext } from '../../domain/context-pack/TaskContext';
 import type { BuildTaskContextPorts } from '../context-pack/taskContextPorts';
@@ -23,6 +24,7 @@ describe('AdaptivePackContext execution', () => {
         { relativePath: 'src/Related.ts', size: 600 },
       ]),
     },
+    formatter: fakeFormatter,
     fileContent: { canRead: vi.fn().mockResolvedValue(true), read: vi.fn().mockResolvedValue('') },
     dependencyScanner: {
       findDependencies: vi.fn().mockResolvedValue(['src/Dep1.ts', 'src/Dep2.ts', 'src/Dep3.ts']),

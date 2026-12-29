@@ -86,7 +86,7 @@ const CONTEXT_PREPARE_OPTIONS: readonly CliOptionSpec[] = Object.freeze([
   { name: '--file', alias: '--anchor-file', type: 'string', repeatable: true, description: 'Workspace-relative file to pin as a candidate (can be specified multiple times).' },
   { name: '--explicit-path', type: 'string', repeatable: true, description: 'Synonym for --file.' },
   { name: '--max-files', type: 'number', description: 'Maximum number of candidate files to return.', defaultValue: 10 },
-  { name: '--max-tokens', type: 'number', description: 'Token limit reported for the context pack (shown with --pack). The pack is not trimmed; exceeding it only sets withinLimit to false.', defaultValue: 40000 },
+  { name: '--max-tokens', type: 'number', description: 'Limit on the estimated tokens of the context pack (used with --pack). Files other than the entry points are left out from the lowest priority to fit it.', defaultValue: 40000 },
   { name: '--workspace', alias: '-w', type: 'string', description: 'Target workspace root directory.' },
   { name: '--output', alias: '-o', type: 'string', description: 'Write output directly to file path.' },
   { name: '--quiet', type: 'boolean', description: 'Suppress non-essential progress output on stderr.' },
@@ -114,7 +114,7 @@ export const CONTEXT_PREPARE_COMMAND_SPEC: CliCommandSpec = Object.freeze({
 const CONTEXT_PACK_OPTIONS: readonly CliOptionSpec[] = Object.freeze([
   { name: '--task', type: 'string', required: true, verbatim: true, description: 'Task or bug description.' },
   { name: '--file', alias: '-f', type: 'string', required: true, repeatable: true, description: 'Relative path of file to pack (can be specified multiple times).' },
-  { name: '--token-limit', type: 'number', description: 'Token limit for the context pack (default: 40000). The pack is not trimmed; exceeding it only sets withinLimit to false.' },
+  { name: '--token-limit', type: 'number', description: 'Limit on the estimated tokens of the pack content (default: 40000). Files other than --file are left out from the lowest priority to fit it.' },
   { name: '--strategy', type: 'string', description: 'Packaging strategy (fast, standard, expanded).', choices: ['fast', 'standard', 'expanded'], defaultValue: 'standard' },
   { name: '--format', type: 'string', description: 'Output format (json, markdown).', choices: ['json', 'markdown'], defaultValue: 'json' },
   { name: '--workspace', alias: '-w', type: 'string', description: 'Target workspace root directory.' },

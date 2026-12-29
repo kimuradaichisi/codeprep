@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { fakeFormatter } from './fakeFormatter';
 import { BuildTaskContextUseCase } from '../context-pack/BuildTaskContextUseCase';
 import { createTaskContext } from '../../domain/context-pack/TaskContext';
 import type { BuildTaskContextPorts } from '../context-pack/taskContextPorts';
@@ -22,6 +23,7 @@ describe('BuildTaskContextUseCase', () => {
         { relativePath: 'src/refund/RefundCalculator.ts', size: 1000 },
       ]),
     },
+    formatter: fakeFormatter,
     fileContent: {
       canRead: vi.fn().mockResolvedValue(true),
       read: vi.fn().mockResolvedValue('import { ReturnPolicy } from "./ReturnPolicy";'),
@@ -127,8 +129,10 @@ describe('BuildTaskContextUseCase', () => {
     const useCase = new BuildTaskContextUseCase(ports);
     const taskContext = createTaskContext('p1', 'Budget task', ['src/order/OrderService.ts']);
 
-    const result = await useCase.execute({ taskContext, tokenLimit: 100 });
-    expect(result.manifest.budget.limit).toBe(100);
+    const result = await useCase.execute({ taskContext, tokenLimit: 10 });
+    expect(result.manifest.budget.limit).toBe(10);
     expect(result.manifest.budget.withinLimit).toBe(false);
+    expect(result.manifest.entries.map(e => e.role)).toEqual(['target']);
+    expect(result.manifest.omittedEntries?.map(e => e.role)).toEqual(['repositoryRule', 'test', 'specification', 'dependency', 'supporting']);
   });
 });

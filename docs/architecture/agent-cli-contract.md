@@ -27,7 +27,7 @@ CLI は関心事とワークフローに基づいて以下の4系統に体系化
 ### `context prepare` の指定
 - `--file` / `--anchor-file` / `--explicit-path`: ワークスペース内の相対パスを指定します。候補に必ず含まれます（`manual-pin`）。存在しないファイルは `TARGET_NOT_FOUND`（終了コード 6）、ワークスペース外・ディレクトリ・解析対象外のファイルは終了コード 2 です。候補数の上限より多く指定した場合も終了コード 2 です。
 - `--max-files`: 返す候補数の上限（既定 10）。確信度と `decision` は、上限が 10 未満でも既定の 10 件で判定するため、上限を下げても変わりません。例外として、指定ファイルに押し出されて自動選択の対象が候補に残らない場合は、`MANUAL_SELECTION_REQUIRED` になります。MCP の `maxCandidates` と `budget.maxFiles` も同じです。
-- `--max-tokens`: パックのトークン上限（既定 40000）。`manifest.budget.limit` に反映されます。上限を超えてもパックは削られず、`manifest.budget.withinLimit` が `false` になるだけです。`context pack` の `--token-limit`、MCP の `tokenLimit` / `budget.maxTokens` も同じです（MCP で両方を指定した場合は `tokenLimit` を使います）。パックは `--pack` を指定し、`decision` が `AUTO_FAST_PACK` の場合にだけ出力されます。
+- `--max-tokens`: パックのトークン上限（既定 40000）。`manifest.budget.limit` に反映されます。超える場合はファイル単位で外します（[Structured Result Contract の 9 章](structured-result-contract.md#9-context-pack-のトークン上限)）。`context pack` の `--token-limit`、MCP の `tokenLimit` / `budget.maxTokens` も同じです（MCP で両方を指定した場合は `tokenLimit` を使います）。パックは `--pack` を指定し、`decision` が `AUTO_FAST_PACK` の場合にだけ出力されます。
 
 ### 廃止した指定
 次の指定は廃止しました。使うと終了コード 2 になります（MCP ではエラー）。
