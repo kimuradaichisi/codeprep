@@ -34,8 +34,8 @@ describe('BuildTaskContextUseCase token budget', () => {
 
   it('omits files over the limit and keeps unreadable ones from failing the pack', async () => {
     const { manifest, content } = await build(800);
-    expect(manifest.entries.map((e) => e.relativePath)).toEqual(['src/a.ts']);
-    expect(manifest.omittedEntries?.map((e) => e.relativePath)).toEqual(['AGENTS.md', 'src/a.test.ts', 'src/dep.ts']);
+    expect(manifest.entries.map((e) => e.relativePath)).toEqual(['src/a.ts', 'src/dep.ts']);
+    expect(manifest.omittedEntries?.map((e) => e.relativePath)).toEqual(['AGENTS.md', 'src/a.test.ts']);
     expect(content).not.toContain('rule rule');
     expect(manifest.budget.withinLimit).toBe(true);
   });

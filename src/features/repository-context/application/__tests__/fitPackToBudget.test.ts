@@ -25,19 +25,23 @@ describe('fitPackToBudget', () => {
 
   it('leaves out whole files from the lowest priority and lists them', () => {
     const pack = fit(300);
-    expect(paths(pack.entries)).toEqual(['a.ts', 'rule.md']);
-    expect(paths(pack.omittedEntries)).toEqual(['a.test.ts', 'dep.ts']);
+    expect(paths(pack.entries)).toEqual(['a.ts', 'dep.ts']);
+    expect(paths(pack.omittedEntries)).toEqual(['rule.md', 'a.test.ts']);
     expect(pack.content).toContain('## Omitted Files (token limit)');
-    expect(pack.content).toContain('- `dep.ts` (dependency)');
-    expect(pack.content).not.toContain('## File: dep.ts');
-    expect(pack.content).toContain(`## File: rule.md\n${'x'.repeat(400)}\n`);
+    expect(pack.content).toContain('- `rule.md` (repositoryRule)');
+    expect(pack.content).not.toContain('## File: rule.md');
+    expect(pack.content).toContain(`## File: dep.ts\n${'x'.repeat(400)}\n`);
     expect(pack.budget.bytes).toBe(bytes(pack.content));
     expect(pack.budget.withinLimit).toBe(true);
   });
 
-  it('omits one file at a time, lowest first', () => {
+  it('keeps dependencies next to entry points and the other roles in their order', () => {
     const full = fit(10_000).budget.estimatedTokens;
-    expect(paths(fit(full - 1).omittedEntries)).toEqual(['dep.ts']);
+    const first = fit(full - 1);
+    expect(paths(first.omittedEntries)).toEqual(['a.test.ts']);
+    expect(paths(first.entries)).toEqual(['a.ts', 'rule.md', 'dep.ts']);
+    expect(paths(fit(first.budget.estimatedTokens - 1).omittedEntries)).toEqual(['rule.md', 'a.test.ts']);
+    expect(paths(fit(10).omittedEntries)).toEqual(['rule.md', 'a.test.ts', 'dep.ts']);
   });
 
   it('keeps every entry point and says the limit is exceeded', () => {

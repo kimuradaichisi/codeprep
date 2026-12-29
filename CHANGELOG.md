@@ -7,11 +7,13 @@ All notable changes to this project will be documented in this file.
 ### 利用者向けの要約
 - **Context Pack のトークン上限が守られるようになり、上限を超える場合はファイルが外れます**（`context pack` / `context prepare --pack`、MCP の `codeprep_build_context_pack` / `codeprep_prepare_context`、Desktop）。これまでは超えても全ファイルを出力していました。既定の上限（40000）でも、大きいパックではファイルが外れます。全部必要な場合は、上限を上げてください。
 - **`manifest.budget.bytes` と `estimatedTokens` の値が変わります。** 実際のパック本文の大きさになるため、多くの場合これまでより大きくなります。
+- **Context Pack に依存先の本文が入るようになりました。** これまでは、拡張子のない実在しないパス（`src/order/RefundService` など）が一覧に載るだけで、本文は入っていませんでした。`inspect` / `related` と Desktop の関連ファイル追加の依存先も、実在のファイルになります。本文が増えるため、パックは大きくなります。上限を超える場合は、依存先より先にリポジトリのルールやテストが外れます。
 - **`inspect` / `related` / `impact` が、上限で結果を切ったことを `warnings` で知らせるようになりました。** あわせて、残る候補が変わります。点数が同じ場合は調べたファイルに近いものを優先し、`related` は依存先と参照元の両方を返します（`--limit 1` を除く）。
 
 ### 変更内容
+- fix(context-pack,analysis): 依存先が拡張子のないパスのまま扱われ、Context Pack に本文が入らない問題を修正した（#18）。相対パスの import を、リポジトリのファイル一覧にある実在のファイルに解決する（拡張子の補完、`index` ファイル、`.js` などの指定から `.ts` など）。パックと `inspect` / `related`（対応する MCP ツールと Desktop の関連ファイル追加を含む）で同じ処理を使う。解決できない指定と解析対象の外を指す指定は、一覧に載せない（外を指す指定は、これまで `../` を除いたパスになっていた）。依存先の件数の上限は、重複と起点を除いた後に適用する。`related` では、依存先と参照元の両方である同じファイルが 1 件にまとまる（複数の関係がある候補への既存の加点がつく）。**トークン上限を超える場合に外す順が変わる**: 依存先は起点の次に残し、ほかの役割どうしの順は変えない。出力の項目と `schemaVersion`、点数の規則、上限の値は変えていない。`context prepare` の候補の `evidence` のパス、Desktop の出力の「依存関係の自動含め」、VSCode 拡張の依存関係の取り込みは変えていない。詳細は Structured Result Contract の 9.3。
 - fix(analysis): 参照元が多いと、`inspect` / `related` / `impact`（対応する MCP ツールと Desktop の関連ファイル追加を含む）から重要な関係が落ち、落ちたことも分からない問題を修正した（#16）。上限（参照元 30 件、候補の件数、`impact` の共変更と間接的な依存）で切った場合は、`warnings` に `RESULTS_TRUNCATED` として見つかった件数と返した件数を示す（確定できない件数は `at least N`）。出力の項目と `schemaVersion`、点数、上限の値は変えていない。**残る候補はこれまでと異なる**: 点数が同じ場合は、パス順ではなく解析対象と共通するディレクトリが深いものを優先する。`related` は `limit` を依存先と参照元に分け、空いた枠はもう片方が使う。`impact` の間接的な依存の 10 件は、ファイル単位で数え、近いものを残す。Desktop の関連ファイル追加には警告を表示しない。詳細は Structured Result Contract の 8.4。
-- fix(context-pack): トークン数の推定が実際と合わず、上限も守られない問題を修正した。これまで CLI と MCP は全ファイルを 100 バイトとして数えていた。推定は、出力するパック本文の UTF-8 バイト数 / 4 に変えた。上限を超える場合は、優先度（役割、スコア、パス順）の低いファイルからファイル単位で外し、`manifest.omittedEntries`（新しい任意の項目）と本文の末尾に一覧を出す。指定した起点は外さず、起点だけで超える場合は `withinLimit: false` と `## Token Limit Exceeded` で示す。`manifest.entries` と `metrics.candidateCount`、Desktop のファイル数と ZIP の対象は、残ったファイルになる。`schemaVersion` は変えていない。処理は `BuildTaskContextUseCase` にまとめ、各入口で共有する。
+- fix(context-pack): トークン数の推定が実際と合わず、上限も守られない問題を修正した。これまで CLI と MCP は全ファイルを 100 バイトとして数えていた。推定は、出力するパック本文の UTF-8 バイト数 / 4 に変えた。上限を超える場合は、優先度（役割、スコア、パス順。依存先は起点の次）の低いファイルからファイル単位で外し、`manifest.omittedEntries`（新しい任意の項目）と本文の末尾に一覧を出す。指定した起点は外さず、起点だけで超える場合は `withinLimit: false` と `## Token Limit Exceeded` で示す。`manifest.entries` と `metrics.candidateCount`、Desktop のファイル数と ZIP の対象は、残ったファイルになる。`schemaVersion` は変えていない。処理は `BuildTaskContextUseCase` にまとめ、各入口で共有する。
 
 ## [0.9.0] - 2026-12-28
 

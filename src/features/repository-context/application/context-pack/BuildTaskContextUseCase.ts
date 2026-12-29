@@ -46,7 +46,7 @@ export class BuildTaskContextUseCase {
     policy: AdaptivePackPolicy
   ) {
     const targetItems = toTargetItems(project.id, entryPoints);
-    const depItems = await findDependencies(project, entryPoints, this.ports.fileContent, this.ports.dependencyScanner, policy.maxDependencies);
+    const depItems = await findDependencies(project, entryPoints, allFiles, this.ports.fileContent, this.ports.dependencyScanner, policy.maxDependencies);
     const testItems = findRelatedTests(project, entryPoints, allFiles, policy.maxRelatedTests);
     const recs = policy.includeRecommendations ? await collectRecommendations(project, entryPoints, this.ports.recommendations) : { items: [], warnings: [] };
     const ruleItems = policy.includeRepositoryRules ? findRepositoryRules(project, allFiles) : [];

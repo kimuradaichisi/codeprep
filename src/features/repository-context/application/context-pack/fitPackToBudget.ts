@@ -24,21 +24,33 @@ export type FittedPack = Readonly<{
  * Entry points are never left out; if the pack is still too large, it says so.
  */
 export const fitPackToBudget = (input: PackRenderInput): FittedPack => {
-  let kept = input.entries.length;
-  let pack = renderPack(input, kept, false);
-  while (!pack.budget.withinLimit && isOmittable(input.entries[kept - 1])) {
+  const order = keepOrder(input.entries);
+  let kept = order.length;
+  let pack = renderPack(input, order.slice(0, kept), false);
+  while (!pack.budget.withinLimit && isOmittable(order[kept - 1])) {
     kept -= 1;
-    pack = renderPack(input, kept, false);
+    pack = renderPack(input, order.slice(0, kept), false);
   }
-  return pack.budget.withinLimit ? pack : renderPack(input, kept, true);
+  return pack.budget.withinLimit ? pack : renderPack(input, order.slice(0, kept), true);
+};
+
+/** The order to keep files in: entry points, then their dependencies, then the rest as given. */
+const keepOrder = (entries: readonly ContextEntry[]): readonly ContextEntry[] =>
+  [...entries].sort((a, b) => keepRank(a) - keepRank(b));
+
+const keepRank = (entry: ContextEntry): number => {
+  if (entry.role === 'target') return 0;
+  return entry.role === 'dependency' ? 1 : 2;
 };
 
 const isOmittable = (entry: ContextEntry | undefined): boolean =>
   entry !== undefined && entry.role !== 'target';
 
-const renderPack = (input: PackRenderInput, kept: number, exceeded: boolean): FittedPack => {
-  const entries = input.entries.slice(0, kept);
-  const omittedEntries = input.entries.slice(kept);
+/** Both lists keep the order of `input.entries`. */
+const renderPack = (input: PackRenderInput, keep: readonly ContextEntry[], exceeded: boolean): FittedPack => {
+  const keepSet = new Set(keep);
+  const entries = input.entries.filter((e) => keepSet.has(e));
+  const omittedEntries = input.entries.filter((e) => !keepSet.has(e));
   const content = [
     input.renderHeader?.(entries) ?? '',
     input.formatter.format({ format: 'markdown', files: toFiles(entries, input.contents) }),

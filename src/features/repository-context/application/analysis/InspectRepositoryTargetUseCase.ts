@@ -20,6 +20,7 @@ import { SymbolChainResolver } from './SymbolChainResolver';
 import { WorkspacePackageResolver } from './WorkspacePackageResolver';
 import { createSearchWarningScope } from './searchWarningScope';
 import { incomingPriority, orderByPriority, REFERENCE_LIMIT, scoreForRelationType } from './relationPriority';
+import { scanOutgoingDependencies } from './scanOutgoingDependencies';
 import { fixedListWarnings } from './truncationWarnings';
 
 function buildRelationDto(
@@ -51,15 +52,8 @@ async function collectOutgoingLiveRelations(
   target: ResolvedTargetDto,
   ports: RepositoryAnalysisPorts
 ): Promise<CanonicalRelationDto[]> {
-  if (!ports.dependencyScanner) return [];
-  try {
-    const content = await ports.fileContentPort.read(ports.project, target.path);
-    if (typeof content !== 'string') return [];
-    const deps = await ports.dependencyScanner.findDependencies(target.path, content, ports.project.rootPath);
-    return deps.map((d) => buildRelationDto('depends-on', 'outgoing', target.path, d, `Direct dependency on ${d}`));
-  } catch {
-    return [];
-  }
+  const deps = await scanOutgoingDependencies(target.path, ports);
+  return deps.map((d) => buildRelationDto('depends-on', 'outgoing', target.path, d, `Direct dependency on ${d}`));
 }
 
 async function collectIncomingLiveRelations(

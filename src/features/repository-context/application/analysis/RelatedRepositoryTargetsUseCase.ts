@@ -18,6 +18,7 @@ import { WorkspacePackageResolver } from './WorkspacePackageResolver';
 import { createSearchWarningScope } from './searchWarningScope';
 import { incomingPriority, orderByPriority, REFERENCE_LIMIT, scoreForRelationType } from './relationPriority';
 import { selectWithDirectionSlots } from './relatedSlots';
+import { scanOutgoingDependencies } from './scanOutgoingDependencies';
 import { candidateTruncationWarnings } from './truncationWarnings';
 
 function createEvidenceDto(
@@ -39,22 +40,15 @@ async function collectOutgoingDeps(
   target: ResolvedTargetDto,
   ports: RepositoryAnalysisPorts
 ): Promise<CanonicalRelationDto[]> {
-  if (!ports.dependencyScanner) return [];
-  try {
-    const content = await ports.fileContentPort.read(ports.project, target.path);
-    if (typeof content !== 'string') return [];
-    const deps = await ports.dependencyScanner.findDependencies(target.path, content, ports.project.rootPath);
-    return deps.map((d) => ({
-      relationType: 'depends-on',
-      direction: 'outgoing' as const,
-      sourcePath: target.path,
-      targetPath: d,
-      confidence: 'high' as const,
-      evidence: [createEvidenceDto('depends-on', target.path, d, `Direct dependency on ${d}`)],
-    }));
-  } catch {
-    return [];
-  }
+  const deps = await scanOutgoingDependencies(target.path, ports);
+  return deps.map((d) => ({
+    relationType: 'depends-on',
+    direction: 'outgoing' as const,
+    sourcePath: target.path,
+    targetPath: d,
+    confidence: 'high' as const,
+    evidence: [createEvidenceDto('depends-on', target.path, d, `Direct dependency on ${d}`)],
+  }));
 }
 
 async function collectIncomingRefs(

@@ -64,32 +64,48 @@ export const findRepositoryRules = (
   }));
 };
 
+/** Files that the entry points import and that exist in the repository, without the entry points. */
 export const findDependencies = async (
   project: Project,
   entryPoints: readonly string[],
+  allFiles: readonly Readonly<{ relativePath: string }>[],
   fileContent: FileContentPort,
   scanner?: DependencyScanner,
   maxDeps = 10
 ): Promise<readonly DiscoveredContextItem[]> => {
   if (!scanner) return [];
-  const items: DiscoveredContextItem[] = [];
+  const files = allFiles.map(f => f.relativePath);
+  const found = new Set<string>();
   for (const ep of entryPoints) {
-    try {
-      const content = await fileContent.read(project, ep);
-      if (typeof content !== 'string') continue;
-      const deps = await scanner.findDependencies(ep, content, project.rootPath);
-      for (const dep of deps) {
-        items.push({
-          candidate: createCandidateFile(project.id, dep, ['dependency']),
-          recommendationReasons: [],
-        });
-      }
-    } catch {
-      // Ignore unreadable entry point content in scanner
-    }
+    const deps = await scanImports(project, ep, files, fileContent, scanner);
+    deps.forEach(dep => found.add(dep));
   }
-  return items.slice(0, maxDeps);
+  const targets = new Set(entryPoints.map(toPathKey));
+  const others = [...found].filter(dep => !targets.has(toPathKey(dep)));
+  return others.slice(0, maxDeps).map(dep => ({
+    candidate: createCandidateFile(project.id, dep, ['dependency']),
+    recommendationReasons: [],
+  }));
 };
+
+const scanImports = async (
+  project: Project,
+  entryPoint: string,
+  files: readonly string[],
+  fileContent: FileContentPort,
+  scanner: DependencyScanner
+): Promise<readonly string[]> => {
+  try {
+    const content = await fileContent.read(project, entryPoint);
+    if (typeof content !== 'string') return [];
+    return await scanner.findDependencies(entryPoint, content, project.rootPath, files);
+  } catch {
+    // Ignore unreadable entry point content in scanner
+    return [];
+  }
+};
+
+const toPathKey = (path: string): string => path.replace(/\\/g, '/').replace(/^\.\//, '').toLowerCase();
 
 export const collectRecommendations = async (
   project: Project,

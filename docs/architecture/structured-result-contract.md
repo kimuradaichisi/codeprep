@@ -227,7 +227,16 @@ RESULTS_TRUNCATED: Indirect dependents were searched through only 3 of 30 eligib
 - 対象は `content` だけです。JSON の出力（`manifest` などを含む全体）の大きさは数えません。このため `--format json` と `--format markdown` で値は同じです。`--format markdown` の出力は `content` そのものです（標準出力では末尾に改行が 1 つ付きます）。`context prepare --format markdown` が `content` の前に出力する候補の一覧などは含みません。
 
 ### 9.2 上限を超える場合
-- 優先度の低いファイルから、ファイル単位で外します。ファイルの途中では切りません。優先度は役割（`target` > `repositoryRule` > `test` > `architecture` > `specification` > `dependency` > `supporting`）、次にスコアの高い順、次にパス順です。
+- 優先度の低いファイルから、ファイル単位で外します。ファイルの途中では切りません。残す優先度は役割（`target` > `dependency` > `repositoryRule` > `test` > `architecture` > `specification` > `supporting`）、次にスコアの高い順、次にパス順です。`entries`、`content`、`omittedEntries` に並ぶ順は、この優先度とは別で、`dependency` を `specification` の後に置きます。
 - 外したファイルは `manifest.omittedEntries`（`entries` と同じ形式）に入り、`content` の末尾と Desktop の Manifest にも一覧を出します。`manifest.entries` は、外した後に残ったファイルです。外したファイルがなければ `omittedEntries` はありません。
 - 指定した起点（`role: "target"`）は外しません。起点以外をすべて外しても超える場合は、そのまま出力し、`manifest.budget.withinLimit` を `false` にして、`content` の末尾に `## Token Limit Exceeded` を付けます。
 - 読めないファイルは、本文を含めずに続行します。
+
+### 9.3 依存先の解決
+
+パックの `dependency` と、`inspect` / `related` の `depends-on`（`codeprep_inspect` / `codeprep_related`、Desktop の関連ファイル追加を含む）に共通です。
+
+- 起点が `from '…'` / `import '…'` で指定する相対パス（`./`、`../`、`.`、`..`）を、リポジトリのファイル一覧にある実在のファイルに解決します。一覧にないものは載せません。起点自身は載せず、同じファイルは 1 回だけ載せます。パックでは、ほかの起点も依存先に数えません。
+- 試す順は、書かれたとおりのファイル、拡張子の補完、ディレクトリの `index` ファイルです。`.js` / `.jsx` / `.mjs` / `.cjs` の指定は、`.ts` / `.tsx` / `.mts` / `.cts`（と型定義）にも解決します。TypeScript のファイルからの指定では、この元のソースを先に選びます。
+- 次は依存先になりません: パッケージ名や tsconfig の `paths` などの別名、`import()` と `require()`、解析対象のフォルダーの外、`.gitignore` などで一覧にないファイル、`package.json` の `main` で指すディレクトリ、`?raw` などの接尾辞が付いた指定、大文字と小文字がファイル名と違う指定。
+- `context prepare` の候補の `evidence`（`kind: "dependency"`）の `relatedPath` は、この解決をしていません（指定を書かれたとおりに変換した、拡張子がない場合のあるパスです）。
