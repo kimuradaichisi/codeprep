@@ -4,8 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-29
+
 ### 利用者向けの要約
-- **Context Pack のトークン上限が守られるようになり、上限を超える場合はファイルが外れます**（`context pack` / `context prepare --pack`、MCP の `codeprep_build_context_pack` / `codeprep_prepare_context`、Desktop）。これまでは超えても全ファイルを出力していました。既定の上限（40000）でも、大きいパックではファイルが外れます。全部必要な場合は、上限を上げてください。
+- **Context Pack のトークン上限が守られるようになり、上限を超える場合はファイルが外れます**（`context pack` / `context prepare --pack`、MCP の `codeprep_build_context_pack` / `codeprep_prepare_context`、Desktop）。これまでは超えても全ファイルを出力していました。既定の上限（CLI と MCP は 40000、Desktop の Tokens 欄は 50000）でも、大きいパックではファイルが外れます。全部必要な場合は、上限を上げてください。
 - **`manifest.budget.bytes` と `estimatedTokens` の値が変わります。** 実際のパック本文の大きさになるため、多くの場合これまでより大きくなります。
 - **Context Pack に依存先の本文が入るようになりました。** これまでは、拡張子のない実在しないパス（`src/order/RefundService` など）が一覧に載るだけで、本文は入っていませんでした。`inspect` / `related` と Desktop の関連ファイル追加の依存先も、実在のファイルになります。本文が増えるため、パックは大きくなります。上限を超える場合は、依存先より先にリポジトリのルールやテストが外れます。
 - **`inspect` / `related` / `impact` が、上限で結果を切ったことを `warnings` で知らせるようになりました。** あわせて、残る候補が変わります。点数が同じ場合は調べたファイルに近いものを優先し、`related` は依存先と参照元の両方を返します（`--limit 1` を除く）。
