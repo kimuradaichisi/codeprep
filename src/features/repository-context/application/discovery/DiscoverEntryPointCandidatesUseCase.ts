@@ -2,7 +2,8 @@
 import type { Project } from '../../domain/Project';
 import type { EntryPointCandidateEvidence } from '../../domain/discovery/EntryPointCandidate';
 import { extractTaskSearchTerms } from '../../domain/discovery/TaskSearchTermExtractor';
-import { filterEntryPointCandidates, mergeCandidateEvidences } from '../../domain/discovery/EntryPointCandidateScorer';
+import { mergeCandidateEvidences } from '../../domain/discovery/EntryPointCandidateScorer';
+import { rankCandidates } from '../../domain/discovery/CandidateRanking';
 import type {
   DiscoverEntryPointCandidatesInput,
   DiscoverEntryPointCandidatesPorts,
@@ -31,7 +32,7 @@ export class DiscoverEntryPointCandidatesUseCase {
     const sources = this.createSources(collector);
     const evidences = await this.collectAllEvidences(projects, sources, terms, trimmedTask, input.manualPinnedPaths);
     const merged = mergeCandidateEvidences(evidences, input.customWeights);
-    const filtered = filterEntryPointCandidates(merged, input.maxCandidates ?? 20);
+    const filtered = rankCandidates(merged, trimmedTask, input.maxCandidates ?? 20);
 
     return { candidates: filtered, terms, warnings: collector?.warnings() ?? [] };
   }
