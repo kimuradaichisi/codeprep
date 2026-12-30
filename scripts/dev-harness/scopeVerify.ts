@@ -1,8 +1,15 @@
 import { runShellCommand, outputHarnessResult } from './commandRunner';
+import { leadingDetails, testDetails } from './failureDetails';
 import type { QualityGateItem } from './types';
 
 export type ScopeType = 'docs' | 'cli' | 'mcp' | 'desktop' | 'package' | 'domain';
-export type GateCommand = Readonly<{ name: string; cmd: string; args: readonly string[] }>;
+export type GateCommand = Readonly<{
+  name: string;
+  cmd: string;
+  args: readonly string[];
+  /** Set for checks that print their errors first; otherwise the failure list or the end is kept. */
+  errorsFirst?: boolean;
+}>;
 export type ScopeVerifyResult = Readonly<{
   status: 'PASS' | 'FAIL';
   scope: string;
@@ -16,15 +23,15 @@ const SCOPE_COMMANDS: Record<ScopeType, GateCommand> = {
   mcp: { name: 'mcp:test', cmd: 'npm', args: ['run', 'mcp:test'] },
   desktop: { name: 'desktop:test', cmd: 'npm', args: ['run', 'desktop:test'] },
   package: { name: 'cli:verify-install', cmd: 'npm', args: ['run', 'cli:verify-install'] },
-  domain: { name: 'standards:changed', cmd: 'npm', args: ['run', 'lint:standards:changed'] },
+  domain: { name: 'standards:changed', cmd: 'npm', args: ['run', 'lint:standards:changed'], errorsFirst: true },
 };
 
 const CODE_SCOPES: ReadonlySet<ScopeType> = new Set<ScopeType>(['cli', 'mcp', 'desktop', 'domain']);
 
 /** `--quiet` reports errors only, so warnings neither fail the gate nor push errors out of the details. */
 const STATIC_GATES: readonly GateCommand[] = [
-  { name: 'lint', cmd: 'npm', args: ['run', 'lint', '--', '--quiet'] },
-  { name: 'check-types', cmd: 'npm', args: ['run', 'check-types'] },
+  { name: 'lint', cmd: 'npm', args: ['run', 'lint', '--', '--quiet'], errorsFirst: true },
+  { name: 'check-types', cmd: 'npm', args: ['run', 'check-types'], errorsFirst: true },
 ];
 
 export function scopeGates(scope: ScopeType): readonly GateCommand[] {
@@ -38,7 +45,7 @@ export function runSingleGate(gate: GateCommand, run = runShellCommand): Quality
     name: gate.name,
     status: res.success ? 'PASS' : 'FAIL',
     durationMs: Date.now() - start,
-    details: res.success ? undefined : (res.stderr || res.stdout).slice(0, 500),
+    details: res.success ? undefined : (gate.errorsFirst ? leadingDetails : testDetails)(res),
   };
 }
 
