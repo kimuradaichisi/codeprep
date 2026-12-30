@@ -43,10 +43,10 @@ export const useSelectionTools = (api: DesktopApi, source: SelectionSource): Sel
   const [isBusy, setIsBusy] = useState(false);
   const files = useMemo(() => toFileRefs(source.projectFiles), [source.projectFiles]);
   const suggestions = useMemo(() => suggestTestFiles(source.selectedKeys, files), [source.selectedKeys, files]);
-  const sets = useSelectionSets(source, files, setNotice);
+  const sets = useSelectionSets(source, files, setNotice, setSelectionNotice);
   const breakdown = useMemo(() => summarizeSelection(source.projectFiles, source.selectedKeys), [source.projectFiles, source.selectedKeys]);
   const findRelated = async (projectId: string, relativePath: string, kind: RelatedKind): Promise<void> => {
-    setNotice(await addRelatedFiles(api, { projectId, relativePath }, kind, {
+    setSelectionNotice(await addRelatedFiles(api, { projectId, relativePath }, kind, {
       projectFiles: files, selectedKeys: source.selectedKeys, select: f => source.selectFiles(f, 'add'),
     }));
   };
@@ -58,16 +58,19 @@ export const useSelectionTools = (api: DesktopApi, source: SelectionSource): Sel
   };
   return {
     pasteText, setPasteText, baseRef, setBaseRef, notice, isBusy, testSuggestionCount: suggestions.length, breakdown, findRelated,
-    selectFromText: mode => setNotice(selectFromText(pasteText, files, f => source.selectFiles(f, mode))),
+    selectFromText: mode => setSelectionNotice(selectFromText(pasteText, files, f => source.selectFiles(f, mode))),
     selectGitChanges: runGit,
-    addSuggestedTests: () => { source.selectFiles(suggestions, 'add'); setNotice(`Added ${suggestions.length} test files.`); },
+    addSuggestedTests: () => { source.selectFiles(suggestions, 'add'); setSelectionNotice(`Added ${suggestions.length} test files.`); },
     ...sets,
   };
 };
 
 type SetActions = Pick<SelectionToolsProps, 'setNames' | 'saveSet' | 'loadSet' | 'deleteSet'>;
 
-const useSelectionSets = (source: SelectionSource, files: readonly FileRef[], setNotice: (n: string) => void): SetActions => {
+const useSelectionSets = (
+  source: SelectionSource, files: readonly FileRef[],
+  setNotice: (n: string) => void, setSelectionNotice: (n: string) => void,
+): SetActions => {
   const [sets, setSets] = useState<readonly SelectionSet[]>(() => loadSelectionSets());
   const store = (next: readonly SelectionSet[], done: string): void => {
     setSets(next);
@@ -81,7 +84,7 @@ const useSelectionSets = (source: SelectionSource, files: readonly FileRef[], se
       if (source.selectedKeys.length === 0) return setNotice('Select files before saving a set.');
       store(upsertSelectionSet(sets, name, source.selectedKeys, new Date()), `Saved set "${name}" (${source.selectedKeys.length} files).`);
     },
-    loadSet: (name, mode) => setNotice(loadSet(sets.find(set => set.name === name), files, f => source.selectFiles(f, mode))),
+    loadSet: (name, mode) => setSelectionNotice(loadSet(sets.find(set => set.name === name), files, f => source.selectFiles(f, mode))),
     deleteSet: name => store(removeSelectionSet(sets, name), `Deleted set "${name}".`),
   };
 };

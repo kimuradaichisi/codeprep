@@ -14,6 +14,7 @@ All notable changes to this project will be documented in this file.
 - test(security): 環境変数 `NoDefaultCurrentDirectoryInExePath` があると `PlantedExecutable.test.ts` が失敗する問題を直した。テストの中ではこの変数を外す（#54）。
 - fix(desktop): Settings で既定トークン上限を空、0、負の値にすると、理由を表示して保存できないようにした（#49）。以前は上限が 0 になり、出力を生成できなかった。
 - fix(desktop): Settings の保存では、既定値を変えた項目だけを出力形式と Pack mode の欄に反映するようにした。保存済みの既定値は起動時にも反映する（復元した出力形式がある場合はそちらを使う）（#45）。
+- fix(desktop): 貼り付けからの選択、テストの追加、関連ファイルの追加、選択セットの読み込みの通知を、選択を変えた後に残さないようにした（#50）。
 
 ## [0.10.0] - 2026-12-29
 
