@@ -26,8 +26,12 @@ const FILES: Readonly<Record<string, string>> = {
   '.gitignore': 'secret-notes.txt\nsrc/lit.ts\n/rooted\ngen/\n*.log\n!keep.log\n',
   'secret-notes.txt': '', 'src/lit.ts': '', 'x/src/lit.ts': '', 'rooted/c.ts': '', 'gen/a.ts': '',
   'a.log': '', 'keep.log': '', 'src/a.ts': '', '.env': '', 'k.pem': '',
+  '.env.staging': '', '.env.production.local': '', '.env.example.local': '', 'x/.Env.Staging': '',
+  'id_ecdsa': '', 's.jks': '', 'a.keystore': '', 'node_modules/x/.env.example': '',
+  '.env.example': '', '.env.sample': '', '.env.template': '',
 };
-const INCLUDED = ['.gitignore', 'keep.log', 'src/a.ts', 'x/src/lit.ts'];
+const SENSITIVE_ROOT = ['.env', '.env.staging', '.env.production.local', '.env.example.local', 'x/.Env.Staging', 'id_ecdsa', 's.jks', 'a.keystore', 'k.pem'];
+const INCLUDED = ['.env.example', '.env.sample', '.env.template', '.gitignore', 'keep.log', 'src/a.ts', 'x/src/lit.ts'];
 
 describe.each(['a git repository', 'a plain folder', 'a folder below a repository root'])('entry points in %s', (kind) => {
   let temp = '';
@@ -81,7 +85,7 @@ async function expectGitEntries(repository: string, root: string): Promise<void>
   expect([...changed].sort(), 'changed files').toEqual(INCLUDED);
 
   git(root, 'add', '.');
-  git(root, 'add', '-f', '.env', 'k.pem');
+  git(root, 'add', '-f', ...SENSITIVE_ROOT);
   git(repository, 'commit', '-qm', 'all');
   const committed = (await new GitHistoryReader().getCommitPaths(project, 'HEAD')).paths;
   const prefix = repository === root ? '' : 'sub/';

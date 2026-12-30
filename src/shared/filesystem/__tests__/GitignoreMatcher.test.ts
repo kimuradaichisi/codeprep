@@ -77,35 +77,4 @@ describe('GitignoreMatcher', () => {
       await rm(tempDir, { recursive: true, force: true });
     }
   });
-
-  it('excludes sensitive files by default while keeping .env.example, sample, template', async () => {
-    const { tmpdir } = await import('node:os');
-    const { mkdtemp, rm } = await import('node:fs/promises');
-    const { join } = await import('node:path');
-
-    const tempDir = await mkdtemp(join(tmpdir(), 'cp-sensitive-'));
-    try {
-      const matcher = await GitignoreMatcher.fromDirectory(tempDir);
-
-      // Sensitive files must be ignored
-      expect(matcher.isIgnored('.env', false)).toBe(true);
-      expect(matcher.isIgnored('.env.local', false)).toBe(true);
-      expect(matcher.isIgnored('.env.production', false)).toBe(true);
-      expect(matcher.isIgnored('.env.development', false)).toBe(true);
-      expect(matcher.isIgnored('.env.test', false)).toBe(true);
-      expect(matcher.isIgnored('server.pem', false)).toBe(true);
-      expect(matcher.isIgnored('sub/private.key', false)).toBe(true);
-      expect(matcher.isIgnored('cert.p12', false)).toBe(true);
-      expect(matcher.isIgnored('cert.pfx', false)).toBe(true);
-      expect(matcher.isIgnored('id_rsa', false)).toBe(true);
-      expect(matcher.isIgnored('.ssh/id_ed25519', false)).toBe(true);
-
-      // Template and example files must NOT be ignored
-      expect(matcher.isIgnored('.env.example', false)).toBe(false);
-      expect(matcher.isIgnored('.env.sample', false)).toBe(false);
-      expect(matcher.isIgnored('.env.template', false)).toBe(false);
-    } finally {
-      await rm(tempDir, { recursive: true, force: true });
-    }
-  });
 });

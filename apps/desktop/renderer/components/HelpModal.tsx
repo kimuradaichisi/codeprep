@@ -121,7 +121,7 @@ const GitignoreHelpSection: React.FC = () => (
     </div>
     <div style={helpCardStyle}>
       <strong>🔒 機密ファイルのビルトイン保護</strong>
-      <span style={{ fontSize: '11px', color: '#9eafc8' }}>.gitignore の設定有無にかかわらず、.env, *.pem, *.key, id_rsa などの機密ファイルは自動除外されます（.env.example 等は保持）。</span>
+      <span style={{ fontSize: '11px', color: '#9eafc8' }}>.gitignore の設定有無にかかわらず、.env や .env.* 、*.pem, *.key, id_rsa などの機密ファイルは自動除外されます（.env.example、.env.sample、.env.template は保持）。</span>
     </div>
   </div>
 );
