@@ -5,7 +5,7 @@ import * as vscode from 'vscode';
 import * as path from 'path';
 import { WorkspacePathResolver } from '../application/WorkspacePathResolver';
 import { WorkspaceExcludeProvider } from './WorkspaceExcludeProvider';
-import type { IgnoreFilter } from './gitIgnoredFiles';
+import type { IsExcluded } from '../../../shared/filesystem/projectExclusion';
 import {
   extractWorkspaceRelativePath,
   isEligibleForFallback,
@@ -90,7 +90,7 @@ export class VSCodeWorkspacePathResolver implements WorkspacePathResolver {
   private async resolveTargetedFallback(
     candidate: string,
     exclude: string | undefined,
-    isIgnored: IgnoreFilter
+    isIgnored: IsExcluded
   ): Promise<string | undefined> {
     const clean = normalizeSeparators(candidate).replace(/^(\.\/|\/)+/, '');
     const glob = `**/${clean}`;

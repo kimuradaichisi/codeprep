@@ -3,7 +3,7 @@
  */
 import { access } from 'node:fs/promises';
 import { join } from 'node:path';
-import { runGit } from '../../../shared/infrastructure/git/safeGit';
+import { runGit } from '../infrastructure/git/safeGit';
 
 export type IgnoreFilter = (relativePath: string) => boolean;
 

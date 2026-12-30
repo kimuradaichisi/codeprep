@@ -1,0 +1,49 @@
+/*
+ * Copyright 2026 CodePrep Contributors
+ */
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { DEFAULT_EXCLUDED_PATTERNS } from './defaultExcludes';
+import { GitignoreMatcher } from './GitignoreMatcher';
+import { tryGitIgnoreFilter, type IgnoreFilter } from './gitIgnoredFiles';
+
+export type IsExcluded = (relativePath: string, isDirectory?: boolean) => boolean;
+
+export type ExclusionOptions = Readonly<{
+  root: string;
+  useGitignore?: boolean;
+  extraPatterns?: readonly string[];
+  /** For workspaces node:fs cannot read. */
+  readGitignore?: () => Promise<readonly string[]>;
+}>;
+
+/** The default excludes and the given patterns: the rules that need no file system. */
+export function patternExclusion(extraPatterns: readonly string[] = []): IsExcluded {
+  const matcher = new GitignoreMatcher([...DEFAULT_EXCLUDED_PATTERNS, ...extraPatterns]);
+  return (path, isDirectory = false) => matcher.isIgnored(path, isDirectory);
+}
+
+/** .gitignore alone: git's answer, or our own matching of the root .gitignore when git cannot. */
+export async function gitignoreExclusion(options: ExclusionOptions): Promise<IsExcluded> {
+  if (options.useGitignore === false) return () => false;
+  const fromGit: IgnoreFilter | undefined = await tryGitIgnoreFilter(options.root);
+  if (fromGit) return (path, isDirectory = false) => fromGit(isDirectory ? `${path}/` : path);
+  const lines = await (options.readGitignore ?? (() => readRootGitignore(options.root)))();
+  const matcher = new GitignoreMatcher(lines);
+  return (path, isDirectory = false) => matcher.isIgnored(path, isDirectory);
+}
+
+/** The one answer to "is this file left out?". Build it once per operation. */
+export async function createExclusion(options: ExclusionOptions): Promise<IsExcluded> {
+  const byPattern = patternExclusion(options.extraPatterns);
+  const byGitignore = await gitignoreExclusion(options);
+  return (path, isDirectory) => byPattern(path, isDirectory) || byGitignore(path, isDirectory);
+}
+
+async function readRootGitignore(root: string): Promise<readonly string[]> {
+  try {
+    return (await readFile(join(root, '.gitignore'), 'utf8')).split(/\r?\n/);
+  } catch {
+    return [];
+  }
+}

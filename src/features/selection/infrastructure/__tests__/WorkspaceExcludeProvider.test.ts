@@ -36,7 +36,7 @@ describe('WorkspaceExcludeProvider', () => {
 
     const ignored = ['secret-notes.txt', 'src/lit.ts', 'rooted/c.ts', 'gen/a.ts', 'x/cache/a.ts', 'a/b.log', 'tmpdir/a'];
     expect(ignored.filter((file) => !isIgnored(file))).toEqual([]);
-    expect(['x/src/lit.ts', 'x/rooted/c.ts', 'src/index.ts', 'gen.ts'].filter(isIgnored)).toEqual([]);
+    expect(['x/src/lit.ts', 'x/rooted/c.ts', 'src/index.ts', 'gen.ts'].filter((file) => isIgnored(file))).toEqual([]);
   });
 
   it('getIgnoreFilter: useGitignore が無効なら何も除外しないこと', async () => {

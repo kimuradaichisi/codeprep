@@ -4,8 +4,7 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
 import { DEFAULT_EXCLUDED_DIR_NAMES, SENSITIVE_EXCLUDED_PATTERNS } from '../../../shared/filesystem/defaultExcludes';
-import { GitignoreMatcher } from '../../../shared/filesystem/GitignoreMatcher';
-import { tryGitIgnoreFilter, type IgnoreFilter } from './gitIgnoredFiles';
+import { createExclusion, type IsExcluded } from '../../../shared/filesystem/projectExclusion';
 
 export const DEFAULT_GLOBS: readonly string[] = Object.freeze([
   ...DEFAULT_EXCLUDED_DIR_NAMES.map((n) => `**/${n}/**`),
@@ -25,16 +24,14 @@ export class WorkspaceExcludeProvider {
     return `{${all.join(',')}}`;
   }
 
-  /** Same rules as Desktop and CLI: ask git, and match .gitignore ourselves when git cannot. */
-  public async getIgnoreFilter(): Promise<IgnoreFilter> {
+  /** The shared judge; codeprep.exclude is left to findFiles, which understands its globs. */
+  public async getIgnoreFilter(): Promise<IsExcluded> {
     const config = vscode.workspace.getConfiguration('codeprep');
-    if (!(config.get<boolean>('useGitignore', true) ?? true)) return () => false;
-    return (await tryGitIgnoreFilter(this.workspaceRoot)) ?? this.matcherFilter();
-  }
-
-  private async matcherFilter(): Promise<IgnoreFilter> {
-    const matcher = new GitignoreMatcher(await this.readGitignoreLines());
-    return (path) => matcher.isIgnored(path, false);
+    return createExclusion({
+      root: this.workspaceRoot,
+      useGitignore: config.get<boolean>('useGitignore', true) ?? true,
+      readGitignore: () => this.readGitignoreLines(),
+    });
   }
 
   private async readGitignoreLines(): Promise<string[]> {
