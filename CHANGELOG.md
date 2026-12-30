@@ -9,6 +9,8 @@ All notable changes to this project will be documented in this file.
 - fix(desktop): トークン表示を実際の値に合わせた（#23）。起動時の Tokens 欄に Settings の既定値（未保存なら 40000。これまでは 50000）を入れる。Task Context で作ったパックの Candidates にファイルサイズを付け、合計に含める。Settings の保存では、既定トークン上限を変えた場合だけ Tokens 欄に反映する。
 - docs(agents): 開発チームの役割分担（オーナー、claude-pm、claude-dev、claude-qa）を定めた。必ず守る規則を `AGENTS.md` の 8 章に、責任・権限・チケットの流れを `.agents/TEAM_ROLES.md` に書いた。担当チケットの範囲内のコミットを、自動コミット禁止の例外とした。製品の動作は変わらない。
 - docs(agents): 不具合や指摘の再発防止の進め方と、Redmine の使い方を `.agents/TEAM_ROLES.md` に加えた。製品の動作は変わらない。
+- feat(analysis): `impact` のシンボル指定で、調べた範囲が他のファイルからの直接の参照に限られることを `warnings`（`ANALYSIS_SCOPE_LIMITED`）で知らせるようにした。`ClassName.methodName` でメソッドを指定できるようにした（CLI と MCP。`inspect` / `related` は変えていない）（#42）。
+- fix(cli,mcp): 同名のシンボルが複数ある（`AMBIGUOUS_SYMBOL`）とき、CLI と MCP のエラーに候補のパスを出すようにした（`inspect` / `related` / `impact`）。あわせて、`impact` のメソッド指定が、メソッド内の呼び出しや `if (` を宣言と判定する不具合を直した（#42）。
 
 ## [0.10.0] - 2026-12-29
 

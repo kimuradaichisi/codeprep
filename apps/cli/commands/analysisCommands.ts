@@ -89,6 +89,7 @@ function handleAnalysisError(err: unknown): never {
       errorCode: err.code,
       exitCode: RESOLUTION_EXIT_CODES[err.code],
       suggestedAction: err.suggestedAction,
+      candidates: err.candidates?.map((c) => ({ path: c.path, line: c.line })),
     });
   }
   throw err;
