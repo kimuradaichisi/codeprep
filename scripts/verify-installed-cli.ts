@@ -24,18 +24,26 @@ function runCommand(cmd: string, cwd: string): string {
   return execSync(cmd, { cwd, encoding: 'utf-8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 }
 
-function produceTarball(repoRoot: string): { tarballName: string; sizeKb: number } {
-  const packOutput = runCommand('npm pack', repoRoot);
+/** The package takes dist-cli as it is, so it is built from the current sources first. */
+function buildCli(repoRoot: string): void {
+  try {
+    runCommand('npm run cli:build', repoRoot);
+  } catch (error: unknown) {
+    throw new Error(`CLI build failed: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+/** Packs into a temporary folder, so that no tarball is left in (or taken from) the working folder. */
+function produceTarball(repoRoot: string, destination: string): { tarballName: string; sizeKb: number } {
+  const packOutput = runCommand(`npm pack --pack-destination "${destination.replace(/\\/g, '/')}"`, repoRoot);
   const lines = packOutput.split('\n').map((l) => l.trim()).filter(Boolean);
   const tarballName = lines[lines.length - 1];
-  const tarballPath = path.join(repoRoot, tarballName);
-  const stat = fs.statSync(tarballPath);
+  const stat = fs.statSync(path.join(destination, tarballName));
   return { tarballName, sizeKb: Math.round(stat.size / 1024) };
 }
 
-function setupTempInstallDir(repoRoot: string, tarballName: string): { installDir: string; binPath: string } {
-  const installDir = fs.mkdtempSync(path.join(os.tmpdir(), 'codeprep-verify-install-'));
-  const tarballPath = path.join(repoRoot, tarballName);
+function installTarball(installDir: string, tarballName: string): string {
+  const tarballPath = path.join(installDir, tarballName);
   fs.writeFileSync(path.join(installDir, 'package.json'), JSON.stringify({ name: 'temp-verify-env' }));
   runCommand(`npm install --save "${tarballPath.replace(/\\/g, '/')}"`, installDir);
 
@@ -45,7 +53,7 @@ function setupTempInstallDir(repoRoot: string, tarballName: string): { installDi
   if (!fs.existsSync(binPath)) {
     throw new Error(`Installed CLI binary not found at: ${binPath}`);
   }
-  return { installDir, binPath };
+  return binPath;
 }
 
 function createDummyExternalWorkspace(): string {
@@ -102,39 +110,38 @@ function verifyInstalledExecution(binPath: string, testWs: string, repoRoot: str
   return true;
 }
 
-function cleanupDirs(dirs: readonly string[], files: readonly string[]): void {
-  for (const f of files) {
-    try { if (fs.existsSync(f)) fs.unlinkSync(f); } catch { /* ignore */ }
-  }
+function cleanupDirs(dirs: readonly string[]): void {
   for (const d of dirs) {
     try { if (fs.existsSync(d)) fs.rmSync(d, { recursive: true, force: true }); } catch { /* ignore */ }
   }
 }
 
+function verifyPackage(repoRoot: string, installDir: string, externalWs: string): VerificationResult {
+  const { tarballName, sizeKb } = produceTarball(repoRoot, installDir);
+  const binPath = installTarball(installDir, tarballName);
+  return {
+    tarballFile: tarballName,
+    tarballSizeKb: sizeKb,
+    installedBinPath: binPath,
+    externalTestWorkspace: externalWs,
+    versionMatches: true,
+    helpValid: true,
+    commandsJsonValid: true,
+    statusJsonValid: true,
+    contextPrepareValid: true,
+    semanticParity100Percent: verifyInstalledExecution(binPath, externalWs, repoRoot),
+  };
+}
+
 export function runInstalledCliVerification(): VerificationResult {
   const repoRoot = path.resolve(__dirname, '..');
-  const { tarballName, sizeKb } = produceTarball(repoRoot);
-  const tarballPath = path.join(repoRoot, tarballName);
-  const { installDir, binPath } = setupTempInstallDir(repoRoot, tarballName);
+  buildCli(repoRoot);
+  const installDir = fs.mkdtempSync(path.join(os.tmpdir(), 'codeprep-verify-install-'));
   const externalWs = createDummyExternalWorkspace();
-
   try {
-    const parityOk = verifyInstalledExecution(binPath, externalWs, repoRoot);
-    const result: VerificationResult = {
-      tarballFile: tarballName,
-      tarballSizeKb: sizeKb,
-      installedBinPath: binPath,
-      externalTestWorkspace: externalWs,
-      versionMatches: true,
-      helpValid: true,
-      commandsJsonValid: true,
-      statusJsonValid: true,
-      contextPrepareValid: true,
-      semanticParity100Percent: parityOk,
-    };
-    return result;
+    return verifyPackage(repoRoot, installDir, externalWs);
   } finally {
-    cleanupDirs([installDir, externalWs], [tarballPath]);
+    cleanupDirs([installDir, externalWs]);
   }
 }
 

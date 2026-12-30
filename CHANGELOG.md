@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 - feat(analysis): `impact` のシンボル指定で、調べた範囲が他のファイルからの直接の参照に限られることを `warnings`（`ANALYSIS_SCOPE_LIMITED`）で知らせるようにした。`ClassName.methodName` でメソッドを指定できるようにした（CLI と MCP。`inspect` / `related` は変えていない）（#42）。
 - fix(cli,mcp): 同名のシンボルが複数ある（`AMBIGUOUS_SYMBOL`）とき、CLI と MCP のエラーに候補のパスを出すようにした（`inspect` / `related` / `impact`）。あわせて、`impact` のメソッド指定が、メソッド内の呼び出しや `if (` を宣言と判定する不具合を直した（#42）。
 - test(security): 環境変数 `NoDefaultCurrentDirectoryInExePath` があると `PlantedExecutable.test.ts` が失敗する問題を直した。テストの中ではこの変数を外す（#54）。
+- fix(build): `cli:verify-install` が、検証の前に CLI を現在のソースからビルドし、tarball を一時フォルダーに作るようにした（#56）。以前は未ビルドだと失敗し、古いビルドがあるとそれを検証して合格し、失敗すると `.tgz` が残った。
 
 ## [0.10.0] - 2026-12-29
 
