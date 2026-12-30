@@ -33,12 +33,21 @@ export function parseMethodTarget(target: string): MethodSpec | undefined {
 
 const indentOf = (line: string): string => /^\s*/.exec(line)?.[0] ?? '';
 
+const countOf = (text: string, char: string): number => text.split(char).length - 1;
+
+/** True when the line that opens the class body also closes it, as in `class A extends B {}`. */
+function closesOnOpeningLine(lines: readonly string[], start: number): boolean {
+  const opening = lines.slice(start).find((line) => line.includes('{')) ?? '';
+  const code = opening.replace(/\/\*.*?\*\/|\/\/.*$/g, '').trim();
+  return /\}\s*;?$/.test(code) && countOf(code, '{') === countOf(code, '}');
+}
+
 /** 1-based line of the method declaration among the members of the class, if there is one. */
 export function findMethodLine(content: string, spec: MethodSpec): number | undefined {
   const lines = content.split(/\r?\n/);
   const header = new RegExp(`^\\s*(?:export\\s+)?(?:default\\s+)?(?:declare\\s+)?(?:abstract\\s+)?class\\s+${escapeRegExp(spec.className)}(?![\\w$])`);
   const start = lines.findIndex((line) => header.test(line));
-  if (start < 0) return undefined;
+  if (start < 0 || closesOnOpeningLine(lines, start)) return undefined;
   const closing = `${indentOf(lines[start]!)}}`;
   const end = lines.findIndex((line, index) => index > start && line.startsWith(closing));
   const body = lines.slice(start + 1, end < 0 ? lines.length : end);

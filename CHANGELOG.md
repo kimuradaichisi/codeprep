@@ -13,6 +13,7 @@ All notable changes to this project will be documented in this file.
 - fix(cli,mcp): 同名のシンボルが複数ある（`AMBIGUOUS_SYMBOL`）とき、CLI と MCP のエラーに候補のパスを出すようにした（`inspect` / `related` / `impact`）。あわせて、`impact` のメソッド指定が、メソッド内の呼び出しや `if (` を宣言と判定する不具合を直した（#42）。
 - test(security): 環境変数 `NoDefaultCurrentDirectoryInExePath` があると `PlantedExecutable.test.ts` が失敗する問題を直した。テストの中ではこの変数を外す（#54）。
 - fix(analysis): `inspect` / `related` / `impact` のシンボル指定で、`abstract class` の宣言が見つからない問題を直した（#51）。
+- fix(analysis): `impact` のメソッド指定が、1 行で書いたクラスの後ろにある呼び出しをメソッドと認める問題を直した（#55）。
 
 ## [0.10.0] - 2026-12-29
 
