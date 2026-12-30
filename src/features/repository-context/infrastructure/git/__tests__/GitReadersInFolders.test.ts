@@ -1,0 +1,79 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { GitCoChangeClient } from '../GitCoChangeClient';
+import { GitHistoryReader } from '../GitHistoryReader';
+import { createSandbox, type Sandbox } from './hostileRepository';
+
+// Each case starts git many times.
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
+
+let box: Sandbox;
+let repo = '';
+
+const write = (file: string, content: string): void => {
+  mkdirSync(dirname(join(repo, file)), { recursive: true });
+  writeFileSync(join(repo, file), content);
+};
+const commitAll = (): void => {
+  box.git(repo, 'add', '-A');
+  box.git(repo, 'commit', '--quiet', '-m', 'change');
+};
+const opened = (folder = 'pkg') => ({ id: 'p', name: 'P', rootPath: join(repo, folder) });
+const commitPaths = async (ref: string) => [...(await new GitHistoryReader().getCommitPaths(opened(), ref)).paths].sort();
+
+beforeEach(() => {
+  box = createSandbox();
+  repo = join(box.root, 'repo');
+  mkdirSync(repo);
+  box.git(repo, 'init', '--quiet', '-b', 'main');
+});
+afterEach(() => box.dispose());
+
+describe('a folder below the repository root', () => {
+  const NAMES = ['src/a b.ts', 'src/plain.ts', '日本語/変更.ts'];
+
+  beforeEach(() => {
+    [...NAMES.map((name) => `pkg/${name}`), 'pkg/notes.md', 'outside.ts'].forEach((file) => write(file, '1\n'));
+    commitAll();
+  });
+
+  it('gets committed paths relative to itself, and none from outside', async () => {
+    const expected = [...NAMES, 'notes.md'].sort();
+
+    expect(await commitPaths('HEAD')).toEqual(expected);
+  });
+
+  it('gets the files an annotated tag points at', async () => {
+    box.git(repo, 'tag', '-a', 'v1', '-m', 'release message');
+
+    expect(await commitPaths('v1')).toEqual([...NAMES, 'notes.md'].sort());
+  });
+
+  it('gets nothing for a commit that only changed files outside', async () => {
+    write('outside.ts', '2\n');
+    commitAll();
+
+    expect(await new GitHistoryReader().getCommitPaths(opened(), 'HEAD')).toEqual({ paths: [] });
+  });
+
+  it('gets relative paths for a merge commit', async () => {
+    box.git(repo, 'checkout', '--quiet', '-b', 'side');
+    ['pkg/src/plain.ts', 'outside.ts'].forEach((file) => write(file, 'side\n'));
+    commitAll();
+    box.git(repo, 'checkout', '--quiet', 'main');
+    ['pkg/src/plain.ts', 'outside.ts'].forEach((file) => write(file, 'main\n'));
+    commitAll();
+    expect(() => box.git(repo, 'merge', '--quiet', 'side')).toThrow();
+    ['pkg/src/plain.ts', 'outside.ts'].forEach((file) => write(file, 'resolved\n'));
+    commitAll();
+
+    expect(await commitPaths('HEAD')).toEqual(['src/plain.ts']);
+  });
+
+  it('recommends documents changed with a file, by their path in the folder', async () => {
+    const found = await new GitCoChangeClient().recommend(opened(), 'src/plain.ts');
+
+    expect(found.map((item) => item.relativePath)).toEqual(['notes.md']);
+  });
+});

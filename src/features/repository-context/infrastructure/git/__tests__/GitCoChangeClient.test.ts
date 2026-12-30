@@ -10,7 +10,7 @@ const runner = (run: ProcessRunner['run']): ProcessRunner => ({ run });
 describe('parseGitCoChangeOutput', () => {
   it('counts valid co-changed project files and excludes the target', () => {
     const result = parseGitCoChangeOutput(
-      '0123456\r\nsrc\\target.ts\r\ndocs\\auth.md\r\ndocs\\auth.md\r\n\r\n0123456789abcdef0123456789abcdef01234567\r\nsrc/target.ts\r\ndocs/auth.md\r\nREADME.md\r\n',
+      '\x010123456\0\nsrc\\target.ts\0docs\\auth.md\0docs\\auth.md\0\x010123456789abcdef0123456789abcdef01234567\0\nsrc/target.ts\0docs/auth.md\0README.md\0',
       'src/target.ts',
       'C:\\repo',
     );
@@ -23,7 +23,7 @@ describe('parseGitCoChangeOutput', () => {
 
   it('ignores malformed, outside-root, and invalid paths', () => {
     expect(parseGitCoChangeOutput(
-      '0123456\nsrc/target.ts\n../secret.md\nC:/other/out.md\n\n',
+      '\x010123456\0\nsrc/target.ts\0../secret.md\0C:/other/out.md\0',
       'src/target.ts',
       'C:\\repo',
     )).toEqual([]);
@@ -31,7 +31,7 @@ describe('parseGitCoChangeOutput', () => {
 
   it('rejects Windows absolute paths when the project root is POSIX-shaped', () => {
     expect(parseGitCoChangeOutput(
-      '0123456\nsrc/target.ts\nC:/other/out.md\n\n',
+      '\x010123456\0\nsrc/target.ts\0C:/other/out.md\0',
       'src/target.ts',
       '/repo',
     )).toEqual([]);
@@ -39,8 +39,8 @@ describe('parseGitCoChangeOutput', () => {
 
   it('keeps only document files and ignores malformed commit blocks', () => {
     expect(parseGitCoChangeOutput(
-      'not-a-commit\nsrc/target.ts\ndocs/auth.md\n\n' +
-      '0123456789abcdef0123456789abcdef01234567\nsrc/target.ts\ndocs/auth.md\nsrc/config.ts\nREADME.md\n',
+      '\x01not-a-commit\0\nsrc/target.ts\0docs/auth.md\0' +
+      '\x010123456789abcdef0123456789abcdef01234567\0\nsrc/target.ts\0docs/auth.md\0src/config.ts\0README.md\0',
       'src/target.ts',
       'C:\\repo',
     )).toEqual([
@@ -53,12 +53,12 @@ describe('parseGitCoChangeOutput', () => {
 describe('GitCoChangeClient', () => {
   it('uses argv, project cwd, and a bounded history', async () => {
     const run = vi.fn().mockResolvedValue({
-      stdout: '0123456\nsrc/target.ts\ndocs/auth.md\n', stderr: '', exitCode: 0,
+      stdout: '\x010123456\0\nsrc/target.ts\0docs/auth.md\0', stderr: '', exitCode: 0,
     });
     const result = await new GitCoChangeClient(runner(run), 7).recommend(project, 'src/target.ts');
 
     expect(run).toHaveBeenCalledWith(
-      'git', ['-c', 'core.quotepath=false', 'log', '--name-only', '--format=%H', '--max-count', '7'], 'C:\\repo',
+      'git', ['-c', 'core.quotepath=false', 'log', '-z', '--relative', '--no-diff-merges', '--name-only', '--format=%x01%H', '--max-count', '7'], 'C:\\repo',
     );
     expect(result).toEqual([{
       projectId: 'p1', relativePath: 'docs/auth.md', reason: {

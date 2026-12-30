@@ -4,6 +4,7 @@ import { createRecommendation, type RecommendationRecord } from '../../domain/co
 import type { Project } from '../../domain/Project';
 import { includedPaths } from '../../../../shared/filesystem/projectExclusion';
 import { nodeProcessRunner, type ProcessRunner } from '../search/RipgrepClient';
+import { nameRecords } from './gitNameOutput';
 
 export type GitCoChange = Readonly<{ relativePath: string; count: number }>;
 
@@ -37,22 +38,21 @@ export const parseGitCoChangeOutput = (
   const target = normalizeProjectPath(rootPath, targetPath);
   if (!target) return [];
   const counts = new Map<string, number>();
-  for (const commit of output.split(/\r?\n\s*\r?\n/)) countCommit(commit, target, rootPath, counts);
+  for (const commit of nameRecords(output)) countCommit(commit, target, rootPath, counts);
   return [...counts.entries()]
     .map(([relativePath, count]) => ({ relativePath, count }))
     .sort((left, right) => right.count - left.count || compare(left.relativePath, right.relativePath));
 };
 
 const countCommit = (
-  commit: string,
+  [header, ...files]: readonly string[],
   target: string,
   rootPath: string,
   counts: Map<string, number>,
 ): void => {
-  const lines = commit.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-  if (!isValidCommitHeader(lines[0])) return;
-  const paths = lines.slice(1)
-    .map(path => normalizeProjectPath(rootPath, path.trim()))
+  if (!isValidCommitHeader(header)) return;
+  const paths = files
+    .map(path => normalizeProjectPath(rootPath, path))
     .filter((path): path is string => path !== undefined);
   if (!paths.includes(target)) return;
   for (const path of new Set(paths)) {
@@ -78,7 +78,8 @@ const toRecommendation = (project: Project, item: GitCoChange): RecommendationRe
 };
 
 const gitArgs = (limit: number): readonly string[] => [
-  '-c', 'core.quotepath=false', 'log', '--name-only', '--format=%H', '--max-count', String(validLimit(limit)),
+  '-c', 'core.quotepath=false', 'log', '-z', '--relative', '--no-diff-merges', '--name-only', '--format=%x01%H',
+  '--max-count', String(validLimit(limit)),
 ];
 
 const validLimit = (limit: number): number => Number.isInteger(limit) && limit > 0 ? limit : DEFAULT_HISTORY_LIMIT;
