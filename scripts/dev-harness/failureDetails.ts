@@ -1,3 +1,5 @@
+import { stripVTControlCharacters } from 'node:util';
+
 /** Turns the output of a failed gate into the text worth reading. */
 export type FailureOutput = Readonly<{ stdout: string; stderr: string }>;
 
@@ -6,7 +8,6 @@ const TAIL_LIMIT = 2000;
 const REASON_LINES = 3;
 const LISTED_FAILURES = 20;
 
-const ANSI = /\u001b\[[0-9;]*m/g;
 /** A heading of the failure list of vitest, such as ` FAIL  path > suite > test`. */
 const FAIL_LINE = /^\s*FAIL\s+\S/;
 
@@ -40,7 +41,7 @@ function listFailures(lines: readonly string[]): string {
 
 /** For test runs, whose failures come after the progress log, possibly on either stream. */
 export function testDetails({ stdout, stderr }: FailureOutput): string {
-  const lines = `${stdout}\n${stderr}`.replace(ANSI, '').split(/\r?\n/);
+  const lines = stripVTControlCharacters(`${stdout}\n${stderr}`).split(/\r?\n/);
   if (lines.some((line) => FAIL_LINE.test(line))) return listFailures(lines);
   return present([tail(stdout), tail(stderr)]);
 }
