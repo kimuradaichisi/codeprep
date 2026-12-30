@@ -134,6 +134,20 @@ describe('method declaration lookup', () => {
     expect(findMethodLine(content, spec('stop'))).toBe(8);
   });
 
+  it.each([
+    'export class OrderService extends Error {}',
+    'class OrderService { stop() {} } // one line',
+    'class OrderService\n  extends Base<{ a: 1 }> {};',
+  ])('has no members after a class written on one line: %s', (declaration) => {
+    expect(findMethodLine(`${declaration}\ngo();\n`, spec('go'))).toBeUndefined();
+  });
+
+  it('keeps the members when the header only has balanced braces', () => {
+    const content = 'class OrderService<T = {}> {\n\n  go() {}\n}';
+
+    expect(findMethodLine(content, spec('go'))).toBe(3);
+  });
+
   it('does not treat names as regular expressions', () => {
     const content = 'class OrderService {\n  aXb() {}\n  a$b() {}\n}';
 
