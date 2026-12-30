@@ -1,5 +1,6 @@
 import type { AnalysisWarning, GitHistoryPort } from '../../application/ports';
 import type { Project } from '../../domain/Project';
+import { includedPaths } from '../../../../shared/filesystem/projectExclusion';
 import { nodeProcessRunner, type ProcessRunner } from '../search/RipgrepClient';
 
 export class GitHistoryReader implements GitHistoryPort {
@@ -8,10 +9,10 @@ export class GitHistoryReader implements GitHistoryPort {
   public async getCommitPaths(project: Project, ref: string) {
     try {
       // The ref is user input: after --end-of-options, git never reads it as an option.
-      const args = ['show', '--format=', '--name-only', '--end-of-options', ref];
+      const args = ['-c', 'core.quotepath=false', 'show', '--format=', '--name-only', '--end-of-options', ref];
       const output = await this.runner.run('git', args, project.rootPath);
       if (output.exitCode !== 0) throw new Error(output.stderr);
-      return { paths: parseCommitPaths(output.stdout) };
+      return { paths: await includedPaths(project.rootPath, parseCommitPaths(output.stdout)) };
     } catch {
       return { paths: [], warning: gitFailureWarning(project) };
     }

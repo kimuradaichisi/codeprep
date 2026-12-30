@@ -41,6 +41,13 @@ export async function createExclusion(options: ExclusionOptions): Promise<IsExcl
   return (path, isDirectory) => byPattern(path, isDirectory) || byGitignore(path, isDirectory);
 }
 
+/** For paths that do not come from a listing, such as git's history: the same judge has the last word. */
+export async function includedPaths(root: string, paths: readonly string[]): Promise<readonly string[]> {
+  if (paths.length === 0) return paths;
+  const isExcluded = await createExclusion({ root });
+  return paths.filter((path) => !isExcluded(path));
+}
+
 async function readRootGitignore(root: string): Promise<readonly string[]> {
   try {
     return (await readFile(join(root, '.gitignore'), 'utf8')).split(/\r?\n/);

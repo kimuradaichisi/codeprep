@@ -3,6 +3,7 @@ import type {
   GitMetadata,
   GitMetadataPort,
 } from '../../application/ports';
+import { includedPaths } from '../../../../shared/filesystem/projectExclusion';
 import type { Project } from '../../domain/Project';
 import { nodeProcessRunner, type ProcessRunner } from '../search/RipgrepClient';
 
@@ -17,7 +18,11 @@ export class GitMetadataClient implements GitMetadataPort {
         gitStatus(project, this.runner),
         gitLog(project, this.runner),
       ]);
-      return { modifiedPaths: status, recentPaths: parseGitLog(log) };
+      const [modifiedPaths, recentPaths] = await Promise.all([
+        includedPaths(project.rootPath, status),
+        includedPaths(project.rootPath, parseGitLog(log)),
+      ]);
+      return { modifiedPaths, recentPaths };
     } catch {
       return { modifiedPaths: [], recentPaths: [], warning: gitFailureWarning(project) };
     }
@@ -57,7 +62,7 @@ const gitOutput = async (project: Project, runner: ProcessRunner, args: readonly
 };
 
 const gitLog = async (project: Project, runner: ProcessRunner): Promise<string> => {
-  const output = await runner.run('git', ['log', `--max-count=${RECENT_COMMIT_LIMIT}`, '--name-only', '--format='], project.rootPath);
+  const output = await runner.run('git', ['-c', 'core.quotepath=false', 'log', `--max-count=${RECENT_COMMIT_LIMIT}`, '--name-only', '--format='], project.rootPath);
   if (output.exitCode !== 0) throw new Error(output.stderr);
   return output.stdout;
 };

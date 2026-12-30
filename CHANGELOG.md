@@ -29,11 +29,8 @@ All notable changes to this project will be documented in this file.
 - fix(vscode): 「grep で選択」と「Git の変更ファイルを選択」が、`.env` や `.gitignore` の対象など、除外されるはずのファイルも選ぶ問題を直した（#64）。Select All と同じファイルだけを選ぶ。
 - fix(analysis): 除外の判定を 1 つにまとめた（#67）。索引と SmartPatch も同じ判定になり、SmartPatch の差分に `.env` の中身が出る問題を直した。リポジトリの下位フォルダーを開いた場合も、親と下位の `.gitignore` が効く。
 - fix(desktop): 「Git diff」で、空白や日本語を含む名前、未登録のフォルダーの中のファイル、リポジトリの下位フォルダーを正しく扱えるようにした（#68）。
-<<<<<<< Updated upstream
 - fix(vscode): ツリー表示の除外を、ファイル一覧（Select All）と同じ判定にした（#63）。`.gitignore` に `src/lit.ts` と書くと `src` という名前のフォルダーがすべて隠れるおそれがあった。`.env` などの既定の除外だけに当たるファイルは、これまでどおり表示する。
-=======
-- fix(analysis): Git のリポジトリで、`.env` や `*.pem`、`*.key` などの既定の除外が、Desktop、CLI、MCP の一覧、候補、テキスト検索に効いていなかった問題を直した（#66）。Git でないフォルダーの検索と候補にも `.gitignore` の対象を出さない。`.env` や鍵のファイルは、CLI と MCP で名指ししても中身を出さず、除外されていることを示すエラーになる。
->>>>>>> Stashed changes
+- fix(analysis): Git のリポジトリで、`.env` や `*.pem`、`*.key` などの既定の除外が、Desktop、CLI、MCP の一覧、候補、テキスト検索に効いていなかった問題を直した（#66）。「Git diff」「Git commit」、変更ファイルの一覧など、Git の履歴や状態から集めるファイルにも同じ除外が効く。Git でないフォルダーの検索と候補にも `.gitignore` の対象を出さない。`.env` や鍵のファイルは、CLI と MCP で名指ししても中身を出さず、除外されていることを示すエラーになる。
 
 ## [0.10.0] - 2026-12-29
 

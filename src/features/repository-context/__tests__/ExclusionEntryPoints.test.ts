@@ -7,6 +7,9 @@ import * as vscode from 'vscode';
 import { listProjectFiles } from '../infrastructure/filesystem/ProjectFileTree';
 import { ProjectScannerClient } from '../infrastructure/filesystem/ProjectScannerClient';
 import { RipgrepClient, type ProcessRunner } from '../infrastructure/search/RipgrepClient';
+import { GitChangedFilesReader } from '../infrastructure/git/GitChangedFilesReader';
+import { GitHistoryReader } from '../infrastructure/git/GitHistoryReader';
+import { GitMetadataClient } from '../infrastructure/git/GitMetadataClient';
 import { VSCodeWorkspaceRepository } from '../../selection/infrastructure/VSCodeWorkspaceRepository';
 
 vi.mock('vscode', () => ({
@@ -54,6 +57,7 @@ describe.each(['a git repository', 'a plain folder', 'a folder below a repositor
     };
 
     for (const [entry, files] of Object.entries(results)) expect([...files].sort(), entry).toEqual(INCLUDED);
+    if (kind !== 'a plain folder') await expectGitEntries(temp, root);
   });
 });
 
@@ -64,4 +68,22 @@ async function walk(root: string, folder: string): Promise<string[]> {
     return entry.isDirectory() ? walk(root, full) : [relative(root, full).replace(/\\/g, '/')];
   }));
   return found.flat();
+}
+
+/** "Git diff" (untracked files) and then "Git commit", with the sensitive files forced into the commit. */
+async function expectGitEntries(repository: string, root: string): Promise<void> {
+  const git = (cwd: string, ...args: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd });
+  const project = { id: 'p', name: 'P', rootPath: root };
+  git(repository, 'commit', '-qm', 'empty', '--allow-empty');
+  const modified = (await new GitMetadataClient().getMetadata(project)).modifiedPaths;
+  expect([...modified].sort(), 'git diff').toEqual(INCLUDED);
+  const changed = (await new GitChangedFilesReader().list(root, { mode: 'working' })).paths;
+  expect([...changed].sort(), 'changed files').toEqual(INCLUDED);
+
+  git(root, 'add', '.');
+  git(root, 'add', '-f', '.env', 'k.pem');
+  git(repository, 'commit', '-qm', 'all');
+  const committed = (await new GitHistoryReader().getCommitPaths(project, 'HEAD')).paths;
+  const prefix = repository === root ? '' : 'sub/';
+  expect([...committed].sort(), 'git commit').toEqual(INCLUDED.map((file) => prefix + file));
 }
