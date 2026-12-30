@@ -1,6 +1,7 @@
 /*
  * Copyright 2026 CodePrep Contributors
  */
+import { DEFAULT_EXCLUDED_PATTERNS } from '../../../../shared/filesystem/defaultExcludes';
 import { join } from 'path';
 import type { Project } from '../../domain/Project';
 import { DiscoverEntryPointCandidatesUseCase } from '../../application/discovery/DiscoverEntryPointCandidatesUseCase';
@@ -78,7 +79,8 @@ export function createRepositoryContextContainer(workspaceRootRaw: string, proje
     id: projectId,
     name: 'Bound Workspace',
     rootPath: root,
-    excludePatterns: ['.git', 'node_modules', 'dist', 'out', '.codeprep', 'codeprep-output'],
+    // ripgrep does not walk these. '.git' is named too: in a linked worktree it is a file.
+    excludePatterns: [...DEFAULT_EXCLUDED_PATTERNS, '.git'],
   };
   const registry: ProjectRegistryPort = { getByIds: async (ids) => ids.includes(project.id) ? [project] : [] };
   const { files, content } = createFsPorts();

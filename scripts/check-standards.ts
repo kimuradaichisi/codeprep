@@ -10,15 +10,6 @@ const CONFIG = {
     maxConstructorArgs: 4
 };
 
-// VSCode 拡張 Application 層の既知レガシー違反（Phase 2b で段階解消予定・新規追加禁止）
-const LEGACY_DDD_EXEMPTIONS = new Set<string>([
-    'src/features/patch/application/PatchUseCase.ts',
-    'src/features/selection/application/ClipboardSelectionUseCase.ts',
-    'src/features/selection/application/SelectionOptionsUseCase.ts',
-    'src/features/selection/application/SelectionUseCase.ts',
-    'src/features/ui/application/UIController.ts',
-]);
-
 const NODE_BUILTIN_PATTERN = /^(?:node:)?(?:fs|path|child_process|crypto|os|net|http|https|stream|zlib|url)(?:\/|$)/;
 
 function normalizePosix(filePath: string): string {
@@ -32,14 +23,12 @@ function detectLayer(posixPath: string): 'domain' | 'application' | 'other' {
 }
 
 function checkImportBoundary(filePath: string, posixPath: string, specifier: string, line: number): number {
-    if (LEGACY_DDD_EXEMPTIONS.has(posixPath)) return 0;
-    const layer = detectLayer(posixPath);
-    if (layer === 'other') return 0;
-
     if (specifier === 'vscode') {
-        console.error(`❌ [DDD Boundary] ${filePath}:${line} - ${layer} 層から 'vscode' への依存は禁止です`);
+        console.error(`❌ [DDD Boundary] ${filePath}:${line} - 'vscode' への依存は禁止です`);
         return 1;
     }
+    const layer = detectLayer(posixPath);
+    if (layer === 'other') return 0;
     if (layer === 'domain' && NODE_BUILTIN_PATTERN.test(specifier)) {
         console.error(`❌ [DDD Boundary] ${filePath}:${line} - domain 層から Node.js 組み込み '${specifier}' への依存は禁止です`);
         return 1;
