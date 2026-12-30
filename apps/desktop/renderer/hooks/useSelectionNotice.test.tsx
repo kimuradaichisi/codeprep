@@ -15,7 +15,10 @@ const mount = (selectedKeys: readonly string[]) => {
   const root = createRoot(document.createElement('div'));
   const render = (keys: readonly string[], searching = false) => act(() => { root.render(<Probe keys={keys} searching={searching} />); });
   render(selectedKeys);
-  return { render, notice: () => latest?.notice, show: (follows: boolean) => act(() => { follows ? latest?.setSelectionNotice(GIT) : latest?.setNotice(GIT); }) };
+  return { render, notice: () => latest?.notice, show: (follows: boolean) => act(() => {
+    if (follows) latest?.setSelectionNotice(GIT);
+    else latest?.setNotice(GIT);
+  }) };
 };
 
 describe('useSelectionNotice', () => {
