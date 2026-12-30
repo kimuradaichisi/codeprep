@@ -15,7 +15,7 @@ const project = { id: 'p1', name: 'App', rootPath: '/repo' };
 const runner = (run: ProcessRunner['run']): ProcessRunner => ({ run });
 
 const gitSuccessRunner = runner(async (_command, args) => {
-  const stdout = args.includes('status') ? gitStatusSingleOutput : gitLogSingleOutput;
+  const stdout = args.includes('status') ? gitStatusSingleOutput : args.includes('log') ? gitLogSingleOutput : '';
   return { stdout, stderr: '', exitCode: 0 };
 });
 
