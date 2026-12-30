@@ -2,6 +2,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { runShellCommand, outputHarnessResult } from './commandRunner';
 import { detectChangedFiles } from './changedFiles';
+import { executeScopeVerify, runSingleGate } from './scopeVerify';
 import type { FastVerifyResult, FinalVerifyResult, QualityGateItem } from './types';
 
 function findColocatedTest(srcFile: string): string | undefined {
@@ -72,53 +73,14 @@ export function executeFastVerify(format: 'text' | 'json' = 'text'): FastVerifyR
   return result;
 }
 
-function runSingleGate(name: string, cmd: string, args: readonly string[]): QualityGateItem {
-  const start = Date.now();
-  const res = runShellCommand(cmd, args);
-  return {
-    name,
-    status: res.success ? 'PASS' : 'FAIL',
-    durationMs: Date.now() - start,
-    details: res.success ? undefined : (res.stderr || res.stdout).slice(0, 500),
-  };
-}
-
-export type ScopeType = 'docs' | 'cli' | 'mcp' | 'desktop' | 'package' | 'domain';
-
-const SCOPE_COMMANDS: Record<ScopeType, { name: string; cmd: string; args: string[] }> = {
-  docs: { name: 'cli:docs:check', cmd: 'npm', args: ['run', 'cli:docs:check'] },
-  cli: { name: 'cli:test', cmd: 'npm', args: ['run', 'cli:test'] },
-  mcp: { name: 'mcp:test', cmd: 'npm', args: ['run', 'mcp:test'] },
-  desktop: { name: 'desktop:test', cmd: 'npm', args: ['run', 'desktop:test'] },
-  package: { name: 'cli:verify-install', cmd: 'npm', args: ['run', 'cli:verify-install'] },
-  domain: { name: 'standards:changed', cmd: 'npm', args: ['run', 'lint:standards:changed'] },
-};
-
-export function executeScopeVerify(scope: string, format: 'text' | 'json' = 'text'): { status: 'PASS' | 'FAIL'; scope: string; durationMs: number } {
-  const target = SCOPE_COMMANDS[scope as ScopeType];
-  if (!target) {
-    const valid = Object.keys(SCOPE_COMMANDS).join(', ');
-    console.error(`[Scope Verify: FAIL] Unknown scope: "${scope}". Valid scopes: ${valid}`);
-    return { status: 'FAIL', scope, durationMs: 0 };
-  }
-
-  const gate = runSingleGate(target.name, target.cmd, target.args);
-  const result = { status: gate.status, scope, durationMs: gate.durationMs };
-  outputHarnessResult(result, format, () => {
-    console.log(`[Scope Verify (${scope}): ${gate.status}] (${gate.durationMs}ms)`);
-    if (gate.details) console.log(gate.details);
-  });
-  return result;
-}
-
 export function executeFinalVerify(phase = 'current', format: 'text' | 'json' = 'text'): FinalVerifyResult {
   const t0 = Date.now();
   // check already encompasses build, check-types, lint, lint:standards, and test:unit (all tests).
   // cli:verify-install tests packaging and distribution.
   // Duplicated sub-suite tests (desktop:test, cli:test, mcp:test, standards:changed) are removed to prevent double execution.
   const gates: QualityGateItem[] = [
-    runSingleGate('check', 'npm', ['run', 'check']),
-    runSingleGate('cli:verify-install', 'npm', ['run', 'cli:verify-install']),
+    runSingleGate({ name: 'check', cmd: 'npm', args: ['run', 'check'] }),
+    runSingleGate({ name: 'cli:verify-install', cmd: 'npm', args: ['run', 'cli:verify-install'] }),
   ];
 
   const overallStatus = gates.every(g => g.status === 'PASS') ? 'PASS' : 'FAIL';

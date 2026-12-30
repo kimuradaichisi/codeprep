@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+- chore(harness): コードを対象とする `verify:scope`（`cli` / `mcp` / `desktop` / `domain`）で、lint と型検査も実行し、失敗した検査の名前を出すようにした（#53）。
+
 ### 変更内容
 - fix(desktop): Pack mode の「Diff only」を外した（#19）。差分だけを出力する処理はなく、ファイル全文が出力されていた。保存済みの設定が `diffOnly` の場合は `full` に戻る。`Selected N changed files` の通知は、選択の変更や次の検索の後に残らないようにした。
 - fix(desktop): トークン表示を実際の値に合わせた（#23）。起動時の Tokens 欄に Settings の既定値（未保存なら 40000。これまでは 50000）を入れる。Task Context で作ったパックの Candidates にファイルサイズを付け、合計に含める。Settings の保存では、既定トークン上限を変えた場合だけ Tokens 欄に反映する。
