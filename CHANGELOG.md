@@ -12,7 +12,7 @@ All notable changes to this project will be documented in this file.
 - **Desktop の Pack mode から「Diff only」がなくなりました。** 差分だけを出力する処理はなく、ファイル全文が出力されていました。保存済みの設定は `full` になります。
 - **Desktop の起動時に、Settings の既定値が入ります。** Tokens 欄（未保存なら 40000。これまでは 50000）、出力形式、Pack mode が対象です。Settings の保存では、変えた項目だけが反映されます。
 - **Desktop で、トークン上限が空、0、負の値のときは、理由を表示します。** その間は、Settings の保存、Generate output、Build Context Pack を押せません。これまでは原因の分からないエラーになりました。
-- **`.env` や鍵のファイル（`*.pem`、`*.key` など）が、一覧、候補、検索、出力に入らなくなりました**（Desktop、CLI、MCP）。これまでは、Git のリポジトリで `.gitignore` に書いていないと入っていました。Git に登録済みでも外します。CLI と MCP では、名指ししても中身を出さず、除外されていることを示すエラーになります。対象の名前は `docs/architecture/structured-result-contract.md` の「除外するファイル」を参照してください。
+- **`.env` や鍵のファイル（`*.pem`、`*.key` など）が、一覧、候補、検索、出力に入らなくなりました**（Desktop、CLI、MCP）。これまでは、Git のリポジトリで `.gitignore` に書いていないと入っていました。Git に登録済みでも外します。CLI と MCP では、名指ししても中身を出さず、除外されていることを示すエラーになります。対象は `.env`、`.env.local`、`.env.production`、`.env.development`、`.env.test`、`*.pem`、`*.key`、`*.p12`、`*.pfx`、`id_rsa`、`id_ed25519` です。ほかの名前は、`.gitignore` に書いてください。
 - **Desktop の「Git diff」が、日本語や空白を含む名前、新しいフォルダーの中のファイル、リポジトリの下位フォルダーを正しく扱うようになりました。**
 - **VSCode 拡張は、今後の開発の対象から外します。** 今後は Desktop、CLI、MCP に絞ります。この版には、`.gitignore` の対象が出力に入る問題などの修正を含みます。
 
