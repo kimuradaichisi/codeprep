@@ -252,9 +252,9 @@ ANALYSIS_SCOPE_LIMITED: Symbol impact covers direct references from other files 
 
 ### 9.3 依存先の解決
 
-パックの `dependency` と、`inspect` / `related` の `depends-on`（`codeprep_inspect` / `codeprep_related`、Desktop の関連ファイル追加を含む）に共通です。
+パックの `dependency`、`inspect` / `related` の `depends-on`（`codeprep_inspect` / `codeprep_related`、Desktop の関連ファイル追加を含む）、`context prepare` の候補の `evidence`（`kind: "dependency"`）の `relatedPath`、候補探索（Git の差分・コミット指定）の依存の追加、Desktop の出力と VSCode 拡張の「依存関係の自動含め」に共通です。
 
 - 起点が `from '…'` / `import '…'` で指定する相対パス（`./`、`../`、`.`、`..`）を、リポジトリのファイル一覧にある実在のファイルに解決します。一覧にないものは載せません。起点自身は載せず、同じファイルは 1 回だけ載せます。パックでは、ほかの起点も依存先に数えません。
 - 試す順は、書かれたとおりのファイル、拡張子の補完、ディレクトリの `index` ファイルです。`.js` / `.jsx` / `.mjs` / `.cjs` の指定は、`.ts` / `.tsx` / `.mts` / `.cts`（と型定義）にも解決します。TypeScript のファイルからの指定では、この元のソースを先に選びます。
 - 次は依存先になりません: パッケージ名や tsconfig の `paths` などの別名、`import()` と `require()`、解析対象のフォルダーの外、`.gitignore` などで一覧にないファイル、`package.json` の `main` で指すディレクトリ、`?raw` などの接尾辞が付いた指定、大文字と小文字がファイル名と違う指定。
-- `context prepare` の候補の `evidence`（`kind: "dependency"`）の `relatedPath` は、この解決をしていません（指定を書かれたとおりに変換した、拡張子がない場合のあるパスです）。
+- VSCode 拡張のファイル一覧には、ファイル選択と同じ除外設定（`codeprep.exclude`、`codeprep.useGitignore` と既定の除外）を使います。

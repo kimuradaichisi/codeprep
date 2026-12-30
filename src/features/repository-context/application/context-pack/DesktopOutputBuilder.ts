@@ -6,6 +6,7 @@ import type {
   AnalysisWarning,
   DesktopContextFile,
   FileContentPort,
+  ProjectFilePort,
 } from '../ports';
 import type { RegexSkeletonExtractor } from '../../../engine/domain/RegexSkeletonExtractor';
 import { DependencyScanner } from '../../../engine/application/DependencyScanner';
@@ -36,7 +37,8 @@ export class DesktopOutputBuilder {
   constructor(
     private readonly fileContent: FileContentPort,
     private readonly skeletonExtractor: RegexSkeletonExtractor,
-    private readonly dependencyScanner: DependencyScanner
+    private readonly dependencyScanner: DependencyScanner,
+    private readonly files: ProjectFilePort
   ) {}
 
   async build(
@@ -55,8 +57,7 @@ export class DesktopOutputBuilder {
     const resolved = await resolveCandidateDependencies(
       candidates,
       projects,
-      this.fileContent,
-      this.dependencyScanner,
+      { fileContent: this.fileContent, dependencyScanner: this.dependencyScanner, files: this.files },
       includeDependencies
     );
     const readResults = await this.readCandidatesContent(resolved, projects, maxFileSizeKB);

@@ -98,7 +98,7 @@ const scanImports = async (
   try {
     const content = await fileContent.read(project, entryPoint);
     if (typeof content !== 'string') return [];
-    return await scanner.findDependencies(entryPoint, content, project.rootPath, files);
+    return await scanner.findDependencies(entryPoint, content, files);
   } catch {
     // Ignore unreadable entry point content in scanner
     return [];

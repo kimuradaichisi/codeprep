@@ -54,6 +54,7 @@ const createUseCase = (content: string | undefined): BuildDesktopContextUseCase 
 const createPorts = (content: string | undefined): BuildDesktopContextPorts => ({
   projects: { getByIds: async () => [project] },
   fileContent: { canRead: async () => content !== undefined, read: async () => content },
+  files: { list: async () => [] },
   formatter: formatter(),
 });
 

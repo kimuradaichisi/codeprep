@@ -34,7 +34,7 @@ export interface RegistryDeps {
 export function registerAllCommands(d: RegistryDeps): vscode.Disposable[] {
   const searchRepo = new VSCodeSearchRepository(d.root || '');
   const gitCmd = new GitCommands(d.selectionUseCase, d.uiController, d.gitClient, d.root);
-  const outCmd = new OutputCommands({ selectionUseCase: d.selectionUseCase, promptUseCase: d.promptUseCase, engine: d.engine, fileSystem: d.fileSystem, root: d.root });
+  const outCmd = new OutputCommands({ selectionUseCase: d.selectionUseCase, promptUseCase: d.promptUseCase, engine: d.engine, fileSystem: d.fileSystem, root: d.root, workspaceRepo: d.workspaceRepo });
   const selCmd = new SelectionCommands({ useCase: d.selectionUseCase, ui: d.uiController, repo: d.workspaceRepo, searchRepo, gitClient: d.gitClient, root: d.root });
   const patchCmd = new PatchCommands(d.patchUseCase, d.root, d.gitClient);
 

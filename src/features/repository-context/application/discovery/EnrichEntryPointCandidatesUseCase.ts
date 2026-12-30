@@ -5,6 +5,7 @@ import type { EntryPointCandidate } from '../../domain/discovery/EntryPointCandi
 import type { Project } from '../../domain/Project';
 import type { CandidateEvidencePorts, EnrichCandidatesOptions } from './candidateEvidencePorts';
 import { CollectCandidateEvidenceUseCase } from './CollectCandidateEvidenceUseCase';
+import { createProjectFileList, type ProjectFileList } from '../projectFileList';
 
 export type EnrichEntryPointCandidatesInput = Readonly<{
   task: string;
@@ -44,10 +45,11 @@ export class EnrichEntryPointCandidatesUseCase {
     topN: number
   ): Promise<readonly EnrichedEntryPointCandidate[]> {
     const result: EnrichedEntryPointCandidate[] = [];
+    const listFiles = createProjectFileList(this.ports.files);
     for (let i = 0; i < candidates.length; i++) {
       const candidate = candidates[i];
       const project = projectMap.get(candidate.projectId);
-      const item = i < topN ? await this.enrichSingle(task, candidate, project) : fallbackCandidate(candidate);
+      const item = i < topN ? await this.enrichSingle(task, candidate, listFiles, project) : fallbackCandidate(candidate);
       result.push(item);
     }
     return result;
@@ -56,11 +58,13 @@ export class EnrichEntryPointCandidatesUseCase {
   private async enrichSingle(
     task: string,
     candidate: EntryPointCandidate,
+    listFiles: ProjectFileList,
     project?: Project
   ): Promise<EnrichedEntryPointCandidate> {
     if (!project) return fallbackCandidate(candidate);
     try {
-      const bundle = await this.collector.execute({ task, project, candidate });
+      const allFiles = await listFiles(project);
+      const bundle = await this.collector.execute({ task, project, candidate, allFiles });
       const supportScore = calculateCandidateSupportScore(bundle.evidence);
       return { candidate, evidence: bundle.evidence, supportScore };
     } catch {

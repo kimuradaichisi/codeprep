@@ -15,13 +15,14 @@ export async function extractDependencyEvidences(
   project: Project,
   candidate: EntryPointCandidate,
   fileContent: FileContentPort,
+  allFiles: readonly Readonly<{ relativePath: string }>[],
   scanner?: DependencyScanner
 ): Promise<readonly CandidateEvidence[]> {
   if (!scanner) return [];
   try {
     const content = await fileContent.read(project, candidate.relativePath);
     return typeof content === 'string'
-      ? toDependencyEvidences(project, candidate.relativePath, await scanner.findDependencies(candidate.relativePath, content, project.rootPath))
+      ? toDependencyEvidences(project, candidate.relativePath, await scanner.findDependencies(candidate.relativePath, content, allFiles.map((f) => f.relativePath)))
       : [];
   } catch {
     return [];

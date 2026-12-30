@@ -3,7 +3,7 @@ import type { CandidateFile } from '../../domain/CandidateFile';
 import type { ProjectId } from '../../domain/Project';
 import type { PackMode } from '../../domain/context-pack/PackMode';
 import type { ContextBudget } from '../../domain/context-pack/ContextBudget';
-import type { AnalysisWarning, ProjectRegistryPort, FileContentPort } from '../ports';
+import type { AnalysisWarning, ProjectRegistryPort, FileContentPort, ProjectFilePort } from '../ports';
 
 export type ContextOutputFormat = 'markdown' | 'xml' | 'json';
 
@@ -46,4 +46,5 @@ export type BuildDesktopContextPorts = Readonly<{
   projects: ProjectRegistryPort;
   fileContent: FileContentPort;
   formatter: ContextFormatterPort;
+  files: ProjectFilePort;
 }>;
