@@ -34,7 +34,7 @@ const mount = async (): Promise<void> => {
   await act(async () => { root?.render(<App api={api} />); await flush(); });
 };
 const click = (label: string): Promise<void> => act(async () => {
-  const found = [...view.querySelectorAll('button')].find(b => b.textContent?.trim() === label);
+  const found = Array.from(view.querySelectorAll('button')).find(b => b.textContent?.trim() === label);
   if (!found) throw new Error(`No button ${label}`);
   found.click();
   await flush();
