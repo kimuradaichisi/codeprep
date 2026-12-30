@@ -24,6 +24,7 @@ All notable changes to this project will be documented in this file.
 - chore(harness): `verify:scope` でテストが失敗したとき、失敗したテストの名前と理由を表示するようにした。省略した場合はそのことも表示する。`verify:final` では、同じ内容を結果の JSON に残す（#57）。
 - fix(desktop): Tokens 欄が空、0、負の値のときは、理由を表示して Generate output と Build Context Pack を押せないようにした（#59）。以前は原因の分からないエラーで失敗した。
 - docs(contract): `impact` のメソッド指定で見つからない書き方に、開き括弧を次の行に書くクラスと、クラスの途中に宣言と同じ字下げの閉じ括弧があるクラスを加えた（#58）。
+- chore(harness): `verify:final` が失敗したとき、失敗した検査の内容を画面にも表示するようにした（#60）。
 
 ## [0.10.0] - 2026-12-29
 
