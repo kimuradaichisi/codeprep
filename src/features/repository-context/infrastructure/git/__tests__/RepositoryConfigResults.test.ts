@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nodeProcessRunner } from '../../search/RipgrepClient';
 import { addAttributes, analyze, createSandbox, makeStale, type Sandbox } from './hostileRepository';
 
-vi.mock('vscode', () => ({}));
 // Each case starts git many times.
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 

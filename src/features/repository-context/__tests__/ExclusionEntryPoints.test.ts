@@ -3,24 +3,12 @@ import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import * as vscode from 'vscode';
 import { listProjectFiles } from '../infrastructure/filesystem/ProjectFileTree';
 import { ProjectScannerClient } from '../infrastructure/filesystem/ProjectScannerClient';
 import { RipgrepClient, type ProcessRunner } from '../infrastructure/search/RipgrepClient';
 import { GitChangedFilesReader } from '../infrastructure/git/GitChangedFilesReader';
 import { GitHistoryReader } from '../infrastructure/git/GitHistoryReader';
 import { GitMetadataClient } from '../infrastructure/git/GitMetadataClient';
-import { VSCodeWorkspaceRepository } from '../../selection/infrastructure/VSCodeWorkspaceRepository';
-
-vi.mock('vscode', () => ({
-  workspace: {
-    getConfiguration: () => ({ get: (_key: string, fallback: unknown) => fallback }),
-    findFiles: vi.fn(),
-    fs: { readFile: async (uri: { fsPath: string }) => (await import('node:fs/promises')).readFile(uri.fsPath) },
-  },
-  Uri: { file: (path: string) => ({ fsPath: path }) },
-  RelativePattern: class {},
-}));
 
 const FILES: Readonly<Record<string, string>> = {
   '.gitignore': 'secret-notes.txt\nsrc/lit.ts\n/rooted\ngen/\n*.log\n!keep.log\n',
@@ -34,6 +22,7 @@ const SENSITIVE_ROOT = ['.env', '.env.staging', '.env.production.local', '.env.e
 const INCLUDED = ['.env.example', '.env.sample', '.env.template', '.gitignore', 'keep.log', 'src/a.ts', 'x/src/lit.ts'];
 
 describe.each(['a git repository', 'a plain folder', 'a folder below a repository root'])('entry points in %s', (kind) => {
+  vi.setConfig({ testTimeout: 30_000 });
   let temp = '';
   afterEach(() => rm(temp, { recursive: true, force: true }));
 
@@ -46,7 +35,6 @@ describe.each(['a git repository', 'a plain folder', 'a folder below a repositor
     }
     if (kind !== 'a plain folder') execFileSync('git', ['init', '-q'], { cwd: temp });
     const all = await walk(root, root);
-    vi.mocked(vscode.workspace.findFiles).mockResolvedValue(all.map((file) => ({ fsPath: join(root, file) })) as never);
     const project = { id: 'p', name: 'P', rootPath: root };
     const stdout = all
       .map((file) => JSON.stringify({ type: 'match', data: { path: { text: file }, line_number: 1, lines: { text: 'x' } } }))
@@ -57,7 +45,6 @@ describe.each(['a git repository', 'a plain folder', 'a folder below a repositor
       list: await listProjectFiles(root),
       index: (await new ProjectScannerClient().scanProjectFiles(project)).map((file) => file.relativePath),
       search: (await new RipgrepClient(runner).search(project, 'x', 0)).matches.map((match) => match.relativePath),
-      extension: await new VSCodeWorkspaceRepository(root).getAllFiles(),
     };
 
     for (const [entry, files] of Object.entries(results)) expect([...files].sort(), entry).toEqual(INCLUDED);

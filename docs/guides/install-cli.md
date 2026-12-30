@@ -43,16 +43,24 @@ npm run build
 npm pack
 ```
 
-実行後、ルートディレクトリに `codeprep-vscode-<version>.tgz`（約 2.3MB）が生成されます。
+実行後、ルートディレクトリに `codeprep-<version>.tgz`（約 2.3MB）が生成されます。
 
 ---
 
 ## 3. ローカル Tarball インストール (Local Install)
 
+### 以前の版 (v0.11.0 以前) を入れている場合
+
+パッケージ名が `codeprep-vscode` から `codeprep` に変わりました。同じ `codeprep` コマンドが重なるため、先に古いパッケージを削除します。
+
+```bash
+npm uninstall -g codeprep-vscode
+```
+
 ### グローバルインストール (PATH 経由でシステム全体から使用)
 
 ```bash
-npm install -g ./codeprep-vscode-<version>.tgz
+npm install -g ./codeprep-<version>.tgz
 ```
 
 Windows 環境または POSIX 環境の PATH に `codeprep` コマンドが配置されます。
@@ -83,7 +91,7 @@ codeprep status --format json
 ## 5. アンインストール (Uninstall)
 
 ```bash
-npm uninstall -g codeprep-vscode
+npm uninstall -g codeprep
 ```
 
 アンインストール後、`where codeprep` (Windows) または `which codeprep` (Linux/macOS) でバイナリが削除されていることを確認できます。
@@ -95,8 +103,8 @@ npm uninstall -g codeprep-vscode
 グローバル環境のキャッシュや残存設定に依存しないことを保証するため、以下の順でクリーン検証を実施できます:
 
 ```bash
-npm uninstall -g codeprep-vscode
-npm install -g ./codeprep-vscode-<version>.tgz
+npm uninstall -g codeprep
+npm install -g ./codeprep-<version>.tgz
 codeprep --version
 ```
 
@@ -107,4 +115,4 @@ codeprep --version
 - **npm Registry 未公開 (Phase 7M-B 時点)**: 現在はローカル tarball による配布・利用を標準としています（将来フェーズでレジストリ公開予定）。
 - **Node.js 22+ 必須**: パッケージの `engines` は Node 22 以上を指定しています。
 - **ripgrep 必須**: 同梱していません（「1. 前提条件」を参照）。
-- **MCP サーバーとの分離**: MCP サーバーは現時点で拡張機能・スタンドアロン実行形式で提供されており、同一パッケージ配布は DEFER としています。
+- **MCP サーバーとの分離**: MCP サーバーは現時点でスタンドアロン実行形式で提供されており、同一パッケージ配布は DEFER としています。

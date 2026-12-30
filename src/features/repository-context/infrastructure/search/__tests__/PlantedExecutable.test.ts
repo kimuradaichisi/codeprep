@@ -3,13 +3,11 @@ import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { GitCliClient } from '../../../../git/infrastructure/GitCliClient';
 import { tryListGitFiles } from '../../filesystem/GitLsFilesScanner';
+import { GitMetadataClient } from '../../git/GitMetadataClient';
 import { DocGraphClient } from '../../recommendation/DocGraphClient';
 import { nodeProcessRunner, type ProcessRunner } from '../RipgrepClient';
 import { RipgrepProbe } from '../RipgrepProbe';
-
-vi.mock('vscode', () => ({}));
 
 // A copy of hostname.exe stands in for a planted program: it is harmless and never
 // answers like rg or git, so the output shows which file was started.
@@ -27,6 +25,9 @@ describe.skipIf(process.platform !== 'win32')('executables planted in the analyz
     delete process.env[NO_CWD_SEARCH];
     workspace = mkdtempSync(join(tmpdir(), 'codeprep-planted-'));
     expect(spawnSync('git', ['init', '--quiet'], { cwd: workspace }).status).toBe(0);
+    // The metadata also reads the history, which needs a commit. It comes before git.exe is planted.
+    const commit = ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '--quiet', '--allow-empty', '-m', 'empty'];
+    expect(spawnSync('git', commit, { cwd: workspace }).status).toBe(0);
     writeFileSync(join(workspace, 'note.txt'), 'note\n');
     const bin = join(workspace, '.docgraph', 'bin');
     mkdirSync(bin, { recursive: true });
@@ -78,7 +79,7 @@ describe.skipIf(process.platform !== 'win32')('executables planted in the analyz
   });
 
   it('reads the git status with git from PATH', async () => {
-    const result = await new GitCliClient().getModifiedFiles(workspace);
-    expect(result.isSuccess && result.value).toContain('note.txt');
+    const result = await new GitMetadataClient().getMetadata({ id: 'p', name: 'P', rootPath: workspace });
+    expect(result.modifiedPaths).toContain('note.txt');
   });
 });

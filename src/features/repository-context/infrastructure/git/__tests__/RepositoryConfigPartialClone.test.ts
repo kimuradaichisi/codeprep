@@ -3,7 +3,6 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { analyze, createSandbox, slashes, type Sandbox } from './hostileRepository';
 
-vi.mock('vscode', () => ({}));
 // Each case starts git many times.
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
@@ -62,6 +61,6 @@ describe('a partial clone with the settings of common tools', () => {
     expect(box.marks()).toEqual([]);
     expect(result.history).toEqual({ paths: ['b.txt'] });
     expect(result.metadata.warning).toBeUndefined();
-    expect(result.recent.isSuccess && result.recent.value).toContain('b.txt');
+    expect(result.metadata.recentPaths).toContain('b.txt');
   });
 });

@@ -6,7 +6,6 @@ const ROOT = join(__dirname, '..', '..', '..', '..', '..');
 
 // Files that may start processes. git must go through prepareGit / runGit in each of them.
 const ALLOWED = [
-  'src/features/git/infrastructure/GitCliClient.ts',
   'src/shared/infrastructure/process/spawnProcess.ts',
 ];
 
@@ -24,6 +23,6 @@ describe('starting processes', () => {
       .filter(file => /['"](node:)?child_process['"]/.test(readFileSync(file, 'utf8')))
       .map(file => relative(ROOT, file).replace(/\\/g, '/'));
     expect(starters.sort()).toEqual(ALLOWED);
-    expect(readFileSync(join(ROOT, ALLOWED[0]), 'utf8')).toContain('prepareGit(');
+    expect(readFileSync(join(ROOT, 'src/shared/infrastructure/git/safeGit.ts'), 'utf8')).toContain('spawnProcess(');
   });
 });

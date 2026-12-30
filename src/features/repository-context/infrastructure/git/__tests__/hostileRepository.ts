@@ -5,7 +5,6 @@ import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { vi } from 'vitest';
-import { GitCliClient } from '../../../../git/infrastructure/GitCliClient';
 import { tryListGitFiles } from '../../filesystem/GitLsFilesScanner';
 import { GitChangedFilesReader } from '../GitChangedFilesReader';
 import { GitCoChangeClient } from '../GitCoChangeClient';
@@ -76,7 +75,6 @@ export const addAttributes = (repository: string, line: string): void =>
 /** Every way the product reads a repository with git. */
 export const analyze = async (rootPath: string) => {
   const project = { id: 'p', name: 'P', rootPath };
-  const cli = new GitCliClient();
   const reader = new GitChangedFilesReader();
   return {
     metadata: await new GitMetadataClient().getMetadata(project),
@@ -84,8 +82,5 @@ export const analyze = async (rootPath: string) => {
     coChange: await new GitCoChangeClient().recommend(project, 'a.txt'),
     working: await reader.list(rootPath, { mode: 'working' }).catch((error: Error) => error.message),
     listed: await tryListGitFiles(rootPath),
-    modified: await cli.getModifiedFiles(rootPath),
-    diff: await cli.getDiff(rootPath),
-    recent: await cli.getRecentFiles(rootPath),
   };
 };
