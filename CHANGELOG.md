@@ -26,6 +26,7 @@ All notable changes to this project will be documented in this file.
 - docs(contract): `impact` のメソッド指定で見つからない書き方に、開き括弧を次の行に書くクラスと、クラスの途中に宣言と同じ字下げの閉じ括弧があるクラスを加えた（#58）。
 - chore(harness): `verify:final` が失敗したとき、失敗した検査の内容を画面にも表示するようにした（#60）。
 - fix(vscode): `.gitignore` にファイル名、パス、`/` 始まりで書いたファイルが除外されず、出力に入る問題を直した（#62）。判定は Desktop、CLI と同じく Git に問い合わせる。Git を使わない場合の判定では、途中に `/` がある行を下位のフォルダーに当てはめないようにした（CLI、Desktop も同じ）。
+- fix(vscode): 「grep で選択」と「Git の変更ファイルを選択」が、`.env` や `.gitignore` の対象など、除外されるはずのファイルも選ぶ問題を直した（#64）。Select All と同じファイルだけを選ぶ。
 
 ## [0.10.0] - 2026-12-29
 

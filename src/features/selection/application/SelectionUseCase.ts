@@ -6,6 +6,7 @@ import { GitWatcher } from '../infrastructure/GitWatcher';
 import { PathService } from '../domain/PathService';
 import { normalizePath } from '../../../utils/path';
 import { IGitClient } from '../../git/domain/IGitClient';
+import { onlyListed, type WorkspaceListing } from './onlyListed';
 
 export class SelectionUseCase {
   constructor(
@@ -32,8 +33,8 @@ export class SelectionUseCase {
     return true;
   }
 
-  public async selectByGrep(searchRepo: ISearchRepository, query: string): Promise<number> {
-    const matchedFiles = await searchRepo.search(query);
+  public async selectByGrep(searchRepo: ISearchRepository, query: string, wsRepo: WorkspaceListing): Promise<number> {
+    const matchedFiles = await onlyListed(await searchRepo.search(query), wsRepo);
 
     // 1. 物理的なリミット
     const MAX_LIMIT = 5000;
@@ -76,7 +77,7 @@ export class SelectionUseCase {
     this.selection.invert(PathService.deriveAllPaths(allFiles));
   }
 
-  public async selectModifiedFiles(git: IGitClient, root: string, tests: boolean = false): Promise<void> {
+  public async selectModifiedFiles(git: IGitClient, root: string, wsRepo: WorkspaceListing, tests: boolean = false): Promise<void> {
     const modified = await this.getModifiedFilesInternal(git, root);
     if (modified.length === 0) return;
 
@@ -85,7 +86,7 @@ export class SelectionUseCase {
       targets = await this.includeRelatedTests(git, root, targets);
     }
     this.selection.clear();
-    this.selection.addAll(PathService.deriveAllPaths(targets));
+    this.selection.addAll(PathService.deriveAllPaths(await onlyListed(targets, wsRepo)));
   }
 
   private async getModifiedFilesInternal(git: IGitClient, root: string): Promise<string[]> {

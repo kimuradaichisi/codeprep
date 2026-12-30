@@ -52,7 +52,7 @@ export class SelectionActionHandler {
     if (!this.deps.root) return;
     await vscode.window.withProgress(
       { location: vscode.ProgressLocation.Notification, title: 'CodePrep: Git変更を抽出中...' },
-      async () => { await this.deps.useCase.selectModifiedFiles(this.deps.gitClient, this.deps.root!, false); await this.deps.ui.refresh(); }
+      async () => { await this.deps.useCase.selectModifiedFiles(this.deps.gitClient, this.deps.root!, this.deps.repo); await this.deps.ui.refresh(); }
     );
   }
 
@@ -116,7 +116,7 @@ export class SelectionActionHandler {
       { location: vscode.ProgressLocation.Notification, title: `CodePrep: "${query}" を検索中...` },
       async () => {
         try {
-          const count = await this.deps.useCase.selectByGrep(this.deps.searchRepo, query);
+          const count = await this.deps.useCase.selectByGrep(this.deps.searchRepo, query, this.deps.repo);
           await this.deps.ui.refresh();
           vscode.window.showInformationMessage(t('filesAdded', String(count)));
         } catch (e) {
