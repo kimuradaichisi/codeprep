@@ -15,11 +15,11 @@ export const rgJsonWithDiagnosticLine = [
 // status --porcelain -z: a rename is the new name followed by the old one.
 export const gitStatusOutput = [' M src/app.ts', 'R  src/new.ts', 'old.ts', '?? README.md', ''].join('\0');
 
-export const gitLogOutput = ['src/app.ts', '', 'README.md', 'src/app.ts'].join('\n');
+export const gitLogOutput = ['src/app.ts', 'README.md', 'src/app.ts', ''].join('\0');
 
 export const gitStatusSingleOutput = ' M src/app.ts\0';
 
-export const gitLogSingleOutput = 'README.md\n';
+export const gitLogSingleOutput = 'README.md\0';
 
 export const gitFailureOutput = 'fatal';
 

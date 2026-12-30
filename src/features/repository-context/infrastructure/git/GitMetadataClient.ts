@@ -13,21 +13,23 @@ export class GitMetadataClient implements GitMetadataPort {
   public constructor(private readonly runner: ProcessRunner = nodeProcessRunner) {}
 
   public async getMetadata(project: Project): Promise<GitMetadata> {
-    try {
-      const [status, log] = await Promise.all([
-        gitStatus(project, this.runner),
-        gitLog(project, this.runner),
-      ]);
-      const [modifiedPaths, recentPaths] = await Promise.all([
-        includedPaths(project.rootPath, status),
-        includedPaths(project.rootPath, parseGitLog(log)),
-      ]);
-      return { modifiedPaths, recentPaths };
-    } catch {
-      return { modifiedPaths: [], recentPaths: [], warning: gitFailureWarning(project) };
-    }
+    // One side may fail without the other: what could be read is kept.
+    const [modified, recent] = await Promise.all([
+      readIncluded(project, gitStatus(project, this.runner)),
+      readIncluded(project, gitLog(project, this.runner)),
+    ]);
+    const metadata = { modifiedPaths: modified ?? [], recentPaths: recent ?? [] };
+    return modified && recent ? metadata : { ...metadata, warning: gitFailureWarning(project) };
   }
 }
+
+const readIncluded = async (project: Project, read: Promise<readonly string[]>): Promise<readonly string[] | undefined> => {
+  try {
+    return await includedPaths(project.rootPath, await read);
+  } catch {
+    return undefined;
+  }
+};
 
 /** Reads "status --porcelain -z". The prefix is the opened folder below the repository root. */
 export const parseGitStatus = (output: string, prefix = ''): readonly string[] => {
@@ -42,8 +44,8 @@ export const parseGitStatus = (output: string, prefix = ''): readonly string[] =
   return uniqueLines(paths);
 };
 
-export const parseGitLog = (output: string): readonly string[] =>
-  uniqueLines(output.split(/\r?\n/).map(line => line.trim()));
+/** Reads "log -z --name-only --format=". */
+export const parseGitLog = (output: string): readonly string[] => uniqueLines(output.split('\0'));
 
 const STATUS_ARGS = ['-c', 'core.quotepath=false', 'status', '--porcelain', '-z', '--untracked-files=all', '--', '.'];
 
@@ -61,10 +63,18 @@ const gitOutput = async (project: Project, runner: ProcessRunner, args: readonly
   return output.stdout;
 };
 
-const gitLog = async (project: Project, runner: ProcessRunner): Promise<string> => {
-  const output = await runner.run('git', ['-c', 'core.quotepath=false', 'log', `--max-count=${RECENT_COMMIT_LIMIT}`, '--name-only', '--format='], project.rootPath);
-  if (output.exitCode !== 0) throw new Error(output.stderr);
-  return output.stdout;
+const LOG_ARGS = [
+  '-c', 'core.quotepath=false', 'log', `--max-count=${RECENT_COMMIT_LIMIT}`,
+  '-z', '--relative', '--no-diff-merges', '--name-only', '--format=',
+];
+
+const gitLog = async (project: Project, runner: ProcessRunner): Promise<readonly string[]> => {
+  const output = await runner.run('git', LOG_ARGS, project.rootPath);
+  if (output.exitCode === 0) return parseGitLog(output.stdout);
+  // Before the first commit there is no history, which is not a failure. Exit 1 means HEAD names no commit.
+  const head = await runner.run('git', ['rev-parse', '--verify', '--quiet', 'HEAD'], project.rootPath);
+  if (head.exitCode !== 1) throw new Error(output.stderr);
+  return [];
 };
 
 const uniqueLines = (lines: readonly string[]): readonly string[] =>
