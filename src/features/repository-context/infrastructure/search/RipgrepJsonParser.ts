@@ -3,10 +3,16 @@ import type { RipgrepMatch } from '../../application/ports';
 import { sortMatchesByPath } from '../../application/search/orderRipgrepMatches';
 import { toPosixPath } from '../../../../shared/path/pathNormalization';
 
+/** Matching lines kept for one file. Without a limit, a large data file takes gigabytes of memory. */
+export const MAX_MATCHES_PER_FILE = 1000;
+
 type ParsedLine = Readonly<{
   relativePath: string;
+  isMatch: boolean;
   sourceLine?: SourceLine;
 }>;
+
+type FileLines = { readonly lines: SourceLine[]; matches: number };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
@@ -35,7 +41,7 @@ const parseJsonLine = (value: unknown): readonly ParsedLine[] => {
   const sourceLine = typeof lineNum === 'number' && typeof text === 'string'
     ? { lineNumber: lineNum, content: text }
     : undefined;
-  return [{ relativePath: path, sourceLine }];
+  return [{ relativePath: path, isMatch: type === 'match', sourceLine }];
 };
 
 const parseRipgrepLine = (line: string): readonly ParsedLine[] => {
@@ -47,33 +53,37 @@ const parseRipgrepLine = (line: string): readonly ParsedLine[] => {
   }
 };
 
-const groupLinesByPath = (
-  lines: readonly ParsedLine[],
-  platform: NodeJS.Platform,
-): Map<string, readonly SourceLine[]> => {
-  const map = new Map<string, SourceLine[]>();
+// Appended in place: copying the list for every line takes quadratic time in a file with many matches.
+// Nothing is added from the first match beyond the limit on.
+const addLine = (file: FileLines, { isMatch, sourceLine }: ParsedLine): void => {
+  if (isMatch) file.matches += 1;
+  if (sourceLine && file.matches <= MAX_MATCHES_PER_FILE) file.lines.push(sourceLine);
+};
+
+const groupLinesByPath = (lines: readonly ParsedLine[], platform: NodeJS.Platform): Map<string, FileLines> => {
+  const files = new Map<string, FileLines>();
   for (const item of lines) {
     const relativePath = toListingPath(item.relativePath, platform);
-    // Appended in place: copying the list for every line takes quadratic time in a file with many matches.
-    const current = map.get(relativePath) ?? [];
-    if (item.sourceLine) current.push(item.sourceLine);
-    map.set(relativePath, current);
+    const file = files.get(relativePath) ?? { lines: [], matches: 0 };
+    addLine(file, item);
+    files.set(relativePath, file);
   }
-  return map;
+  return files;
 };
+
+const toMatch = ([relativePath, { lines, matches }]: [string, FileLines]): RipgrepMatch => ({
+  relativePath,
+  excerpts: mergeSourceLines(lines),
+  ...(matches > MAX_MATCHES_PER_FILE ? { truncated: true as const } : {}),
+});
 
 export const parseRipgrepJson = (
   output: string,
   platform: NodeJS.Platform = process.platform,
 ): readonly RipgrepMatch[] => {
-  const linesByPath = groupLinesByPath(output.split(/\r?\n/).flatMap(parseRipgrepLine), platform);
-  const matches = Array.from(linesByPath.entries()).map(([relativePath, lines]) => ({
-    relativePath,
-    excerpts: mergeSourceLines(lines),
-  }));
-  return sortMatchesByPath(matches);
+  const files = groupLinesByPath(output.split(/\r?\n/).flatMap(parseRipgrepLine), platform);
+  return sortMatchesByPath(Array.from(files.entries(), toMatch));
 };
-
 
 /** Output of `rg --files-with-matches --null`: one path after another, each ended by NUL. */
 export const parseRipgrepFiles = (

@@ -41,7 +41,7 @@ CLI の `context prepare --format json` は以下のエンベロープ構造で�
 
 - **`schemaVersion`**: CLI の JSON 出力に含まれます。`context prepare` は文字列 `"1"`、それ以外は整数値 `1` です。MCP で持つのは `codeprep_inspect` / `codeprep_related` / `codeprep_impact` の結果です。
 - **`ok`**: `inspect` / `related` / `impact` の結果（`true`）と構造化エラー（`false`）に含まれます。`context prepare` / `context pack` / `status` の成功結果にはありません。
-- **`warnings`**: テキスト検索の警告（`RIPGREP_UNAVAILABLE: ...` / `RIPGREP_FAILED: ...`）と、`inspect` / `related` / `impact` で上限により結果を切った場合の `RESULTS_TRUNCATED: ...`（「8.4 上限と順位」を参照）。`context prepare`、`inspect` / `related` / `impact` と MCP の対応するツールは常に返し、問題がなければ `[]` です。`contextPack.warnings` はパック作成時の警告で、MCP の `codeprep_prepare_context` の `warnings` は両方を含みます。
+- **`warnings`**: テキスト検索の警告（`RIPGREP_UNAVAILABLE: ...` / `RIPGREP_FAILED: ...` / `SEARCH_LINES_TRUNCATED: ...`）と、`inspect` / `related` / `impact` で上限により結果を切った場合の `RESULTS_TRUNCATED: ...`（「8.4 上限と順位」を参照）。`context prepare`、`inspect` / `related` / `impact` と MCP の対応するツールは常に返し、問題がなければ `[]` です。`contextPack.warnings` はパック作成時の警告で、MCP の `codeprep_prepare_context` の `warnings` は両方を含みます。
 - **`contextPack`**: `--pack` を指定し、`decision` が `AUTO_FAST_PACK` の場合のみ内容が入ります。
 - **`workspace`**: `context prepare` の `workspace` と `status` の `workspaceRoot` は、`/` 区切りの絶対パスです。候補の `path` は相対パスです。
 

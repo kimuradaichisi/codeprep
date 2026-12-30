@@ -7,6 +7,7 @@ import type { RecommendationReason } from '../domain/context-pack/Recommendation
 export type AnalysisWarningKind =
   | 'missingRg'
   | 'rgFailure'
+  | 'matchLimit'
   | 'gitFailure'
   | 'unreadableFile'
   | 'oversizedFile'
@@ -25,6 +26,8 @@ export type AnalysisWarning = Readonly<{
 export type RipgrepMatch = Readonly<{
   relativePath: string;
   excerpts?: readonly SourceExcerpt[];
+  /** Present when lines of this file were left out because it has too many matching lines. */
+  truncated?: true;
 }>;
 
 export type RipgrepResult = Readonly<{

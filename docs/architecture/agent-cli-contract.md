@@ -110,7 +110,7 @@ CLI は終了コードを一意に標準化し、エージェントがプログ�
 
 ### テキスト検索（ripgrep）の警告と状態
 - `context prepare`、`inspect`、`related`、`impact`、MCP の対応するツールと `codeprep_discover_entry_points` は、`warnings: string[]` を常に返します。問題がなければ `[]` です。
-- 各警告は固定のコードで始まります。`RIPGREP_UNAVAILABLE:`（`rg` が PATH にない）と `RIPGREP_FAILED:`（検索の実行に失敗）です。どちらの場合も、結果は不完全な可能性があります。
+- 各警告は固定のコードで始まります。`RIPGREP_UNAVAILABLE:`（`rg` が PATH にない）と `RIPGREP_FAILED:`（検索の実行に失敗）です。どちらの場合も、結果は不完全な可能性があります。一致する行が 1,000 行を超えるファイルは、先頭の 1,000 行だけを調べ、`SEARCH_LINES_TRUNCATED:` を付けます（大きなデータファイルなど）。候補探索はファイル名だけを調べるため、この警告は出ません。
 - `RIPGREP_UNAVAILABLE` のとき、確信度は `low`、score は `10`、理由に `searchUnavailable` が入り、`AUTO_FAST_PACK` は選ばれません。`RIPGREP_FAILED` は確信度を変えません。
 - シンボル指定で、警告があり一致が 0 件の場合は `SEARCH_UNAVAILABLE` です。MCP では `Error: SEARCH_UNAVAILABLE: ...` になります。
 - `status` は `textSearch`（`ready` / `missing` / `error`、`rg --version` で判定）を返し、`ready` 以外では `diagnostics` に理由が入ります。

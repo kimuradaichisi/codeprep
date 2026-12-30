@@ -23,7 +23,7 @@ describe('a file with very many matching lines', () => {
     const [match] = parseRipgrepJson(output);
 
     expect(performance.now() - started).toBeLessThan(5000);
-    expect(match?.excerpts?.at(-1)?.endLine).toBe(80_000);
+    expect(match?.excerpts?.at(-1)?.endLine).toBe(1000);
   });
 
   it('is named once, without its lines, when only the files are asked for', async () => {

@@ -28,7 +28,7 @@ async function findIndirectCandidatesForBase(
 ): Promise<RawRelationCandidate[]> {
   if (!ports.ripgrep) return [];
   try {
-    const res = await ports.ripgrep.search(ports.project, `\\b${item.base}\\b`, 0);
+    const res = await ports.ripgrep.search(ports.project, `\\b${item.base}\\b`, 0, 'files');
     const found: RawRelationCandidate[] = [];
     for (const m of res.matches) {
       const posix = toRepositoryRelativePosixPath(m.relativePath, ports.project.rootPath);
