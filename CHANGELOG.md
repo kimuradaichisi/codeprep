@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### 変更内容
+- docs(agents): 開発チームの役割分担（オーナー、claude-pm、claude-dev、claude-qa）を定めた。必ず守る規則を `AGENTS.md` の 8 章に、責任・権限・チケットの流れを `.agents/TEAM_ROLES.md` に書いた。担当チケットの範囲内のコミットを、自動コミット禁止の例外とした。製品の動作は変わらない。
+
 ## [0.10.0] - 2026-12-29
 
 ### 利用者向けの要約
