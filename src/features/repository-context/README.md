@@ -40,8 +40,7 @@ infrastructure/
 - MCP (Model Context Protocol) サーバー実装
 
 ## Engine Boundary Decision
-- **BudgetOptimizer**: DEFER (VSCode 拡張機能側の出力処理専用のため、`src/features/engine/application` に維持)
-- **DependencyScanner**: DEFER (VSCode 拡張と Desktop/Repository-Context 双方から利用される共通静的解析基盤のため、`src/features/engine/application` に維持)
+- **DependencyScanner**: DEFER (Desktop と Repository-Context の双方から利用される共通静的解析基盤のため、`src/features/engine/application` に維持)
 
 ## Future Direction
 将来的に以下のワークフローを段階的に導入予定です:
