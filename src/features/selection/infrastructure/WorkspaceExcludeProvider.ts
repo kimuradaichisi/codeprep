@@ -3,12 +3,13 @@
  */
 import * as vscode from 'vscode';
 import * as path from 'path';
-import { DEFAULT_EXCLUDED_DIR_NAMES, SENSITIVE_EXCLUDED_PATTERNS } from '../../../shared/filesystem/defaultExcludes';
+import { DEFAULT_EXCLUDED_DIR_NAMES, KEY_EXCLUDED_PATTERNS } from '../../../shared/filesystem/defaultExcludes';
 import { gitignoreExclusion, patternExclusion, type IsExcluded } from '../../../shared/filesystem/projectExclusion';
 
 export const DEFAULT_GLOBS: readonly string[] = Object.freeze([
   ...DEFAULT_EXCLUDED_DIR_NAMES.map((n) => `**/${n}/**`),
-  ...SENSITIVE_EXCLUDED_PATTERNS.map((p) => `**/${p}`),
+  // .env.* is left to the judge below: a glob cannot keep .env.example.
+  ...['.env', ...KEY_EXCLUDED_PATTERNS].map((p) => `**/${p}`),
 ]);
 
 export class WorkspaceExcludeProvider {

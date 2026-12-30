@@ -20,21 +20,26 @@ export const DEFAULT_EXCLUDED_DIR_NAMES = Object.freeze([
   'codeprep-output',
 ] as const);
 
-export const SENSITIVE_EXCLUDED_PATTERNS = Object.freeze([
-  '.env',
-  '.env.local',
-  '.env.production',
-  '.env.development',
-  '.env.test',
+/** .env and every .env.* file. */
+export const ENV_EXCLUDED_PATTERNS = Object.freeze(['.env', '.env.*'] as const);
+
+/** Samples carry no secret: they stay, although they match .env.* */
+export const SAMPLE_ENV_NAMES = Object.freeze(['.env.example', '.env.sample', '.env.template'] as const);
+
+export const KEY_EXCLUDED_PATTERNS = Object.freeze([
   '*.pem',
   '*.key',
   '*.p12',
   '*.pfx',
+  '*.jks',
+  '*.keystore',
   'id_rsa',
+  'id_ecdsa',
   'id_ed25519',
 ] as const);
 
-export const DEFAULT_EXCLUDED_PATTERNS = Object.freeze([
-  ...DEFAULT_EXCLUDED_DIR_NAMES.map((name) => `${name}/`),
-  ...SENSITIVE_EXCLUDED_PATTERNS,
-]);
+/** What isSensitivePath leaves out, without the sample exception. */
+export const SENSITIVE_EXCLUDED_PATTERNS = Object.freeze([...ENV_EXCLUDED_PATTERNS, ...KEY_EXCLUDED_PATTERNS]);
+
+/** Folders only. Sensitive files are judged by isSensitivePath, which ignores case and keeps the samples. */
+export const DEFAULT_EXCLUDED_PATTERNS = Object.freeze(DEFAULT_EXCLUDED_DIR_NAMES.map((name) => `${name}/`));

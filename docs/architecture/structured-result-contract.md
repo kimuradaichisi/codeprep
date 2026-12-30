@@ -261,7 +261,15 @@ ANALYSIS_SCOPE_LIMITED: Symbol impact covers direct references from other files 
 
 ## 除外するファイル
 
-既定の除外（依存やビルドのフォルダー、`.env`、`*.pem`、`*.key` などの鍵ファイル）と `.gitignore` の対象は、CLI、MCP、Desktop、VSCode 拡張の一覧、候補、テキスト検索に出ません。
+既定の除外（依存やビルドのフォルダー、`.env` などの環境設定ファイル、鍵ファイル）と `.gitignore` の対象は、CLI、MCP、Desktop、VSCode 拡張の一覧、候補、テキスト検索に出ません。
+
+環境設定ファイルと鍵ファイルとして除外する名前は次のとおりです。大文字と小文字は区別しません。
+
+- `.env` と、`.env.` で始まるすべてのファイル（`.env.local`、`.env.staging`、`.env.production.local` など）
+- `*.pem`、`*.key`、`*.p12`、`*.pfx`、`*.jks`、`*.keystore`
+- `id_rsa`、`id_ecdsa`、`id_ed25519`
+
+見本の `.env.example`、`.env.sample`、`.env.template` は除外しません（`.env.example.local` のように後ろに続きがあるものは除外します）。見本も、`.gitignore` の対象や除外するフォルダーの中にあれば除外します。
 
 Git に登録済みで `.gitignore` にも当たるファイルは、Git と同じく除外しません（`.env` と鍵のファイルは登録済みでも除外します）。ただし、テキスト検索（ripgrep）はこのファイルを読まないため、検索の結果には出ません。
 

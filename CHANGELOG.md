@@ -12,7 +12,7 @@ All notable changes to this project will be documented in this file.
 - **Desktop の Pack mode から「Diff only」がなくなりました。** 差分だけを出力する処理はなく、ファイル全文が出力されていました。保存済みの設定は `full` になります。
 - **Desktop の起動時に、Settings の既定値が入ります。** Tokens 欄（未保存なら 40000。これまでは 50000）、出力形式、Pack mode が対象です。Settings の保存では、変えた項目だけが反映されます。
 - **Desktop で、トークン上限が空、0、負の値のときは、理由を表示します。** その間は、Settings の保存、Generate output、Build Context Pack を押せません。これまでは原因の分からないエラーになりました。
-- **`.env` や鍵のファイル（`*.pem`、`*.key` など）が、一覧、候補、検索、出力に入らなくなりました**（Desktop、CLI、MCP）。これまでは、Git のリポジトリで `.gitignore` に書いていないと入っていました。Git に登録済みでも外します。CLI と MCP では、名指ししても中身を出さず、除外されていることを示すエラーになります。対象は `.env`、`.env.local`、`.env.production`、`.env.development`、`.env.test`、`*.pem`、`*.key`、`*.p12`、`*.pfx`、`id_rsa`、`id_ed25519` です。ほかの名前は、`.gitignore` に書いてください。
+- **`.env` や鍵のファイル（`*.pem`、`*.key` など）が、一覧、候補、検索、出力に入らなくなりました**（Desktop、CLI、MCP）。これまでは、Git のリポジトリで `.gitignore` に書いていないと入っていました。Git に登録済みでも外します。CLI と MCP では、名指ししても中身を出さず、除外されていることを示すエラーになります。対象は `.env` と `.env.` で始まるすべてのファイル、`*.pem`、`*.key`、`*.p12`、`*.pfx`、`*.jks`、`*.keystore`、`id_rsa`、`id_ecdsa`、`id_ed25519` です。見本の `.env.example`、`.env.sample`、`.env.template` は、これまでどおり出ます。大文字と小文字は区別しません。ほかの名前は、`.gitignore` に書いてください。
 - **Desktop の「Git diff」が、日本語や空白を含む名前、新しいフォルダーの中のファイル、リポジトリの下位フォルダーを正しく扱うようになりました。**
 - **VSCode 拡張は、今後の開発の対象から外します。** 今後は Desktop、CLI、MCP に絞ります。この版には、`.gitignore` の対象が出力に入る問題などの修正を含みます。
 
@@ -43,6 +43,7 @@ All notable changes to this project will be documented in this file.
 - fix(desktop): 「Git diff」で、空白や日本語を含む名前、未登録のフォルダーの中のファイル、リポジトリの下位フォルダーを正しく扱えるようにした（#68）。
 - fix(vscode): ツリー表示の除外を、ファイル一覧（Select All）と同じ判定にした（#63）。`.gitignore` に `src/lit.ts` と書くと `src` という名前のフォルダーがすべて隠れるおそれがあった。`.env` などの既定の除外だけに当たるファイルは、これまでどおり表示する。
 - fix(analysis): Git のリポジトリで、`.env` や `*.pem`、`*.key` などの既定の除外が、Desktop、CLI、MCP の一覧、候補、テキスト検索に効いていなかった問題を直した（#66）。「Git diff」「Git commit」、変更ファイルの一覧など、Git の履歴や状態から集めるファイルにも同じ除外が効く。Git でないフォルダーの検索と候補にも `.gitignore` の対象を出さない。`.env` や鍵のファイルは、CLI と MCP で名指ししても中身を出さず、除外されていることを示すエラーになる。
+- fix(security): `.env.staging`、`.env.production.local` など `.env.` で始まるすべてのファイルと、`id_ecdsa`、`*.jks`、`*.keystore` も除外するようにした（#71）。見本の `.env.example`、`.env.sample`、`.env.template` はこれまでどおり出す。
 
 ## [0.10.0] - 2026-12-29
 
