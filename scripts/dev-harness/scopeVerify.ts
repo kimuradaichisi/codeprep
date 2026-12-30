@@ -28,6 +28,11 @@ const SCOPE_COMMANDS: Record<ScopeType, GateCommand> = {
 
 const CODE_SCOPES: ReadonlySet<ScopeType> = new Set<ScopeType>(['cli', 'mcp', 'desktop', 'domain']);
 
+/** Documents are where a left-over marker is easiest to miss. */
+const DOCS_GATES: readonly GateCommand[] = [
+  { name: 'conflict-markers', cmd: 'npm', args: ['run', 'lint:conflicts'], errorsFirst: true },
+];
+
 /** `--quiet` reports errors only, so warnings neither fail the gate nor push errors out of the details. */
 const STATIC_GATES: readonly GateCommand[] = [
   { name: 'lint', cmd: 'npm', args: ['run', 'lint', '--', '--quiet'], errorsFirst: true },
@@ -35,6 +40,7 @@ const STATIC_GATES: readonly GateCommand[] = [
 ];
 
 export function scopeGates(scope: ScopeType): readonly GateCommand[] {
+  if (scope === 'docs') return [...DOCS_GATES, SCOPE_COMMANDS[scope]];
   return CODE_SCOPES.has(scope) ? [...STATIC_GATES, SCOPE_COMMANDS[scope]] : [SCOPE_COMMANDS[scope]];
 }
 

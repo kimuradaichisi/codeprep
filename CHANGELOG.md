@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 - fix(desktop): 下位フォルダーを開いた場合の「Git commit」と、一緒に変更した文書の推薦が、開いたフォルダーからのパスを返すようにした（#74）。外のファイルは出さない。注釈付きタグを指定しても、タグの説明文が候補に混ざらない。
 - fix(analysis): 一緒に変更された文書の推薦（Git co-change）が、実際の Git では常に 0 件だった問題を直した（#77）。Desktop の「Git co-change」、候補の根拠、CLI と MCP の `impact` の結果と、候補の点数や順位が変わる。
 - fix(desktop): 「Git commit」に注釈付きタグを指定すると、タグの説明がファイル名として候補に出る問題を直した（#78）。範囲の指定（`A..B`）は、これまでどおり使える。
+- chore(harness): `lint:standards` と `verify:docs` が、Git で管理しているファイルに残った衝突の印を検出して失敗するようにした（#72）。
 
 ## [0.11.0] - 2026-12-30
 
