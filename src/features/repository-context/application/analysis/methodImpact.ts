@@ -51,7 +51,7 @@ function findMember(body: readonly string[], name: string): number {
   const indent = indentOf(body.find((line) => line.trim().length > 0) ?? '');
   const modifiers = '(?:(?:public|private|protected|static|async|override|abstract|readonly|get|set)\\s+)*';
   const tail = '\\??\\s*(?:<.*>)?\\s*(?:\\(|=\\s*(?:async\\s+)?(?:\\(|<|[\\w$]+\\s*=>))';
-  const member = new RegExp(`^${indent}${modifiers}\\*?\\s*${escapeRegExp(name)}${tail}`);
+  const member = new RegExp(`^${indent}(?=\\S)${modifiers}\\*?\\s*${escapeRegExp(name)}${tail}`);
   return body.findIndex((line) => member.test(line));
 }
 

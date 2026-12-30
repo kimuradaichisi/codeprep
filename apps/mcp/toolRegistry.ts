@@ -52,7 +52,13 @@ export function describeError(error: unknown): string {
   if (error instanceof TargetResolutionError && error.code === 'SEARCH_UNAVAILABLE') {
     return `${error.code}: ${error.message} ${error.suggestedAction ?? ''}`.trim();
   }
+  if (error instanceof TargetResolutionError && error.code === 'AMBIGUOUS_SYMBOL') return describeAmbiguity(error);
   return error instanceof Error ? error.message : String(error);
+}
+
+function describeAmbiguity(error: TargetResolutionError): string {
+  const paths = (error.candidates ?? []).map((c) => c.path).join(', ');
+  return `${error.message} Candidates: ${paths}. Select one with the "file" argument.`;
 }
 
 async function dispatchTool(name: string, args: unknown, container: McpContextContainer): Promise<unknown> {

@@ -126,6 +126,14 @@ describe('method declaration lookup', () => {
     expect(findMethodLine(SOURCE, spec('audit'))).toBe(5);
   });
 
+  it('does not take a deeper line without a receiver for a declaration', () => {
+    const content = 'class OrderService {\n  start() {\n    audit();\n    if (ready) {\n      stop();\n    }\n  }\n  stop() {}\n}';
+
+    expect(findMethodLine(content, spec('audit'))).toBeUndefined();
+    expect(findMethodLine(content, spec('if'))).toBeUndefined();
+    expect(findMethodLine(content, spec('stop'))).toBe(8);
+  });
+
   it('does not treat names as regular expressions', () => {
     const content = 'class OrderService {\n  aXb() {}\n  a$b() {}\n}';
 

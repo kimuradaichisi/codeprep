@@ -4,7 +4,7 @@
 import { CANONICAL_COMMAND_CATALOG } from './catalog/commandCatalog';
 import type { CliCommandSpec } from './catalog/cliSpec';
 import { renderGlobalHelp, renderCommandHelp } from './catalog/catalogRenderer';
-import { CliError, createStructuredErrorResponse, resolveExitCode, invalidArgument } from './errors/cliError';
+import { CliError, createStructuredErrorResponse, formatErrorCandidates, resolveExitCode, invalidArgument } from './errors/cliError';
 import { logCliError, writeCliResult } from './io/cliOutput';
 import { parseCommandLine, type ParsedCommandLine } from './parsing/commandLine';
 import { COMMAND_RUNNERS, type ContainerFactory } from './routes';
@@ -112,6 +112,7 @@ function handleDispatchError(err: unknown, isJsonMode: boolean): void {
   } else {
     const message = err instanceof Error ? err.message : String(err);
     logCliError(message);
+    if (err instanceof CliError) formatErrorCandidates(err.candidates).forEach(logCliError);
     if (err instanceof CliError && err.suggestedAction) logCliError(`Next: ${err.suggestedAction}`);
   }
   process.exitCode = exitCode;
