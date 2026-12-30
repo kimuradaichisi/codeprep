@@ -69,7 +69,7 @@ npm install -g ./codeprep-vscode-*.tgz
 
 # インストール確認
 codeprep --version
-# 出力例: codeprep 0.10.0
+# 出力例: codeprep 0.11.0
 ```
 
 詳細な手順やアンインストール方法は [Install Guide](docs/guides/install-cli.md) をご覧ください。

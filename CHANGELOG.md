@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-30
+
+### 利用者向けの要約
+- **`impact` がクラスのメソッドを指定できるようになりました**（CLI と MCP の `ClassName.methodName`）。シンボル指定では、調べた範囲が他のファイルからの直接の参照に限られることを `warnings`（`ANALYSIS_SCOPE_LIMITED`）で知らせます。
+- **依存先が実在のファイルになります**（Desktop の出力、VSCode 拡張の「依存関係の自動含め」、候補探索、`context prepare` の `evidence`）。拡張子のない指定や `index`、`.js` 指定の TypeScript が入るようになり、解析対象の外を指す指定から同名の別のファイルは入りません。依存の点数と候補の順位が変わる場合があります。
+- **Desktop の Pack mode から「Diff only」がなくなりました。** 差分だけを出力する処理はなく、ファイル全文が出力されていました。保存済みの設定は `full` になります。
+- **Desktop の起動時に、Settings の既定値が入ります。** Tokens 欄（未保存なら 40000。これまでは 50000）、出力形式、Pack mode が対象です。Settings の保存では、変えた項目だけが反映されます。
+- **Desktop で、トークン上限が空、0、負の値のときは、理由を表示します。** その間は、Settings の保存、Generate output、Build Context Pack を押せません。これまでは原因の分からないエラーになりました。
+
 ### 変更内容
 - fix(desktop): Pack mode の「Diff only」を外した（#19）。差分だけを出力する処理はなく、ファイル全文が出力されていた。保存済みの設定が `diffOnly` の場合は `full` に戻る。`Selected N changed files` の通知は、選択の変更や次の検索の後に残らないようにした。
 - fix(desktop): トークン表示を実際の値に合わせた（#23）。起動時の Tokens 欄に Settings の既定値（未保存なら 40000。これまでは 50000）を入れる。Task Context で作ったパックの Candidates にファイルサイズを付け、合計に含める。Settings の保存では、既定トークン上限を変えた場合だけ Tokens 欄に反映する。
