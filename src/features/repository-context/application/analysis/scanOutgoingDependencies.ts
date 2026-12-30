@@ -14,7 +14,7 @@ export async function scanOutgoingDependencies(
     const content = await fileContentPort.read(project, targetPath);
     if (typeof content !== 'string') return [];
     const files = (await filesPort.list(project)).map((f) => f.relativePath);
-    return await dependencyScanner.findDependencies(targetPath, content, project.rootPath, files);
+    return await dependencyScanner.findDependencies(targetPath, content, files);
   } catch {
     return [];
   }

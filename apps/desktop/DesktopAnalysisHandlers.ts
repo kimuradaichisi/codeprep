@@ -48,6 +48,7 @@ export const handleGenerateOutput = async (
     projects: registry,
     fileContent: services.fileContent,
     formatter: services.formatter,
+    files: services.files,
   }).build(toBuildInput(value));
   return {
     preview: result.preview,

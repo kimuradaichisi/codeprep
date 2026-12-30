@@ -20,7 +20,7 @@ export class BuildDesktopContextUseCase {
   async build(input: BuildDesktopContextInput): Promise<BuildDesktopContextResult> {
     const projects = await this.ports.projects.getByIds(projectIds(input.candidates));
     const mode = input.packMode ?? 'full';
-    const output = await getOutput(input, projects, this.ports.fileContent, mode);
+    const output = await getOutput(input, projects, this.ports, mode);
     const preview = getPreview(input, output.files, this.ports.formatter, mode);
     const budget = evaluateBudget(new TextEncoder().encode(preview).byteLength, input.tokenLimit ?? Number.MAX_SAFE_INTEGER);
     const manifest = input.candidates.map(c => ({
@@ -37,11 +37,11 @@ export class BuildDesktopContextUseCase {
 const getOutput = async (
   input: BuildDesktopContextInput,
   projects: readonly Project[],
-  fileContent: BuildDesktopContextPorts['fileContent'],
+  ports: BuildDesktopContextPorts,
   mode: PackMode
 ): Promise<DesktopOutputSelection> => {
   if (mode === 'directoryTree') return { files: [], warnings: [] };
-  const builder = new DesktopOutputBuilder(fileContent, new RegexSkeletonExtractor(), new DependencyScanner());
+  const builder = new DesktopOutputBuilder(ports.fileContent, new RegexSkeletonExtractor(), new DependencyScanner(), ports.files);
   return builder.build(input.candidates, projects, input.maxFileSizeKB, mode, input.includeDependencies, input.tokenLimit, input.autoOptimize);
 };
 

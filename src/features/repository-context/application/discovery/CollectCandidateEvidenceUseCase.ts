@@ -38,7 +38,7 @@ export class CollectCandidateEvidenceUseCase {
     allFiles: readonly Readonly<{ relativePath: string; size: number }>[],
     knowledge?: StructuredKnowledgeIndex
   ): Promise<CandidateEvidenceBundle> {
-    const depEv = await extractDependencyEvidences(project, cand, this.ports.fileContent, this.ports.dependencyScanner);
+    const depEv = await extractDependencyEvidences(project, cand, this.ports.fileContent, allFiles, this.ports.dependencyScanner);
     const testEv = extractRelatedTestEvidences(project, cand, allFiles);
     const recRes = await extractRecommendationEvidences(project, cand, this.ports.recommendations);
     const symEv = extractSymbolSupportEvidences(project, cand, task, knowledge);

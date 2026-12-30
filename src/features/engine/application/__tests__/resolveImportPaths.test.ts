@@ -6,7 +6,7 @@ const files = [
   'index.ts', 'lib.ts', 'src/a.ts', 'src/b.ts', 'src/view.tsx', 'src/order.service.ts', 'src/types.d.ts',
   'src/data.json', 'src/policy/index.ts', 'src/out.js', 'src/out.ts', 'src/esm.mts', 'src/old.cts', 'src/legacy.js',
 ];
-const scan = (content: string, from = 'src/a.ts') => new DependencyScanner().findDependencies(from, content, '/root', files);
+const scan = (content: string, from = 'src/a.ts') => new DependencyScanner().findDependencies(from, content, files);
 const resolve = (specifier: string, from = 'src/a.ts') => resolveImportPaths(from, [specifier], files);
 
 describe('resolveImportPaths', () => {

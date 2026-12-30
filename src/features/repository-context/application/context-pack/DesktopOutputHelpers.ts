@@ -1,4 +1,3 @@
-import * as path from 'path';
 import type { CandidateFile } from '../../domain/CandidateFile';
 import type { PackMode } from '../../domain/context-pack/PackMode';
 import type { Project } from '../../domain/Project';
@@ -8,7 +7,9 @@ import type {
   AnalysisWarning,
   DesktopContextFile,
   FileContentPort,
+  ProjectFilePort,
 } from '../ports';
+import { createProjectFileList, type ProjectFileList } from '../projectFileList';
 
 export type ResolvedCandidate = {
   candidate: CandidateFile;
@@ -23,14 +24,25 @@ export type ReadCandidateResult = {
 
 export type ScoredReadResult = Readonly<ReadCandidateResult & { score: number }>;
 
-const DEPENDENCY_EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx', '.json'];
+export type DependencySources = Readonly<{
+  fileContent: FileContentPort;
+  dependencyScanner: DependencyScanner;
+  files: ProjectFilePort;
+}>;
+
+type Traversal = Readonly<{
+  sources: DependencySources;
+  listFiles: ProjectFileList;
+  visited: Set<string>;
+  queue: Array<[CandidateFile, number]>;
+  resolved: ResolvedCandidate[];
+}>;
 
 /** 依存関係を含めた候補リストを解決する */
 export async function resolveCandidateDependencies(
   candidates: readonly CandidateFile[],
   projects: readonly Project[],
-  fileContent: FileContentPort,
-  dependencyScanner: DependencyScanner,
+  sources: DependencySources,
   includeDependencies?: boolean
 ): Promise<ResolvedCandidate[]> {
   const resolved: ResolvedCandidate[] = candidates.map((c) => ({
@@ -38,94 +50,55 @@ export async function resolveCandidateDependencies(
     forcedMode: c.packMode,
   }));
   if (!includeDependencies) return resolved;
-  await traverseDependencies(candidates, projects, fileContent, dependencyScanner, resolved);
+  await traverseDependencies(candidates, projects, {
+    sources,
+    listFiles: createProjectFileList(sources.files),
+    visited: new Set(candidates.map((c) => c.relativePath)),
+    queue: candidates.map((c) => [c, 0]),
+    resolved,
+  });
   return resolved;
 }
 
 async function traverseDependencies(
   candidates: readonly CandidateFile[],
   projects: readonly Project[],
-  fileContent: FileContentPort,
-  dependencyScanner: DependencyScanner,
-  resolved: ResolvedCandidate[]
+  traversal: Traversal
 ): Promise<void> {
-  const visited = new Set<string>(candidates.map((c) => c.relativePath));
-  const queue: Array<[CandidateFile, number]> = candidates.map((c) => [c, 0]);
-
-  while (queue.length > 0) {
-    const [curr, depth] = queue.shift()!;
-    if (depth >= 2) continue;
-    await processDependencyItem(curr, depth, projects, fileContent, dependencyScanner, visited, queue, resolved);
+  while (traversal.queue.length > 0) {
+    const [curr, depth] = traversal.queue.shift()!;
+    const project = projects.find((p) => p.id === curr.projectId);
+    if (depth >= 2 || !project) continue;
+    await processDependencyItem(curr, depth, project, traversal);
   }
 }
 
 async function processDependencyItem(
   curr: CandidateFile,
   depth: number,
-  projects: readonly Project[],
-  fileContent: FileContentPort,
-  dependencyScanner: DependencyScanner,
-  visited: Set<string>,
-  queue: Array<[CandidateFile, number]>,
-  resolved: ResolvedCandidate[]
+  project: Project,
+  traversal: Traversal
 ): Promise<void> {
-  const project = projects.find((p) => p.id === curr.projectId);
-  if (!project) return;
+  const { fileContent, dependencyScanner } = traversal.sources;
   const content = await fileContent.read(project, curr.relativePath);
   if (content === undefined) return;
-  const deps = await dependencyScanner.findDependencies(curr.relativePath, content, project.rootPath);
-  for (const depPath of deps) {
-    await addDependencyCandidate(depPath, curr, depth, project, fileContent, visited, queue, resolved);
+  const files = (await traversal.listFiles(project)).map((f) => f.relativePath);
+  for (const depPath of await dependencyScanner.findDependencies(curr.relativePath, content, files)) {
+    if (traversal.visited.has(depPath) || !(await fileContent.canRead(project, depPath))) continue;
+    addDependencyCandidate(depPath, curr.projectId, depth, traversal);
   }
 }
 
-async function addDependencyCandidate(
-  depPath: string,
-  curr: CandidateFile,
-  depth: number,
-  project: Project,
-  fileContent: FileContentPort,
-  visited: Set<string>,
-  queue: Array<[CandidateFile, number]>,
-  resolved: ResolvedCandidate[]
-): Promise<void> {
-  const resolvedDepPath = await resolveWithExtensions(fileContent, project, depPath);
-  if (!resolvedDepPath || visited.has(resolvedDepPath)) return;
-
-  visited.add(resolvedDepPath);
+function addDependencyCandidate(depPath: string, projectId: string, depth: number, traversal: Traversal): void {
+  traversal.visited.add(depPath);
   const depCandidate = {
-    projectId: curr.projectId,
-    relativePath: resolvedDepPath,
+    projectId,
+    relativePath: depPath,
     reasons: ['pathAffinity'],
     excluded: false,
   } as CandidateFile;
-  queue.push([depCandidate, depth + 1]);
-  resolved.push({ candidate: depCandidate, forcedMode: 'skeleton' });
-}
-
-async function resolveWithExtensions(
-  fileContent: FileContentPort,
-  project: Project,
-  relativePath: string
-): Promise<string | undefined> {
-  if (path.extname(relativePath)) {
-    return (await fileContent.canRead(project, relativePath)) ? relativePath : undefined;
-  }
-  return findReadableExtensionPath(fileContent, project, relativePath);
-}
-
-async function findReadableExtensionPath(
-  fileContent: FileContentPort,
-  project: Project,
-  relativePath: string
-): Promise<string | undefined> {
-  for (const ext of DEPENDENCY_EXTENSIONS) {
-    const candidate = relativePath + ext;
-    if (await fileContent.canRead(project, candidate)) {
-      return candidate;
-    }
-  }
-  return undefined;
+  traversal.queue.push([depCandidate, depth + 1]);
+  traversal.resolved.push({ candidate: depCandidate, forcedMode: 'skeleton' });
 }
 
 /** マッチしたスニペット出力を構築する */

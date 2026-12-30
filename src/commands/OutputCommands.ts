@@ -14,10 +14,12 @@ import { countValidFiles } from '../features/selection/application/util/countVal
 import { OutputFormat, OutputOptions } from '../features/engine/domain/OutputOptions';
 import { SkeletonService } from '../features/engine/infrastructure/SkeletonService';
 import { BudgetOptimizer } from '../features/engine/application/BudgetOptimizer';
+import type { VSCodeWorkspaceRepository } from '../features/selection/infrastructure/VSCodeWorkspaceRepository';
 
 export interface OutputCommandsDeps {
   selectionUseCase: SelectionUseCase; promptUseCase: PromptUseCase;
   engine: OutputEngine; fileSystem: IFileSystem; root: string | undefined;
+  workspaceRepo: Pick<VSCodeWorkspaceRepository, 'getAllFiles'>;
 }
 interface FileContent { path: string; content: string; skeleton?: boolean; }
 
@@ -75,8 +77,10 @@ export class OutputCommands {
   private async processFiles(paths: string[], opts: OutputOptions): Promise<FileContent[]> {
     let files = await this.readFiles(paths);
     if (opts.includeDependencies) {
+      // Listed once, with the exclude settings that the file selection uses.
+      const listed = await this.deps.workspaceRepo.getAllFiles();
       for (const f of [...files]) {
-        const deps = await this.scanner.findDependencies(f.path, f.content, this.deps.root || '');
+        const deps = await this.scanner.findDependencies(f.path, f.content, listed);
         const newFiles = await this.readFiles(deps.filter(d => !files.some(ex => ex.path === d)));
         files.push(...newFiles.map(nf => ({ ...nf, skeleton: true })));
       }

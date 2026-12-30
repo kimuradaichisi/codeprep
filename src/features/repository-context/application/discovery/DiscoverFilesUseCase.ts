@@ -10,6 +10,7 @@ import type {
   DocGraphRelation,
   RecommendationSourcePorts,
 } from '../ports';
+import { createProjectFileList, type ProjectFileList } from '../projectFileList';
 import { ClipboardPathResolver } from './ClipboardPathResolver';
 import { mergeRecommendations } from './MergeRecommendationsUseCase';
 import type { RecommendationRecord, RecommendationSettings, RecommendationSource } from '../../domain/context-pack/Recommendation';
@@ -85,37 +86,30 @@ export class DiscoverFilesUseCase {
   private async appendDependencies(candidates: readonly AnalyzedCandidate[], projects: readonly Project[]): Promise<readonly AnalyzedCandidate[]> {
     const list = [...candidates];
     const visited = new Set<string>(candidates.map(c => c.relativePath));
+    const listFiles = createProjectFileList(this.ports.files);
 
     for (const c of candidates) {
       const project = projects.find(p => p.id === c.projectId);
       if (!project) continue;
-      const content = await this.ports.fileContent.read(project, c.relativePath);
-      if (!content) continue;
-
-      const projectFiles = await this.ports.files.list(project);
-      const deps = await this.ports.dependencyScanner.findDependencies(c.relativePath, content, project.rootPath);
-      for (const dep of deps) {
-        const resolved = await this.resolveWithExtensions(projectFiles, dep);
-        if (resolved && !visited.has(resolved.relativePath)) {
-          visited.add(resolved.relativePath);
-          list.push({ ...createCandidateFile(project.id, resolved.relativePath, ['dependency'], undefined, resolved.size), score: 0 });
-        }
+      for (const dep of await this.dependenciesOf(project, c.relativePath, listFiles)) {
+        if (visited.has(dep.relativePath)) continue;
+        visited.add(dep.relativePath);
+        list.push({ ...createCandidateFile(project.id, dep.relativePath, ['dependency'], undefined, dep.size), score: 0 });
       }
     }
     return list;
   }
 
-  private async resolveWithExtensions(
-    projectFiles: readonly Readonly<{ relativePath: string; size: number }>[],
-    depPath: string
-  ): Promise<Readonly<{ relativePath: string; size: number }> | undefined> {
-    const target = depPath.toLowerCase();
-    const exts = ['.ts', '.tsx', '.js', '.jsx', '.d.ts'];
-    for (const ext of exts) {
-      const match = projectFiles.find(f => f.relativePath.toLowerCase() === `${target}${ext}` || f.relativePath.toLowerCase() === `${target}/index${ext}`);
-      if (match) return match;
-    }
-    return undefined;
+  private async dependenciesOf(
+    project: Project,
+    relativePath: string,
+    listFiles: ProjectFileList
+  ): Promise<readonly Readonly<{ relativePath: string; size: number }>[]> {
+    const content = await this.ports.fileContent.read(project, relativePath);
+    if (!content) return [];
+    const files = await listFiles(project);
+    const deps = await this.ports.dependencyScanner.findDependencies(relativePath, content, files.map(f => f.relativePath));
+    return files.filter(f => deps.includes(f.relativePath));
   }
 
   private async appendDocGraphRelations(

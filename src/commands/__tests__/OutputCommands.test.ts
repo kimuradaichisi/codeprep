@@ -62,7 +62,8 @@ describe('OutputCommands (Context Intelligence & Tab Reuse)', () => {
         promptUseCase: mockPromptUseCase,
         engine: mockEngine,
         fileSystem: mockFileSystem,
-        root: '/root'
+        root: '/root',
+        workspaceRepo: { getAllFiles: vi.fn().mockResolvedValue(['test.ts', 'dep.ts']) }
     });
 
     (vscode.workspace.getConfiguration as any).mockReturnValue({
