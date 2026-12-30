@@ -23,11 +23,12 @@ import { EmbeddingSection } from './EmbeddingSection';
 
 export type SettingsModalProps = Readonly<{
   onClose(): void;
-  onSaved?(settings: LlmSettings): void;
+  onSaved?(settings: LlmSettings, previous: LlmSettings): void;
 }>;
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({ onClose, onSaved }) => {
-  const [settings, setSettings] = useState<LlmSettings>(loadLlmSettings);
+  const [opened] = useState<LlmSettings>(loadLlmSettings);
+  const [settings, setSettings] = useState<LlmSettings>(opened);
   const [testResult, setTestResult] = useState<string | null>(null);
   const [isTesting, setIsTesting] = useState(false);
 
@@ -41,7 +42,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ onClose, onSaved }
 
   const handleSave = () => {
     saveLlmSettings(settings);
-    onSaved?.(settings);
+    onSaved?.(settings, opened);
     onClose();
   };
 

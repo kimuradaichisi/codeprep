@@ -36,12 +36,16 @@ export function loadLlmSettings(): LlmSettings {
 const toPackMode = (value: unknown): PackMode =>
   typeof value === 'string' && isPackMode(value) ? value : DEFAULT_LLM_SETTINGS.defaultPackMode;
 
+// A cleared input is saved as 0, which the output request rejects.
+const toTokenLimit = (value: unknown): number =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : DEFAULT_LLM_SETTINGS.defaultTokenLimit;
+
 function mergeLlmSettings(p: Partial<LlmSettings>): LlmSettings {
   return {
     embeddingEndpoint: p.embeddingEndpoint ?? DEFAULT_LLM_SETTINGS.embeddingEndpoint,
     embeddingModel: p.embeddingModel ?? DEFAULT_LLM_SETTINGS.embeddingModel,
     embeddingDimensions: p.embeddingDimensions ?? DEFAULT_LLM_SETTINGS.embeddingDimensions,
-    defaultTokenLimit: p.defaultTokenLimit ?? DEFAULT_LLM_SETTINGS.defaultTokenLimit,
+    defaultTokenLimit: toTokenLimit(p.defaultTokenLimit),
     defaultPackMode: toPackMode(p.defaultPackMode),
     defaultFormat: p.defaultFormat ?? DEFAULT_LLM_SETTINGS.defaultFormat,
   };

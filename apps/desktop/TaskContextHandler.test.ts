@@ -39,6 +39,7 @@ describe('TaskContextHandler', () => {
     expect(result.content).toBeDefined();
     expect(result.resolvedStrategy).toBeDefined();
     expect(result.warnings).toEqual([]);
+    expect(result.candidates.map(c => c.size)).toEqual(result.candidates.map(() => 100));
   });
 
   it('throws error when project does not exist', async () => {
