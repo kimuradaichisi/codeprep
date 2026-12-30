@@ -20,6 +20,7 @@ All notable changes to this project will be documented in this file.
 - fix(desktop): Settings の保存では、既定値を変えた項目だけを出力形式と Pack mode の欄に反映するようにした。保存済みの既定値は起動時にも反映する（復元した出力形式がある場合はそちらを使う）（#45）。
 - fix(desktop): 貼り付けからの選択、テストの追加、関連ファイルの追加、選択セットの読み込みの通知を、選択を変えた後に残さないようにした（#50）。
 - fix(build): `cli:verify-install` が、検証の前に CLI を現在のソースからビルドし、tarball を一時フォルダーに作るようにした（#56）。以前は未ビルドだと失敗し、古いビルドがあるとそれを検証して合格し、失敗すると `.tgz` が残った。
+- chore(harness): `verify:scope` と `verify:final` でテストが失敗したとき、失敗したテストの名前と理由を表示するようにした。省略した場合はそのことも表示する（#57）。
 
 ## [0.10.0] - 2026-12-29
 
