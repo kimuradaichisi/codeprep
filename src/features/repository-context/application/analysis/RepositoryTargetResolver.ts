@@ -93,13 +93,13 @@ function scoreDeclarationLine(line: string, target: string, isTest: boolean): nu
   const trimmed = line.trim();
   if (/^(?:import|from|require)\b/.test(trimmed)) return 0;
 
-  const exportDecl = new RegExp(`^export\\s+(?:default\\s+)?(?:declare\\s+)?(?:async\\s+)?(?:function\\*?|class|interface|type|const|let|var|enum)\\s+${target}\\b`);
+  const exportDecl = new RegExp(`^export\\s+(?:default\\s+)?(?:declare\\s+)?(?:async\\s+)?(?:function\\*?|(?:abstract\\s+)?class|interface|type|const|let|var|enum)\\s+${target}\\b`);
   const exportConst = new RegExp(`^export\\s+const\\s+${target}\\s*=`);
   if (exportDecl.test(trimmed) || exportConst.test(trimmed)) {
     return isTest ? 50 : 100;
   }
 
-  const localDecl = new RegExp(`^(?:async\\s+)?(?:function\\*?|class|interface|type|const|let|var|enum|def|fn)\\s+${target}\\b`);
+  const localDecl = new RegExp(`^(?:async\\s+)?(?:function\\*?|(?:abstract\\s+)?class|interface|type|const|let|var|enum|def|fn)\\s+${target}\\b`);
   const localConst = new RegExp(`^(?:const|let|var)\\s+${target}\\s*=`);
   if (localDecl.test(trimmed) || localConst.test(trimmed)) {
     return isTest ? 40 : 80;
