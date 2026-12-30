@@ -105,6 +105,7 @@ CLI は終了コードを一意に標準化し、エージェントがプログ�
   }
 }
 ```
+`AMBIGUOUS_SYMBOL` では、任意の項目 `error.candidates`（`path` と、分かれば `line`）に候補が入ります。
 `suggestedAction` は次の操作の手がかりです。CLI コマンドの例のほか、`Specify the declaring file with --file.` のような文章の場合があります。
 
 ### テキスト検索（ripgrep）の警告と状態
