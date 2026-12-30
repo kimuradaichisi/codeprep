@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### 変更内容
+- feat(analysis): `impact` のシンボル指定で、調べた範囲が直接の参照元に限られることを `warnings`（`ANALYSIS_SCOPE_LIMITED`）で知らせるようにした。`ClassName.methodName` でメソッドを指定できるようにした（CLI と MCP。`inspect` / `related` は変えていない）（#42）。
+
 ## [0.10.0] - 2026-12-29
 
 ### 利用者向けの要約
