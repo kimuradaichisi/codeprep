@@ -52,7 +52,7 @@ describe('impact: symbol scope warning', () => {
     const result = await impact('OrderService');
 
     expect(scopeOf(result.warnings)).toEqual([
-      'ANALYSIS_SCOPE_LIMITED: Symbol impact covers direct references only; dependents of the 2 referencing files were not searched. Run impact on those files or on the functions in them that use the symbol.',
+      'ANALYSIS_SCOPE_LIMITED: Symbol impact covers direct references from other files only; uses inside the declaring file and dependents of the 2 referencing files were not searched. Run impact on those files, on the declaring file, or on the functions in them that use the symbol.',
     ]);
   });
 
@@ -62,11 +62,26 @@ describe('impact: symbol scope warning', () => {
     expect(scopeOf(result.warnings)[0]).toContain('the at least 2 referencing files');
   });
 
-  it('has none without a referencing file or for a file target', async () => {
-    const alone = await impact('OrderService', { [SERVICE]: SOURCE });
+  it('warns even when no other file references the symbol', async () => {
+    const result = await impact('OrderService', { [SERVICE]: SOURCE });
+
+    expect(result.impactCandidates).toEqual([]);
+    expect(scopeOf(result.warnings)).toEqual([
+      'ANALYSIS_SCOPE_LIMITED: Symbol impact covers direct references from other files only, and none were found; uses inside the declaring file and their dependents were not searched. Run impact on the declaring file or on the functions in it that use the symbol.',
+    ]);
+  });
+
+  it('does not claim that nothing was found after a failed search', async () => {
+    const files = { [SERVICE]: SOURCE };
+    const warning = scopeOf((await impact('OrderService', files, true)).warnings)[0];
+
+    expect(warning).toContain('the search for them was incomplete');
+    expect(warning).not.toContain('none were found');
+  });
+
+  it('has none for a file target', async () => {
     const file = await new AnalyzeImpactUseCase(portsFor(BASE)).execute({ targetType: 'file', target: SERVICE });
 
-    expect(scopeOf(alone.warnings)).toEqual([]);
     expect(scopeOf(file.warnings)).toEqual([]);
   });
 });
@@ -83,7 +98,7 @@ describe('impact: method target', () => {
   it('warns about name matching even without any reference', async () => {
     const result = await impact('OrderService.cancel', { [SERVICE]: SOURCE });
 
-    expect(scopeOf(result.warnings)[0]).toContain('the 0 referencing files');
+    expect(scopeOf(result.warnings)[0]).toContain('none were found');
   });
 
   it('rejects a method the class does not declare', async () => {
