@@ -8,6 +8,7 @@ import type {
 import type {
   AnalysisWarning,
   FileContentPort,
+  FileHeadPort,
   ProjectFilePort,
   ProjectRegistryPort,
   RipgrepPort,
@@ -40,5 +41,7 @@ export type DiscoverEntryPointCandidatesPorts = Readonly<{
   files: ProjectFilePort;
   ripgrep?: RipgrepPort;
   fileContent?: FileContentPort;
+  /** Without it there is no full-text search. */
+  fileHead?: FileHeadPort;
   customSources?: readonly EntryPointCandidateSource[];
 }>;

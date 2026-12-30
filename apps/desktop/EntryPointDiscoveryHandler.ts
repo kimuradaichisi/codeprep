@@ -1,4 +1,5 @@
 // apps/desktop/EntryPointDiscoveryHandler.ts
+import { readProjectFileHead } from '../../src/features/repository-context/infrastructure/filesystem/ProjectFileContentReader';
 import { DiscoverEntryPointCandidatesUseCase } from '../../src/features/repository-context/application/discovery/DiscoverEntryPointCandidatesUseCase';
 import type { DiscoverEntryPointCandidatesPorts } from '../../src/features/repository-context/application/discovery/entryPointCandidatePorts';
 import type { ProjectRegistryStore } from '../../src/features/repository-context/infrastructure/filesystem/ProjectRegistryStore';
@@ -72,6 +73,7 @@ export const createDiscoveryPorts = (
   files: services.files,
   ripgrep: services.ripgrep,
   fileContent: services.fileContent,
+  fileHead: { readHead: readProjectFileHead },
 });
 
 export const createEnrichmentPorts = (
