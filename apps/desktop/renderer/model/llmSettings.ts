@@ -36,9 +36,12 @@ export function loadLlmSettings(): LlmSettings {
 const toPackMode = (value: unknown): PackMode =>
   typeof value === 'string' && isPackMode(value) ? value : DEFAULT_LLM_SETTINGS.defaultPackMode;
 
-// A cleared input is saved as 0, which the output request rejects.
+// The output request rejects a limit that is not a positive number (a cleared input reads as 0).
+export const isValidTokenLimit = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0;
+
 const toTokenLimit = (value: unknown): number =>
-  typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : DEFAULT_LLM_SETTINGS.defaultTokenLimit;
+  isValidTokenLimit(value) ? value : DEFAULT_LLM_SETTINGS.defaultTokenLimit;
 
 function mergeLlmSettings(p: Partial<LlmSettings>): LlmSettings {
   return {

@@ -16,6 +16,7 @@ All notable changes to this project will be documented in this file.
 - fix(analysis): Desktop の出力と VSCode 拡張の「依存関係の自動含め」、候補探索、`context prepare` の `evidence` でも、依存先を実在のファイルに解決するようにした（#20）。拡張子のない指定や `index`、`.js` 指定の TypeScript を取り込み、解析対象の外を指す指定から同名の無関係なファイルを取り込まない。`evidence` の `relatedPath` は実在のファイルだけになるため、依存の点数と候補の順位が変わる場合がある。
 - fix(analysis): `inspect` / `related` / `impact` のシンボル指定で、`abstract class` の宣言が見つからない問題を直した（#51）。
 - fix(analysis): `impact` のメソッド指定が、1 行で書いたクラスの後ろにある呼び出しをメソッドと認める問題を直した（#55）。
+- fix(desktop): Settings で既定トークン上限を空、0、負の値にすると、理由を表示して保存できないようにした（#49）。以前は上限が 0 になり、出力を生成できなかった。
 
 ## [0.10.0] - 2026-12-29
 
