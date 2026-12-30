@@ -1,6 +1,7 @@
 import { existsSync } from 'fs';
 import type {
   AnalysisWarning,
+  RipgrepOutput,
   RipgrepPort,
   RipgrepResult,
 } from '../../application/ports';
@@ -9,7 +10,7 @@ import { runGit } from '../../../../shared/infrastructure/git/safeGit';
 import { createExclusion } from '../../../../shared/filesystem/projectExclusion';
 import { resolveExecutable } from '../../../../shared/infrastructure/process/resolveExecutable';
 import { spawnProcess, type ProcessOutput } from '../../../../shared/infrastructure/process/spawnProcess';
-import { parseRipgrepJson } from './RipgrepJsonParser';
+import { parseRipgrepFiles, parseRipgrepJson } from './RipgrepJsonParser';
 
 export type { ProcessOutput };
 
@@ -25,11 +26,17 @@ export class RipgrepClient implements RipgrepPort {
     private readonly excludes: readonly string[] = [],
   ) {}
 
-  public async search(project: Project, query: string, contextLines: number): Promise<RipgrepResult> {
+  public async search(
+    project: Project,
+    query: string,
+    contextLines: number,
+    report: RipgrepOutput = 'lines',
+  ): Promise<RipgrepResult> {
     try {
       const excludes = [...this.excludes, ...(project.excludePatterns ?? [])];
-      const output = await this.runner.run('rg', rgArgs(query, contextLines, excludes), project.rootPath);
-      return await leaveOutExcluded(project, toRipgrepResult(project, output));
+      const args = rgArgs(query, reportArgs(report, contextLines), excludes);
+      const output = await this.runner.run('rg', args, project.rootPath);
+      return await leaveOutExcluded(project, toRipgrepResult(project, output, report));
     } catch (error) {
       // spawn also reports ENOENT when the working directory does not exist; rg is not missing then.
       const missing = isMissingRgError(error) && existsSync(project.rootPath);
@@ -39,23 +46,25 @@ export class RipgrepClient implements RipgrepPort {
   }
 }
 
+const reportArgs = (report: RipgrepOutput, contextLines: number): readonly string[] =>
+  report === 'files' ? ['--files-with-matches', '--null'] : ['--json', '--context', String(contextLines)];
+
 const rgArgs = (
   query: string,
-  contextLines: number,
+  report: readonly string[],
   excludes: readonly string[],
 ): readonly string[] => [
-  '--json',
-  '--context',
-  String(contextLines),
+  ...report,
   '--hidden',
   ...excludes.flatMap(exclude => ['--glob', `!${exclude}`]),
   '--',
   query,
 ];
 
-const toRipgrepResult = (project: Project, output: ProcessOutput): RipgrepResult => {
-  if (output.exitCode <= 1) return { matches: parseRipgrepJson(output.stdout) };
-  return { matches: [], warning: rgFailureWarning(project) };
+const toRipgrepResult = (project: Project, output: ProcessOutput, report: RipgrepOutput): RipgrepResult => {
+  if (output.exitCode > 1) return { matches: [], warning: rgFailureWarning(project) };
+  const parse = report === 'files' ? parseRipgrepFiles : parseRipgrepJson;
+  return { matches: parse(output.stdout) };
 };
 
 // rg has its own idea of what to skip (--hidden reads .env), so the shared judge has the last word.

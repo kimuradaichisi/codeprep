@@ -51,12 +51,13 @@ const groupLinesByPath = (
   lines: readonly ParsedLine[],
   platform: NodeJS.Platform,
 ): Map<string, readonly SourceLine[]> => {
-  const map = new Map<string, readonly SourceLine[]>();
+  const map = new Map<string, SourceLine[]>();
   for (const item of lines) {
     const relativePath = toListingPath(item.relativePath, platform);
+    // Appended in place: copying the list for every line takes quadratic time in a file with many matches.
     const current = map.get(relativePath) ?? [];
-    const next = item.sourceLine ? [...current, item.sourceLine] : current;
-    map.set(relativePath, next);
+    if (item.sourceLine) current.push(item.sourceLine);
+    map.set(relativePath, current);
   }
   return map;
 };
@@ -73,3 +74,11 @@ export const parseRipgrepJson = (
   return sortMatchesByPath(matches);
 };
 
+
+/** Output of `rg --files-with-matches --null`: one path after another, each ended by NUL. */
+export const parseRipgrepFiles = (
+  output: string,
+  platform: NodeJS.Platform = process.platform,
+): readonly RipgrepMatch[] => sortMatchesByPath(
+  output.split('\0').filter(Boolean).map((path) => ({ relativePath: toListingPath(path, platform) })),
+);

@@ -2,7 +2,7 @@
  * Copyright 2026 CodePrep Contributors
  */
 import type { Project } from '../../domain/Project';
-import type { AnalysisWarning, AnalysisWarningKind, RipgrepPort, RipgrepResult } from '../ports';
+import type { AnalysisWarning, AnalysisWarningKind, RipgrepOutput, RipgrepPort, RipgrepResult } from '../ports';
 
 /** Records search warnings of one execution, one entry per kind. Create a new instance per execute. */
 export class RipgrepWarningCollector implements RipgrepPort {
@@ -10,9 +10,14 @@ export class RipgrepWarningCollector implements RipgrepPort {
 
   public constructor(private readonly inner: RipgrepPort) {}
 
-  public async search(project: Project, query: string, contextLines: number): Promise<RipgrepResult> {
+  public async search(
+    project: Project,
+    query: string,
+    contextLines: number,
+    output?: RipgrepOutput
+  ): Promise<RipgrepResult> {
     try {
-      const result = await this.inner.search(project, query, contextLines);
+      const result = await this.inner.search(project, query, contextLines, output);
       this.record(result.warning);
       return result;
     } catch (error) {
