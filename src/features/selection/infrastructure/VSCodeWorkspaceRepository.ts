@@ -4,6 +4,7 @@
 import * as vscode from 'vscode';
 import { getRelativePath, normalizePath } from '../../../utils/path';
 import { WorkspaceExcludeProvider } from './WorkspaceExcludeProvider';
+import type { IsExcluded } from '../../../shared/filesystem/projectExclusion';
 
 /**
  * VSCode ワークスペースのファイル検索を担当するクラス
@@ -25,15 +26,16 @@ export class VSCodeWorkspaceRepository {
     return this.findIncluded(pattern);
   }
 
-  public async getAllFiles(): Promise<string[]> {
+  /** A caller that already built the filter passes it, so that git is asked once. */
+  public async getAllFiles(isExcluded?: IsExcluded): Promise<string[]> {
     const pattern = this.rootUri ? new vscode.RelativePattern(this.rootUri, '**/*') : '**/*';
-    return this.findIncluded(pattern);
+    return this.findIncluded(pattern, isExcluded);
   }
 
-  private async findIncluded(pattern: vscode.GlobPattern): Promise<string[]> {
+  private async findIncluded(pattern: vscode.GlobPattern, known?: IsExcluded): Promise<string[]> {
     const exclude = await this.excludeProvider.getExcludePattern();
     const uris = await vscode.workspace.findFiles(pattern, exclude);
-    const isIgnored = await this.excludeProvider.getIgnoreFilter();
+    const isIgnored = known ?? (await this.excludeProvider.getIgnoreFilter());
     return uris.map((uri) => this.toRelativePath(uri)).filter((file) => !isIgnored(file));
   }
 

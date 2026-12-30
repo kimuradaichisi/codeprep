@@ -7,7 +7,7 @@ import { GitWatcher } from '../selection/infrastructure/GitWatcher';
 import { FileIconService } from './domain/FileIconService';
 import { FileIconType } from './domain/FileIconType';
 import { IFileSystem } from '../../shared/domain/IFileSystem';
-import { TreeConfigLoader, TreeConfig } from './TreeConfigLoader';
+import { loadTreeExclusion, type IsHidden } from './TreeConfigLoader';
 import { DirectoryCache } from './domain/DirectoryCache';
 
 export interface FileTreeOptions {
@@ -21,9 +21,8 @@ export class FileTreeProvider implements vscode.TreeDataProvider<FileNode> {
     private watcher: vscode.FileSystemWatcher | undefined;
     private workspaceRoot: string | undefined;
     private expandAll = false;
-    private config: TreeConfig = { excludePatterns: [], excludedDirNames: new Set(), hideExcludedDirectories: false, useGitignore: true };
+    private exclusion: Promise<IsHidden> = Promise.resolve(() => false);
     private readonly iconService = new FileIconService();
-    private readonly configLoader: TreeConfigLoader;
     private readonly directoryCache = new DirectoryCache();
     private refreshTimer: NodeJS.Timeout | undefined;
     private readonly gitWatcher?: GitWatcher;
@@ -44,7 +43,6 @@ export class FileTreeProvider implements vscode.TreeDataProvider<FileNode> {
             this.gitWatcher = optionsOrWatcher.gitWatcher;
             this.rootUri = optionsOrWatcher.rootUri;
         }
-        this.configLoader = new TreeConfigLoader(fileSystem, () => this._onDidChangeTreeData.fire());
         this.reloadConfig();
         this.updateWatcher();
     }
@@ -58,7 +56,7 @@ export class FileTreeProvider implements vscode.TreeDataProvider<FileNode> {
     }
 
     private reloadConfig(): void {
-        this.config = this.configLoader.load(this.workspaceRoot);
+        this.exclusion = loadTreeExclusion(this.workspaceRoot, this.rootUri);
     }
 
     public setRoot(root: string | undefined, rootUri?: vscode.Uri): void {
@@ -198,9 +196,10 @@ export class FileTreeProvider implements vscode.TreeDataProvider<FileNode> {
     private async fetchNodes(folderPath: string, parent?: FileNode): Promise<FileNode[]> {
         const entries = await this.readDirectoryCached(folderPath);
         if (!entries) return [];
+        const isHidden = await this.exclusion;
         const nodes: FileNode[] = [];
         for (const [name, isDir] of entries) {
-            const node = this.createNodeIfIncluded(folderPath, name, isDir, parent);
+            const node = this.createNodeIfIncluded(isHidden, { folderPath, name, isDir, parent });
             if (node) nodes.push(node);
         }
         return nodes;
@@ -215,23 +214,16 @@ export class FileTreeProvider implements vscode.TreeDataProvider<FileNode> {
         return result.value;
     }
 
-    private createNodeIfIncluded(folderPath: string, name: string, isDir: boolean, parent?: FileNode): FileNode | null {
-        if (this.isExcludedDirectory(name, isDir)) return null;
+    private createNodeIfIncluded(
+        isHidden: IsHidden,
+        entry: Readonly<{ folderPath: string; name: string; isDir: boolean; parent?: FileNode }>
+    ): FileNode | null {
+        const { folderPath, name, isDir, parent } = entry;
         const relPath = this.buildRelativePath(name, parent);
-        if (this.isExcludedByPattern(relPath)) return null;
+        if (isHidden(relPath, isDir)) return null;
         const fullPath = this.buildFullPath(folderPath, name, parent);
         const nodeUri = this.resolveNodeUri(fullPath, relPath);
         return new FileNode({ label: name, fullPath, relativePath: relPath, isDirectory: isDir, uri: nodeUri });
-    }
-
-    private isExcludedDirectory(name: string, isDir: boolean): boolean {
-        if (!isDir) return false;
-        if (this.config.hideExcludedDirectories && this.config.excludedDirNames.has(name)) return true;
-        return false;
-    }
-
-    private isExcludedByPattern(relPath: string): boolean {
-        return this.config.excludePatterns.some(p => p.match(relPath));
     }
 
     private buildRelativePath(name: string, parent?: FileNode): string {
