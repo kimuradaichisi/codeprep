@@ -126,7 +126,13 @@ export const initialWorkspaceState: WorkspaceState = {
 };
 
 // Applied once at startup, so a value changed while working is not overwritten.
-export const createInitialWorkspaceState = (): WorkspaceState => ({
-  ...initialWorkspaceState,
-  tokenLimit: loadLlmSettings().defaultTokenLimit,
-});
+// A restored session, which is applied later, takes precedence over these defaults.
+export const createInitialWorkspaceState = (): WorkspaceState => {
+  const settings = loadLlmSettings();
+  return {
+    ...initialWorkspaceState,
+    tokenLimit: settings.defaultTokenLimit,
+    format: settings.defaultFormat,
+    packMode: settings.defaultPackMode,
+  };
+};

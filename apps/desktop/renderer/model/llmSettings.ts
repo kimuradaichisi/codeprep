@@ -43,6 +43,9 @@ export const isValidTokenLimit = (value: unknown): value is number =>
 const toTokenLimit = (value: unknown): number =>
   isValidTokenLimit(value) ? value : DEFAULT_LLM_SETTINGS.defaultTokenLimit;
 
+const toFormat = (value: unknown): ContextOutputFormat =>
+  value === 'markdown' || value === 'xml' || value === 'json' ? value : DEFAULT_LLM_SETTINGS.defaultFormat;
+
 function mergeLlmSettings(p: Partial<LlmSettings>): LlmSettings {
   return {
     embeddingEndpoint: p.embeddingEndpoint ?? DEFAULT_LLM_SETTINGS.embeddingEndpoint,
@@ -50,7 +53,7 @@ function mergeLlmSettings(p: Partial<LlmSettings>): LlmSettings {
     embeddingDimensions: p.embeddingDimensions ?? DEFAULT_LLM_SETTINGS.embeddingDimensions,
     defaultTokenLimit: toTokenLimit(p.defaultTokenLimit),
     defaultPackMode: toPackMode(p.defaultPackMode),
-    defaultFormat: p.defaultFormat ?? DEFAULT_LLM_SETTINGS.defaultFormat,
+    defaultFormat: toFormat(p.defaultFormat),
   };
 }
 
