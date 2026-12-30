@@ -25,13 +25,18 @@ function getSpread(candidates: readonly EnrichedEntryPointCandidate[]): number {
   return dirs.size;
 }
 
+// The list is not in the order of `score`, so the rival is the best score below the first, not the second entry.
+function rivalScore(candidates: readonly EnrichedEntryPointCandidate[]): number {
+  return Math.max(0, ...candidates.slice(1).map((c) => c.candidate.score));
+}
+
 function extractFeatures(candidates: readonly EnrichedEntryPointCandidate[]): ExtractedFeatures {
-  const [top1, top2] = candidates;
+  const [top1] = candidates;
   const reasons = top1?.candidate.reasons ?? [];
   return {
     count: candidates.length,
     top1Score: top1?.candidate.score ?? 0,
-    scoreGap: (top1?.candidate.score ?? 0) - (top2?.candidate.score ?? 0),
+    scoreGap: (top1?.candidate.score ?? 0) - rivalScore(candidates),
     top1Support: top1?.supportScore ?? 0,
     hasExact: reasons.includes('exactFilenameMatch') || reasons.includes('filenameMatch'),
     hasSymbol: reasons.includes('symbolLikeMatch'),
