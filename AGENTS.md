@@ -105,3 +105,15 @@ CodePrep プロジェクトにおける開発実行、検証、品質Gateは、�
   - 改修対象箇所が自明でない場合は、手動の広範探索を行う前に必ず `CLAUDE.md` の指示に従い `npm run context -- --task "<task>"` を実行して CodePrep 自身の推薦・コンテキストを活用すること（Dogfooding）。
   - 出力結果は調査の道標として扱い、候補・Evidence を直接確認した上で実装・変更を行うこと。明確な単一ファイル修正など対象が自明な場合は機械的に実行せず直接作業すること。
   - MCP（`codeprep_discover_entry_points`）利用時: Context Confidence が HIGH → `strategy: "fast"`、MEDIUM → `"standard"`、LOW → 候補とEvidenceを確認のうえ `"expanded"`。自明なタスクでは MCP を呼ばない。
+
+## 8. Team Roles
+Redmine のチケットで作業する前に [.agents/TEAM_ROLES.md](file:///D:/git/codeprep/.agents/TEAM_ROLES.md) を読むこと。オーナーが直接指示した作業は、その指示を優先する。
+- **役割は Redmine の認証ユーザーで決まる。** 確認できなければ作業せずに報告する。
+  - **オーナー（人間）:** 目的・優先順位・重要な仕様変更・リリースを決める。
+  - **claude-pm:** 計画・設計・起票・割当・完了判定を行う。製品コードを変更しない。
+  - **claude-dev:** 担当チケットの実装とテストを行う。受入条件を変えず、自分の実装を合格と判定しない。
+  - **claude-qa:** 独立検証と合否判定を行う。製品コードを修正せず、DEV の報告だけで合格にしない。
+- 作業要求・担当・進捗の正本は Redmine とする。担当外の作業はせず、見つけた問題は起票する。
+- 不明点は推測で確定せず PM に確認する。目的や仕様に関わるものは、PM がオーナーに確認する。
+- 並列作業では git worktree を分ける。
+- commit は担当チケットの範囲内で行ってよい。`master` への merge は QA の合格後に PM が行う。push とリリースにはオーナーの承認が必要。
