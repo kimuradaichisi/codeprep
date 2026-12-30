@@ -75,6 +75,5 @@ async function expectGitEntries(repository: string, root: string): Promise<void>
   git(root, 'add', '-f', ...SENSITIVE_ROOT);
   git(repository, 'commit', '-qm', 'all');
   const committed = (await new GitHistoryReader().getCommitPaths(project, 'HEAD')).paths;
-  const prefix = repository === root ? '' : 'sub/';
-  expect([...committed].sort(), 'git commit').toEqual(INCLUDED.map((file) => prefix + file));
+  expect([...committed].sort(), 'git commit').toEqual(INCLUDED);
 }

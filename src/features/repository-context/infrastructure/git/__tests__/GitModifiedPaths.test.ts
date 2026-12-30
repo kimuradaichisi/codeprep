@@ -40,4 +40,19 @@ describe('modified paths from a real repository', () => {
   it('answers relative to an opened folder below the repository root', async () => {
     expect(await modified('pkg')).toEqual(['logs/keep.log', 'src/plain.ts']);
   });
+
+  it('gets recent paths relative to the opened folder, and none from outside', async () => {
+    const metadata = await new GitMetadataClient().getMetadata({ id: 'p', name: 'P', rootPath: join(root, 'pkg') });
+
+    expect(metadata.recentPaths).toEqual(['src/plain.ts']);
+  });
+
+  it('reports the changed files of a repository without a commit, with no warning', async () => {
+    await rm(join(root, '.git'), { recursive: true, force: true });
+    git('init', '-q');
+
+    const metadata = await new GitMetadataClient().getMetadata({ id: 'p', name: 'P', rootPath: join(root, 'pkg') });
+
+    expect(metadata).toEqual({ modifiedPaths: expect.arrayContaining(['src/plain.ts']), recentPaths: [] });
+  });
 });

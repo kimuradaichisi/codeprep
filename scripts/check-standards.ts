@@ -2,6 +2,7 @@ import * as ts from 'typescript';
 import * as fs from 'node:fs';
 import { execSync } from 'node:child_process';
 import { globSync } from 'glob';
+import { reportConflictMarkers } from './check-conflict-markers';
 
 const CONFIG = {
     maxFileLines: 300,
@@ -116,7 +117,8 @@ function resolveTargetFiles(): string[] {
 
 const targetFiles = resolveTargetFiles();
 console.log(`Checking code standards (${targetFiles.length} files)...`);
-const totalViolations = targetFiles.reduce((sum, file) => sum + analyzeFile(file), 0);
+// Conflict markers are looked for in every tracked file, whatever the targets are.
+const totalViolations = targetFiles.reduce((sum, file) => sum + analyzeFile(file), reportConflictMarkers());
 console.log('Standards check completed.');
 if (totalViolations > 0) {
     process.exitCode = 1;

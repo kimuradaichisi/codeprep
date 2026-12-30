@@ -22,8 +22,12 @@ describe('scope verification', () => {
     expect(scopeGates(scope)).toHaveLength(3);
   });
 
-  it.each(['docs', 'package'] as const)('%s runs its own command only', (scope) => {
-    expect(scopeGates(scope)).toHaveLength(1);
+  it('package runs its own command only', () => {
+    expect(scopeGates('package')).toHaveLength(1);
+  });
+
+  it('docs also looks for conflict markers', () => {
+    expect(scopeGates('docs').map((gate) => gate.name)).toEqual(['conflict-markers', 'cli:docs:check']);
   });
 
   it.each(['lint', 'check-types', 'cli:test'])('fails and names the gate when %s fails', (script) => {

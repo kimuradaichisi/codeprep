@@ -73,19 +73,19 @@ describe('GitMetadataClient', () => {
 
     const result = await client.getMetadata(project);
 
-    expect(result).toMatchObject({ modifiedPaths: [], recentPaths: [], warning: { kind: 'gitFailure' } });
+    expect(result).toMatchObject({ modifiedPaths: [], recentPaths: ['README.md'], warning: { kind: 'gitFailure' } });
   });
 
   it('returns a gitFailure warning when log fails but status succeeds', async () => {
     const client = new GitMetadataClient(runner(async (_command, args) => ({
-      stdout: args.includes('log') ? '' : gitStatusSingleOutput,
+      stdout: args.includes('log') ? '' : args.includes('status') ? gitStatusSingleOutput : '',
       stderr: gitFailureOutput,
       exitCode: args.includes('log') ? 128 : 0,
     })));
 
     const result = await client.getMetadata(project);
 
-    expect(result).toMatchObject({ modifiedPaths: [], recentPaths: [], warning: { kind: 'gitFailure' } });
+    expect(result).toMatchObject({ modifiedPaths: ['src/app.ts'], recentPaths: [], warning: { kind: 'gitFailure' } });
   });
 });
 

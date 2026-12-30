@@ -8,6 +8,11 @@ All notable changes to this project will be documented in this file.
 - chore!: VSCode 拡張を提供対象から外し、コード、テスト、設定、拡張だけが使う依存を削除した（#70）。提供するのは CLI、MCP、Desktop。拡張にだけあった、AI の回答をパッチとして確認して適用する機能（スマートパッチ、一括適用、省略の補完）と、その前後の Git の準備はなくなる。拡張を含む最後の版は v0.11.0 で、`git checkout v0.11.0` で取り出せる。
 - chore!: CLI のパッケージ名を `codeprep-vscode` から `codeprep` に変えた（#70）。以前の版を入れている場合は、同じ `codeprep` コマンドが重なるため、先に `npm uninstall -g codeprep-vscode` を実行してから、新しい tarball をインストールする。
 - fix(cli,mcp): テキスト検索で除外する名前を、共通の一覧にそろえた（#70）。`dist`、`out`、`node_modules`、`.codeprep`、`codeprep-output` という名前の「ファイル」が検索に出るようになる。同じ名前のフォルダーは、これまでどおり除外する。
+- fix(desktop): commit のないリポジトリでも、「Git diff」に変更ファイルが出るようにした（#73）。変更と履歴の一方が読めないときも、読めたほうは使う。下位フォルダーを開いた場合の最近の変更は、開いたフォルダーからのパスになる。
+- fix(desktop): 下位フォルダーを開いた場合の「Git commit」と、一緒に変更した文書の推薦が、開いたフォルダーからのパスを返すようにした（#74）。外のファイルは出さない。注釈付きタグを指定しても、タグの説明文が候補に混ざらない。
+- fix(analysis): 一緒に変更された文書の推薦（Git co-change）が、実際の Git では常に 0 件だった問題を直した（#77）。Desktop の「Git co-change」、候補の根拠、CLI と MCP の `impact` の結果と、候補の点数や順位が変わる。
+- fix(desktop): 「Git commit」に注釈付きタグを指定すると、タグの説明がファイル名として候補に出る問題を直した（#78）。範囲の指定（`A..B`）は、これまでどおり使える。
+- chore(harness): `lint:standards` と `verify:docs` が、Git で管理しているファイルに残った衝突の印を検出して失敗するようにした（#72）。
 
 ## [0.11.0] - 2026-12-30
 
