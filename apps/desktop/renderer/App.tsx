@@ -11,6 +11,7 @@ import { ProjectPanel } from './components/ProjectPanel';
 import { SearchPanel } from './components/SearchPanel';
 import { FileViewerModal } from './components/FileViewerModal';
 import { SettingsModal } from './components/SettingsModal';
+import { applyChangedDefaults } from './hooks/applyChangedDefaults';
 import { HelpModal } from './components/HelpModal';
 import { createFallbackDesktopApi } from '../testUtils/mockDesktopApi';
 
@@ -45,14 +46,7 @@ export const App = ({ api = defaultApi() }: AppProps) => {
       {isSettingsOpen && (
         <SettingsModal
           onClose={() => setIsSettingsOpen(false)}
-          onSaved={(settings, previous) => {
-            // Saving other settings must not overwrite the Tokens value being worked with.
-            if (settings.defaultTokenLimit !== previous.defaultTokenLimit) {
-              workspace.outputPanel.setTokenLimit(settings.defaultTokenLimit);
-            }
-            workspace.outputPanel.setFormat(settings.defaultFormat);
-            workspace.outputPanel.setPackMode(settings.defaultPackMode);
-          }}
+          onSaved={(settings, previous) => applyChangedDefaults(settings, previous, workspace.outputPanel)}
         />
       )}
       {isHelpOpen && (
