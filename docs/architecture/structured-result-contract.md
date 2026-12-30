@@ -230,7 +230,7 @@ ANALYSIS_SCOPE_LIMITED: Symbol impact covers direct references from other files 
 - **メソッドの指定**: `impact` は `ClassName.methodName` をシンボルとして受け付けます（`inspect` と `related` は対象外です）。`target.name` は指定した形、`target.kind` は `method`、`target.location` はメソッドの宣言の行です。
   - 同名のクラスが複数ある場合は `AMBIGUOUS_SYMBOL` で、候補のパスを示すため（6 章）、`--file`（MCP は `file`）で選びます。クラスまたはメソッドの宣言がない場合は `TARGET_NOT_FOUND` です。メソッド名だけの指定も `TARGET_NOT_FOUND` です。
   - クラスを参照し、`.methodName` も含むファイルは `method-call`（100 点）、`.methodName` だけを含むファイルは `method-name-match`（35 点）です。クラスだけを参照するファイルは、クラス指定と同じ扱いです。
-  - 次の宣言は見つからず `TARGET_NOT_FOUND` になります: 1 行で書いたクラス内のメソッド、型注釈付きの関数プロパティ（`run: () => void = ...`）、型引数を複数行に書いたメソッド。
+  - 次の宣言は見つからず `TARGET_NOT_FOUND` になります: 1 行で書いたクラス内のメソッド、型注釈付きの関数プロパティ（`run: () => void = ...`）、型引数を複数行に書いたメソッド、開き括弧 `{` を次の行に書くクラスのメソッド、クラスの宣言と同じ字下げの閉じ括弧 `}` がクラスの途中にある場合の、その行より後のメソッド。
   - `.methodName` は名前で探すため、別のクラスの同名メソッドが混ざることがあります。上の警告の末尾に `Method references are matched by name, so files that use a same-named method of another class may be included.` を加えます。
 
 ---
