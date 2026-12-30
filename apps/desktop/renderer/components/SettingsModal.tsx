@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import {
   DEFAULT_LLM_SETTINGS,
+  isValidTokenLimit,
   loadLlmSettings,
   saveLlmSettings,
   testEmbeddingConnection,
@@ -40,6 +41,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ onClose, onSaved }
     setTestResult(ok ? 'Connected successfully to Ollama!' : 'Connection failed. Ensure Ollama is running.');
   };
 
+  const canSave = isValidTokenLimit(settings.defaultTokenLimit);
+
   const handleSave = () => {
     saveLlmSettings(settings);
     onSaved?.(settings, opened);
@@ -66,7 +69,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ onClose, onSaved }
           <button onClick={() => setSettings(DEFAULT_LLM_SETTINGS)} style={secondaryBtnStyle}>Reset Defaults</button>
           <div style={{ display: 'flex', gap: '8px' }}>
             <button onClick={onClose} style={secondaryBtnStyle}>Cancel</button>
-            <button className="primary-button" onClick={handleSave} style={{ padding: '5px 14px' }}>Save Settings</button>
+            <button className="primary-button" onClick={handleSave} disabled={!canSave} style={{ padding: '5px 14px' }}>Save Settings</button>
           </div>
         </div>
       </div>
@@ -89,7 +92,13 @@ const ContextDefaultsSection: React.FC<{
           step="1000"
           value={settings.defaultTokenLimit}
           onChange={(e) => onChange((prev) => ({ ...prev, defaultTokenLimit: Number(e.target.value) }))}
+          aria-invalid={!isValidTokenLimit(settings.defaultTokenLimit)}
         />
+        {!isValidTokenLimit(settings.defaultTokenLimit) && (
+          <div role="alert" style={{ color: '#f87171', fontSize: '11px' }}>
+            Enter a token limit greater than 0 to save the settings.
+          </div>
+        )}
       </div>
       <div style={{ flex: 1 }}>
         <label style={labelStyle}>Default Format</label>

@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 - feat(analysis): `impact` のシンボル指定で、調べた範囲が他のファイルからの直接の参照に限られることを `warnings`（`ANALYSIS_SCOPE_LIMITED`）で知らせるようにした。`ClassName.methodName` でメソッドを指定できるようにした（CLI と MCP。`inspect` / `related` は変えていない）（#42）。
 - fix(cli,mcp): 同名のシンボルが複数ある（`AMBIGUOUS_SYMBOL`）とき、CLI と MCP のエラーに候補のパスを出すようにした（`inspect` / `related` / `impact`）。あわせて、`impact` のメソッド指定が、メソッド内の呼び出しや `if (` を宣言と判定する不具合を直した（#42）。
 - test(security): 環境変数 `NoDefaultCurrentDirectoryInExePath` があると `PlantedExecutable.test.ts` が失敗する問題を直した。テストの中ではこの変数を外す（#54）。
+- fix(desktop): Settings で既定トークン上限を空、0、負の値にすると、理由を表示して保存できないようにした（#49）。以前は上限が 0 になり、出力を生成できなかった。
 
 ## [0.10.0] - 2026-12-29
 

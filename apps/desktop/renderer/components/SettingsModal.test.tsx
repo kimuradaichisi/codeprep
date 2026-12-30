@@ -66,4 +66,40 @@ describe('SettingsModal', () => {
     expect(onSaved).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  const enterTokenLimit = async (value: string) => {
+    const input = container.querySelector('input[type="number"][step="1000"]') as HTMLInputElement;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  };
+  const saveButton = () =>
+    Array.from(container.querySelectorAll('button')).find((b) => b.textContent === 'Save Settings') as HTMLButtonElement;
+
+  it.each(['', '0', '-5'])('does not save the token limit %j and says why', async (value) => {
+    const onSaved = vi.fn();
+    const onClose = vi.fn();
+    await renderComponent({ onClose, onSaved });
+
+    await enterTokenLimit(value);
+    await act(async () => saveButton().click());
+
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('greater than 0');
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(localStorage.getItem('codeprep_llm_settings')).toBeNull();
+  });
+
+  it('saves a valid token limit after an invalid one', async () => {
+    const onSaved = vi.fn();
+    await renderComponent({ onClose: vi.fn(), onSaved });
+
+    await enterTokenLimit('0');
+    await enterTokenLimit('5000');
+    await act(async () => saveButton().click());
+
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+    expect(onSaved.mock.calls[0]?.[0]).toMatchObject({ defaultTokenLimit: 5000 });
+  });
 });
