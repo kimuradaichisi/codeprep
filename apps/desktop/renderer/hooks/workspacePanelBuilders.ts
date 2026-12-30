@@ -129,6 +129,7 @@ const buildSearchInputState = (state: WorkspaceState) => ({
   discoveryMode: state.discoveryMode,
   taskInput: state.taskInput,
   entryPointInput: state.entryPointInput,
+  tokenLimit: state.tokenLimit,
   recipeKind: state.recipeKind,
   query: state.query,
   contextLines: state.contextLines,

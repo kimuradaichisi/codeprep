@@ -75,6 +75,23 @@ describe('OutputPanel', () => {
     expect(generatingButton).not.toBeNull();
     expect(generatingButton?.disabled).toBe(true);
   });
+
+  it.each([0, -5])('does not offer Generate output with the token limit %d and says why', (tokenLimit) => {
+    const container = renderPanel(createDefaultProps({ tokenLimit }));
+
+    expect(getButton(container, 'Generate output')?.disabled).toBe(true);
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('greater than 0');
+  });
+
+  it('offers Generate output again once the limit is valid', () => {
+    const container = document.createElement('div');
+    const root = createRoot(container);
+    act(() => root.render(<OutputPanel {...createDefaultProps({ tokenLimit: 0 })} />));
+    act(() => root.render(<OutputPanel {...createDefaultProps({ tokenLimit: 500 })} />));
+
+    expect(getButton(container, 'Generate output')?.disabled).toBe(false);
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+  });
 });
 
 const renderPanel = (props: OutputPanelProps): HTMLElement => {

@@ -2,6 +2,8 @@ import type { OutputPanelProps } from '../types';
 import { InlineNotice } from './InlineNotice';
 import { HelpContent } from './OutputHelp';
 import { HandoffSection } from './HandoffSection';
+import { TokenLimitAlert } from './TokenLimitAlert';
+import { isValidTokenLimit } from '../model/llmSettings';
 
 export const OutputPanel = (props: OutputPanelProps) => (
   <section style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
@@ -48,9 +50,10 @@ const OutputConfig = (props: OutputPanelProps) => (
       </div>
       <div style={{ width: '90px' }}>
         <label className="field-label" htmlFor="token-limit" style={{ margin: '2px 0 2px' }}>Tokens</label>
-        <input id="token-limit" type="number" min="1" value={props.tokenLimit} onChange={event => props.setTokenLimit(Number(event.target.value))} />
+        <input id="token-limit" type="number" min="1" value={props.tokenLimit} aria-invalid={!isValidTokenLimit(props.tokenLimit)} onChange={event => props.setTokenLimit(Number(event.target.value))} />
       </div>
     </div>
+    {!isValidTokenLimit(props.tokenLimit) && <TokenLimitAlert action="generate output" />}
     <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', fontSize: '11px', color: '#9eafc8' }}>
       <label style={{ display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
         <input id="include-deps" type="checkbox" checked={props.includeDependencies} onChange={event => props.setIncludeDependencies(event.target.checked)} />
@@ -77,9 +80,10 @@ const OutputActions = ({
   saveOutput,
   selectedFileCount,
   saveFilesZip,
-}: Pick<OutputPanelProps, 'preview' | 'isSaving' | 'isGenerating' | 'generateOutput' | 'copyOutput' | 'saveOutput' | 'selectedFileCount' | 'saveFilesZip'>) => (
+  tokenLimit,
+}: Pick<OutputPanelProps, 'tokenLimit' | 'preview' | 'isSaving' | 'isGenerating' | 'generateOutput' | 'copyOutput' | 'saveOutput' | 'selectedFileCount' | 'saveFilesZip'>) => (
   <div className="button-row">
-    <button type="button" className="primary-button" disabled={isGenerating} onClick={() => void generateOutput()}>
+    <button type="button" className="primary-button" disabled={isGenerating || !isValidTokenLimit(tokenLimit)} onClick={() => void generateOutput()}>
       {isGenerating ? 'Generating...' : 'Generate output'}
     </button>
     <button type="button" disabled={!preview || isGenerating} onClick={() => void copyOutput()}>Copy output</button>

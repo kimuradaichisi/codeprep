@@ -54,6 +54,7 @@ export type ProjectPanelProps = Readonly<{
 
 export type SearchPanelProps = Readonly<{
   discoveryMode: DiscoveryMode; taskInput: string; entryPointInput: string;
+  tokenLimit: number;
   recipeKind: SearchRecipeKind; query: string; contextLines: number; searchNotice: WorkspaceNotice;
   presetKind: ScenarioPresetKind; useGitignore: boolean; recommendationSettings: RecommendationSettings;
   isAnalyzing?: boolean;

@@ -22,6 +22,7 @@ All notable changes to this project will be documented in this file.
 - fix(build): `cli:verify-install` が、検証の前に CLI を現在のソースからビルドし、tarball を一時フォルダーに作るようにした（#56）。以前は未ビルドだと失敗し、古いビルドがあるとそれを検証して合格し、失敗すると `.tgz` が残った。
 - docs(agents): チケットの説明欄に書く項目（概要、原因、直し方の方針、受入条件、確認方法など）を `.agents/TEAM_ROLES.md` に定めた。
 - chore(harness): `verify:scope` でテストが失敗したとき、失敗したテストの名前と理由を表示するようにした。省略した場合はそのことも表示する。`verify:final` では、同じ内容を結果の JSON に残す（#57）。
+- fix(desktop): Tokens 欄が空、0、負の値のときは、理由を表示して Generate output と Build Context Pack を押せないようにした（#59）。以前は原因の分からないエラーで失敗した。
 
 ## [0.10.0] - 2026-12-29
 
