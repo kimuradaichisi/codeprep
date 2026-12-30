@@ -73,34 +73,37 @@ export function executeFastVerify(format: 'text' | 'json' = 'text'): FastVerifyR
   return result;
 }
 
-export function executeFinalVerify(phase = 'current', format: 'text' | 'json' = 'text'): FinalVerifyResult {
+function saveFinalResult(result: FinalVerifyResult, phase: string): void {
+  const outputDir = path.resolve(process.cwd(), '.codeprep/dev-harness', phase);
+  if (!fs.existsSync(outputDir)) fs.mkdirSync(outputDir, { recursive: true });
+  fs.writeFileSync(path.join(outputDir, 'final-verify.json'), JSON.stringify(result, null, 2), 'utf-8');
+}
+
+function printFinal(result: FinalVerifyResult): void {
+  console.log(`[Final Verify: ${result.status}] Total Duration: ${result.totalDurationMs}ms`);
+  for (const g of result.gates) {
+    console.log(`  - ${g.name}: ${g.status} (${g.durationMs}ms)`);
+    if (g.details) console.log(g.details);
+  }
+}
+
+export function executeFinalVerify(phase = 'current', format: 'text' | 'json' = 'text', run = runShellCommand): FinalVerifyResult {
   const t0 = Date.now();
   // check already encompasses build, check-types, lint, lint:standards, and test:unit (all tests).
   // cli:verify-install tests packaging and distribution.
   // Duplicated sub-suite tests (desktop:test, cli:test, mcp:test, standards:changed) are removed to prevent double execution.
   const gates: QualityGateItem[] = [
-    runSingleGate({ name: 'check', cmd: 'npm', args: ['run', 'check'] }),
-    runSingleGate({ name: 'cli:verify-install', cmd: 'npm', args: ['run', 'cli:verify-install'] }),
+    runSingleGate({ name: 'check', cmd: 'npm', args: ['run', 'check'] }, run),
+    runSingleGate({ name: 'cli:verify-install', cmd: 'npm', args: ['run', 'cli:verify-install'] }, run),
   ];
 
-  const overallStatus = gates.every(g => g.status === 'PASS') ? 'PASS' : 'FAIL';
   const result: FinalVerifyResult = {
-    status: overallStatus,
+    status: gates.every(g => g.status === 'PASS') ? 'PASS' : 'FAIL',
     gates: Object.freeze(gates),
     totalDurationMs: Date.now() - t0,
   };
-
-  const outputDir = path.resolve(process.cwd(), '.codeprep/dev-harness', phase);
-  if (!fs.existsSync(outputDir)) fs.mkdirSync(outputDir, { recursive: true });
-  fs.writeFileSync(path.join(outputDir, 'final-verify.json'), JSON.stringify(result, null, 2), 'utf-8');
-
-  outputHarnessResult(result, format, () => {
-    console.log(`[Final Verify: ${overallStatus}] Total Duration: ${result.totalDurationMs}ms`);
-    for (const g of gates) {
-      console.log(`  - ${g.name}: ${g.status} (${g.durationMs}ms)`);
-    }
-  });
-
+  saveFinalResult(result, phase);
+  outputHarnessResult(result, format, () => printFinal(result));
   return result;
 }
 
