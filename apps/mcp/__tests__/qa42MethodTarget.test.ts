@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createRepositoryContextContainer } from '../../../src/features/repository-context/infrastructure/composition/RepositoryContextContainer';
 import { runImpactCommand } from '../../cli/commands/analysisCommands';
 import { handleImpact } from '../tools/analysisTools';
+import { describeError } from '../toolRegistry';
 import type { McpContextContainer } from '../composition';
 
 const SVC = [
@@ -62,6 +63,12 @@ describe('#42 method declaration', () => {
 describe('#42 same-named classes', () => {
   const paths = ['src/a/Dup.ts', 'src/b/Dup.ts'];
 
+  it('keeps other errors without candidates', async () => {
+    const error: unknown = await handleImpact(factory() as unknown as McpContextContainer, { target: 'Svc.nope', targetType: 'symbol' }).catch((e: unknown) => e);
+
+    expect(describeError(error)).toBe("Method 'nope' declaration not found in class 'Svc': src/svc.ts");
+  });
+
   it('selects one of them with a file', async () => {
     expect((await impact('Dup.run', paths[1])).target.path).toBe(paths[1]);
   });
@@ -79,8 +86,8 @@ describe('#42 same-named classes', () => {
     const container = factory() as unknown as McpContextContainer;
     const error: unknown = await handleImpact(container, { target: 'Dup.run', targetType: 'symbol' }).catch((e: unknown) => e);
 
-    // The server returns only the message of the error to the client.
-    const text = error instanceof Error ? error.message : JSON.stringify(error);
+    // The server returns the text of describeError to the client.
+    const text = describeError(error);
     for (const path of paths) expect(text).toContain(path);
   });
 });
