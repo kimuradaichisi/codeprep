@@ -7,7 +7,7 @@ import { categorizeForRanking } from '../discovery/RankedFileCategory';
 const candidates = (entries: Readonly<Record<string, EntryPointCandidateReason>>) =>
   mergeCandidateEvidences(Object.entries(entries).map(([relativePath, reason]) => ({ projectId: 'p', relativePath, reason })));
 const order = (task: string, entries: Readonly<Record<string, EntryPointCandidateReason>>, limit = 10) =>
-  rankCandidates(candidates(entries), task, limit).map((c) => c.relativePath);
+  rankCandidates(candidates(entries), { task, limit }).map((c) => c.relativePath);
 
 const MIXED = {
   'docs/limit.md': 'textMatch', 'src/limit.test.ts': 'textMatch', 'config/limit.yaml': 'textMatch', 'src/z.ts': 'textMatch',
@@ -35,7 +35,7 @@ describe('ranking of candidates', () => {
   });
 
   it('numbers the ranks, cuts to the limit and leaves scores alone', () => {
-    const ranked = rankCandidates(candidates(MIXED), 'fix', 2);
+    const ranked = rankCandidates(candidates(MIXED), { task: 'fix', limit: 2 });
 
     expect(ranked.map((c) => [c.rank, c.score])).toEqual([[1, 35], [2, 35]]);
   });

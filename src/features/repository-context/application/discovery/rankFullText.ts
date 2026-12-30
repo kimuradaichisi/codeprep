@@ -1,0 +1,64 @@
+import type { Project } from '../../domain/Project';
+import { rankByBm25, toSearchDocument, tokenizeForSearch, type SearchDocument } from '../../domain/discovery/Bm25Ranker';
+import { isIgnoredCandidate } from '../../domain/discovery/EntryPointCandidateScorer';
+import { STOP_WORDS } from '../../domain/discovery/TaskSearchTermExtractor';
+import type { FileContentPort, ProjectFilePort } from '../ports';
+
+/** How much of a file is read into the index. */
+const MAX_CHARACTERS = 60_000;
+/** Files read at a time, between which the caller's event loop gets a turn. */
+const BATCH_SIZE = 32;
+const MAX_RESULTS = 300;
+
+export type FullTextPorts = Readonly<{ files: ProjectFilePort; fileContent?: FileContentPort }>;
+
+export type FullTextHit = Readonly<{ projectId: string; relativePath: string }>;
+
+type Source = Readonly<{ hit: FullTextHit; project: Project }>;
+
+const keyOf = ({ projectId, relativePath }: FullTextHit): string => `${projectId}:${relativePath}`;
+
+// The files come from the same ports as everywhere else, so what is excluded is never read.
+const listSources = async (projects: readonly Project[], files: ProjectFilePort): Promise<readonly Source[]> => {
+  const perProject = await Promise.all(projects.map(async (project) => {
+    const listed = await files.list(project).catch(() => []);
+    return listed
+      .filter(({ relativePath }) => !isIgnoredCandidate(relativePath))
+      .map(({ relativePath }) => ({ project, hit: { projectId: project.id, relativePath } }));
+  }));
+  return perProject.flat();
+};
+
+const readDocument = async (
+  { hit, project }: Source,
+  content: FileContentPort,
+  query: ReadonlySet<string>
+): Promise<SearchDocument> => {
+  // A file that cannot be read is still found by the words of its path.
+  const text = await content.read(project, hit.relativePath).catch(() => undefined);
+  return toSearchDocument(keyOf(hit), `${hit.relativePath} ${(text ?? '').slice(0, MAX_CHARACTERS)}`, query);
+};
+
+const readDocuments = async (sources: readonly Source[], content: FileContentPort, query: ReadonlySet<string>) => {
+  const documents: SearchDocument[] = [];
+  for (let start = 0; start < sources.length; start += BATCH_SIZE) {
+    const batch = sources.slice(start, start + BATCH_SIZE);
+    documents.push(...await Promise.all(batch.map((source) => readDocument(source, content, query))));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+  return documents;
+};
+
+/** Files whose path or text holds the words of the task, best first. Nothing is kept between calls. */
+export const rankFullText = async (
+  ports: FullTextPorts,
+  projects: readonly Project[],
+  task: string
+): Promise<readonly FullTextHit[]> => {
+  const query = new Set(tokenizeForSearch(task).filter((word) => !STOP_WORDS.has(word)));
+  if (!ports.fileContent || query.size === 0) return [];
+  const sources = await listSources(projects, ports.files);
+  const documents = await readDocuments(sources, ports.fileContent, query);
+  const hits = new Map(sources.map((source) => [keyOf(source.hit), source.hit]));
+  return rankByBm25(documents).slice(0, MAX_RESULTS).flatMap((key) => hits.get(key) ?? []);
+};
