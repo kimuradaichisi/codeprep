@@ -126,3 +126,11 @@ const createDefaultProps = (overrides: Partial<OutputPanelProps> = {}): OutputPa
   setIncludeZipReadme: vi.fn(),
   ...overrides,
 });
+
+describe('OutputPanel pack mode options', () => {
+  it('does not offer the unimplemented Diff only mode', () => {
+    const container = renderPanel(createDefaultProps());
+    const values = Array.from(container.querySelectorAll<HTMLOptionElement>('#pack-mode option')).map(option => option.value);
+    expect(values).toEqual(['full', 'skeleton', 'directoryTree', 'matchedSnippets']);
+  });
+});

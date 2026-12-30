@@ -43,7 +43,6 @@ const OutputConfig = (props: OutputPanelProps) => (
           <option value="full">Full content</option>
           <option value="skeleton">Skeleton</option>
           <option value="directoryTree">Directory tree</option>
-          <option value="diffOnly">Diff only</option>
           <option value="matchedSnippets">Matched snippets</option>
         </select>
       </div>

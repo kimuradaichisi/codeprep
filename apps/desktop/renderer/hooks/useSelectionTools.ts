@@ -11,12 +11,15 @@ import { selectFromText, selectGitChanges, suggestTestFiles, toFileRefs } from '
 import { keyToFileRef, type SelectionMode } from './workspaceSelection';
 import { addRelatedFiles, type RelatedKind } from './relatedFilesActions';
 import { summarizeSelection, type SelectionBreakdown } from '../model/selectionBreakdown';
+import { useSelectionNotice } from './useSelectionNotice';
 
 export type SelectionSource = Readonly<{
   projects: readonly Project[];
   projectFiles: readonly AnalyzedCandidate[];
   selectedKeys: readonly string[];
   selectFiles(files: readonly FileRef[], mode: SelectionMode): void;
+  isAnalyzing?: boolean;
+  isDiscoveringEntryPoints?: boolean;
 }>;
 
 export type SelectionToolsProps = Readonly<{
@@ -35,7 +38,8 @@ export type SelectionToolsProps = Readonly<{
 export const useSelectionTools = (api: DesktopApi, source: SelectionSource): SelectionToolsProps => {
   const [pasteText, setPasteText] = useState('');
   const [baseRef, setBaseRef] = useState('');
-  const [notice, setNotice] = useState<string | undefined>(undefined);
+  const isSearching = Boolean(source.isAnalyzing || source.isDiscoveringEntryPoints);
+  const { notice, setNotice, setSelectionNotice } = useSelectionNotice(source.selectedKeys, isSearching);
   const [isBusy, setIsBusy] = useState(false);
   const files = useMemo(() => toFileRefs(source.projectFiles), [source.projectFiles]);
   const suggestions = useMemo(() => suggestTestFiles(source.selectedKeys, files), [source.selectedKeys, files]);
@@ -49,7 +53,7 @@ export const useSelectionTools = (api: DesktopApi, source: SelectionSource): Sel
   const runGit = async (mode: 'working' | 'base'): Promise<void> => {
     setIsBusy(true);
     const request = mode === 'base' && baseRef.trim() ? { mode, baseRef: baseRef.trim() } : { mode };
-    try { setNotice(await selectGitChanges(api, source.projects, files, request, f => source.selectFiles(f, 'replace'))); }
+    try { setSelectionNotice(await selectGitChanges(api, source.projects, files, request, f => source.selectFiles(f, 'replace'))); }
     finally { setIsBusy(false); }
   };
   return {
