@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { listProjectFiles } from '../../infrastructure/filesystem/ProjectFileTree';
 import { readProjectFile, readProjectFileHead } from '../../infrastructure/filesystem/ProjectFileContentReader';
 import { DiscoverEntryPointCandidatesUseCase } from '../discovery/DiscoverEntryPointCandidatesUseCase';
@@ -70,6 +70,23 @@ describe('full-text search for candidates', () => {
 
     expect(await found('retryBudget', watched)).toEqual(['src/a.ts']);
     expect([...read].sort()).toEqual(['.gitignore', 'src/a.ts']);
+  });
+
+  it('gives the event loop a turn only after working for a while, not after every batch', async () => {
+    const many: ProjectFilePort = { list: async () => Array.from({ length: 3200 }, (_, i) => ({ relativePath: `f${i}.ts`, size: 1 })) };
+    let now = 0;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const turns = vi.spyOn(globalThis, 'setTimeout');
+    const search = (msPerFile: number) =>
+      rankFullText({ files: many, fileHead: { readHead: async () => ((now += msPerFile), undefined) } }, [project()], 'retry');
+
+    await search(0);
+    expect(turns).not.toHaveBeenCalled();
+    await search(1);
+    // 100 batches of 32 ms each: a turn after every second one.
+    expect(turns).toHaveBeenCalledTimes(50);
+    clock.mockRestore();
+    turns.mockRestore();
   });
 
   it('reads only the start of a large file', async () => {

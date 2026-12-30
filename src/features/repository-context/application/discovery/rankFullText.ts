@@ -7,8 +7,10 @@ import type { FileHeadPort, ProjectFilePort } from '../ports';
 /** How much of a file goes into the index, and how much is read to get it (up to 4 bytes a character). */
 const MAX_CHARACTERS = 60_000;
 const MAX_BYTES = MAX_CHARACTERS * 4;
-/** Files read at a time, between which the caller's event loop gets a turn. */
+/** Files read at a time. */
 const BATCH_SIZE = 32;
+/** How long to work before the caller's event loop gets a turn: a turn costs about 15 ms on Windows. */
+const YIELD_AFTER_MS = 50;
 const MAX_RESULTS = 300;
 
 export type FullTextPorts = Readonly<{ files: ProjectFilePort; fileHead?: FileHeadPort }>;
@@ -44,10 +46,13 @@ const readDocument = async (source: Source, heads: FileHeadPort, query: Readonly
 
 const readDocuments = async (sources: readonly Source[], heads: FileHeadPort, query: ReadonlySet<string>) => {
   const documents: SearchDocument[] = [];
+  let yieldedAt = performance.now();
   for (let start = 0; start < sources.length; start += BATCH_SIZE) {
     const batch = sources.slice(start, start + BATCH_SIZE);
     documents.push(...await Promise.all(batch.map((source) => readDocument(source, heads, query))));
+    if (performance.now() - yieldedAt < YIELD_AFTER_MS) continue;
     await new Promise((resolve) => setTimeout(resolve, 0));
+    yieldedAt = performance.now();
   }
   return documents;
 };
