@@ -1,5 +1,11 @@
 // src/features/repository-context/domain/ContextConfidence.ts
 
+/**
+ * Confidence and automatic selection look at this many candidates from the top, however many the
+ * caller asked for, so that the number asked for does not change the answer.
+ */
+export const JUDGED_CANDIDATES = 10;
+
 export type ContextConfidenceLevel = 'high' | 'medium' | 'low';
 
 export const contextConfidenceReasons = [

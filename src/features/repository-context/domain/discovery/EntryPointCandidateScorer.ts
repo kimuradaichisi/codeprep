@@ -74,14 +74,19 @@ export const calculateRelevanceScore = (
   return Math.min(100, Math.max(1, Math.round((rawScore / 160) * 100)));
 };
 
+const EXACT_REASONS: ReadonlySet<EntryPointCandidateReason> = new Set([
+  'exactAnchorMatch', 'exactFilenameMatch', 'manualPin', 'exactSymbolMatch',
+]);
+
+/** A match on the very name asked for, or a pin: these come before all other candidates. */
+export const isExactCandidate = (candidate: Pick<EntryPointCandidate, 'reasons'>): boolean =>
+  candidate.reasons.some((reason) => EXACT_REASONS.has(reason));
+
 const resolvePriorityTier = (
   reasons: readonly EntryPointCandidateReason[],
   path: string
 ): number => {
-  const hasExact = reasons.some((r) =>
-    r === 'exactAnchorMatch' || r === 'exactFilenameMatch' || r === 'manualPin' || r === 'exactSymbolMatch'
-  );
-  if (hasExact) return 6;
+  if (isExactCandidate({ reasons })) return 6;
   if (isPlanningOrAuxiliaryDoc(path)) return 1;
   if (reasons.includes('structuralReference')) return 5;
   if (reasons.includes('relatedTestMatch') || reasons.includes('relatedDocMatch')) return 4;
@@ -184,15 +189,6 @@ export const limitKeepingPinned = (
   let room = limit - candidates.filter((c) => c.reasons.includes('manualPin')).length;
   const kept = candidates.filter((c) => c.reasons.includes('manualPin') || room-- > 0);
   return Object.freeze(kept.map((c, idx) => ({ ...c, rank: idx + 1 })));
-};
-
-export const filterEntryPointCandidates = (
-  candidates: readonly EntryPointCandidate[],
-  maxCandidates = 20
-): readonly EntryPointCandidate[] => {
-  const nonExcluded = candidates.filter((c) => !isIgnoredCandidate(c.relativePath));
-  const sorted = sortEntryPointCandidates(nonExcluded);
-  return Object.freeze(sorted.slice(0, maxCandidates));
 };
 
 export const isIgnoredCandidate = (path: string): boolean => {

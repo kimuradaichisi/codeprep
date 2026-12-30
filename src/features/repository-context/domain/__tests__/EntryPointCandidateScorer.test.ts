@@ -4,7 +4,6 @@ import {
   calculateCandidateScore,
   mergeCandidateEvidences,
   sortEntryPointCandidates,
-  filterEntryPointCandidates,
 } from '../discovery/EntryPointCandidateScorer';
 import type { EntryPointCandidate, EntryPointCandidateEvidence } from '../discovery/EntryPointCandidate';
 
@@ -111,16 +110,5 @@ describe('EntryPointCandidateScorer', () => {
     expect(plan?.relevanceScore).toBeLessThanOrEqual(30);
   });
 
-  it('filters out ignored candidates and respects max limit', () => {
-    const candidates: EntryPointCandidate[] = [
-      { projectId: 'p1', relativePath: 'node_modules/pkg/index.js', score: 100, reasons: ['exactFilenameMatch'], matchedTerms: [] },
-      { projectId: 'p1', relativePath: 'src/app.ts', score: 50, reasons: ['textMatch'], matchedTerms: [] },
-      { projectId: 'p1', relativePath: 'assets/icon.png', score: 70, reasons: ['filenameMatch'], matchedTerms: [] },
-    ];
-
-    const filtered = filterEntryPointCandidates(candidates, 10);
-    expect(filtered.length).toBe(1);
-    expect(filtered[0].relativePath).toBe('src/app.ts');
-  });
 });
 

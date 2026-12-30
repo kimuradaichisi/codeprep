@@ -1,4 +1,5 @@
 // apps/desktop/EntryPointDiscoveryHandler.ts
+import { readProjectFileHead } from '../../src/features/repository-context/infrastructure/filesystem/ProjectFileContentReader';
 import { DiscoverEntryPointCandidatesUseCase } from '../../src/features/repository-context/application/discovery/DiscoverEntryPointCandidatesUseCase';
 import type { DiscoverEntryPointCandidatesPorts } from '../../src/features/repository-context/application/discovery/entryPointCandidatePorts';
 import type { ProjectRegistryStore } from '../../src/features/repository-context/infrastructure/filesystem/ProjectRegistryStore';
@@ -6,6 +7,7 @@ import type { EntryPointCandidate } from '../../src/features/repository-context/
 import type { EnrichedEntryPointCandidate } from '../../src/features/repository-context/domain/discovery/CandidateEvidence';
 import { EnrichEntryPointCandidatesUseCase } from '../../src/features/repository-context/application/discovery/EnrichEntryPointCandidatesUseCase';
 import type { CandidateEvidencePorts } from '../../src/features/repository-context/application/discovery/candidateEvidencePorts';
+import { JUDGED_CANDIDATES } from '../../src/features/repository-context/domain/discovery/ContextConfidence';
 import { evaluateContextConfidence } from '../../src/features/repository-context/domain/discovery/ContextConfidenceEvaluator';
 import { isSearchUnavailable, toPublicWarnings } from '../../src/features/repository-context/application/contract/searchWarnings';
 import { resolveAdaptivePackMode } from '../../src/features/repository-context/application/context-pack/AdaptiveContextStrategy';
@@ -26,7 +28,8 @@ export const handleDiscoverEntryPointCandidates = async (
   const result = await new DiscoverEntryPointCandidatesUseCase(ports).execute({
     task: request.task,
     projectIds: [request.projectId],
-    maxCandidates: request.maxCandidates,
+    // Confidence is judged on no fewer candidates than the other interfaces use.
+    maxCandidates: request.maxCandidates && Math.max(request.maxCandidates, JUDGED_CANDIDATES),
     manualPinnedPaths: request.manualPinnedPaths,
   });
 
@@ -36,8 +39,8 @@ export const handleDiscoverEntryPointCandidates = async (
   const suggestedPackStrategy = confidence ? resolveAdaptivePackMode(confidence) : undefined;
 
   return Object.freeze({
-    candidates: result.candidates,
-    enrichedCandidates: enriched,
+    candidates: result.candidates.slice(0, request.maxCandidates),
+    enrichedCandidates: enriched?.slice(0, request.maxCandidates),
     confidence,
     suggestedPackStrategy,
     terms: result.terms,
@@ -72,6 +75,7 @@ export const createDiscoveryPorts = (
   files: services.files,
   ripgrep: services.ripgrep,
   fileContent: services.fileContent,
+  fileHead: { readHead: readProjectFileHead },
 });
 
 export const createEnrichmentPorts = (

@@ -11,6 +11,7 @@ vi.mock('../../src/features/repository-context/infrastructure/filesystem/Project
   canReadProjectFile: vi.fn(() => true),
   readProjectFile: vi.fn(async () => 'import { ReturnPolicy } from "./ReturnPolicy";'),
   getProjectFileSize: vi.fn(async () => 100),
+  readProjectFileHead: vi.fn(async () => undefined),
 }));
 
 describe('TaskContextHandler', () => {

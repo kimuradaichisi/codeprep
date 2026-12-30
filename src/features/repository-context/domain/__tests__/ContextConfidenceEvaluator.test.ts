@@ -55,6 +55,17 @@ describe('ContextConfidenceEvaluator', () => {
     expect(res.reasons).toContain('closeCandidateScores');
   });
 
+  it('measures the gap to the best score below the first, not to the second entry', () => {
+    const first = makeCandidate('src/a.ts', 90, 30, ['symbolLikeMatch']);
+    const second = makeCandidate('src/b.ts', 35, 10, ['textMatch']);
+    const third = makeCandidate('src/c.ts', 85, 10, ['symbolLikeMatch']);
+
+    const res = evaluateContextConfidence({ candidates: [first, second, third] });
+
+    expect(res.level).toBe('low');
+    expect(res.reasons).toContain('closeCandidateScores');
+  });
+
   it('evaluates semantic-only top candidate as LOW confidence', () => {
     const c1 = makeCandidate('src/a.ts', 85, 30, ['semanticMatch']);
     const c2 = makeCandidate('src/b.ts', 50, 20, ['semanticMatch']);

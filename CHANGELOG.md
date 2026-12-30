@@ -13,6 +13,7 @@ All notable changes to this project will be documented in this file.
 - fix(analysis): 一緒に変更された文書の推薦（Git co-change）が、実際の Git では常に 0 件だった問題を直した（#77）。Desktop の「Git co-change」、候補の根拠、CLI と MCP の `impact` の結果と、候補の点数や順位が変わる。
 - fix(desktop): 「Git commit」に注釈付きタグを指定すると、タグの説明がファイル名として候補に出る問題を直した（#78）。範囲の指定（`A..B`）は、これまでどおり使える。
 - chore(harness): `lint:standards` と `verify:docs` が、Git で管理しているファイルに残った衝突の印を検出して失敗するようにした（#72）。
+- feat(discovery): 候補探索の順位を改善した（#43）。全文検索（BM25）の順位を合わせ、依頼文が求めていないコード以外のファイル（文書、テスト、設定など）の順位を下げ、`the`、`not` などの意味を持たない英単語を検索しない。**候補の並びと `confidence` が変わる。** 順位は `rank` を使うこと（`relevanceScore` の順とは一致しないことがある）。全ファイルを読むため、探索の時間が延びる。
 
 ## [0.11.0] - 2026-12-30
 

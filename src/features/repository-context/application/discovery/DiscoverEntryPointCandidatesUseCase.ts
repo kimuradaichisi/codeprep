@@ -2,7 +2,8 @@
 import type { Project } from '../../domain/Project';
 import type { EntryPointCandidateEvidence } from '../../domain/discovery/EntryPointCandidate';
 import { extractTaskSearchTerms } from '../../domain/discovery/TaskSearchTermExtractor';
-import { filterEntryPointCandidates, mergeCandidateEvidences } from '../../domain/discovery/EntryPointCandidateScorer';
+import { mergeCandidateEvidences } from '../../domain/discovery/EntryPointCandidateScorer';
+import { rankCandidates } from '../../domain/discovery/CandidateRanking';
 import type {
   DiscoverEntryPointCandidatesInput,
   DiscoverEntryPointCandidatesPorts,
@@ -13,6 +14,7 @@ import { FilenameAndPathCandidateSource } from './FilenameAndPathCandidateSource
 import { TextCandidateSource } from './TextCandidateSource';
 import { HeadingCandidateSource } from './HeadingCandidateSource';
 import { SymbolCandidateSource } from './SymbolCandidateSource';
+import { rankFullText } from './rankFullText';
 import { RipgrepWarningCollector } from '../search/RipgrepWarningCollector';
 import type { RipgrepPort } from '../ports';
 
@@ -31,7 +33,12 @@ export class DiscoverEntryPointCandidatesUseCase {
     const sources = this.createSources(collector);
     const evidences = await this.collectAllEvidences(projects, sources, terms, trimmedTask, input.manualPinnedPaths);
     const merged = mergeCandidateEvidences(evidences, input.customWeights);
-    const filtered = filterEntryPointCandidates(merged, input.maxCandidates ?? 20);
+    const filtered = rankCandidates(merged, {
+      task: trimmedTask,
+      limit: input.maxCandidates ?? 20,
+      fullText: await rankFullText(this.ports, projects, trimmedTask),
+      customWeights: input.customWeights,
+    });
 
     return { candidates: filtered, terms, warnings: collector?.warnings() ?? [] };
   }

@@ -7,6 +7,7 @@ import type { AnalysisWarning } from '../ports';
 import type { ContextConfidence } from '../../domain/discovery/ContextConfidence';
 import type { EntryPointCandidate } from '../../domain/discovery/EntryPointCandidate';
 import type { EnrichedEntryPointCandidate } from '../../domain/discovery/CandidateEvidence';
+import { JUDGED_CANDIDATES } from '../../domain/discovery/ContextConfidence';
 import { evaluateContextConfidence } from '../../domain/discovery/ContextConfidenceEvaluator';
 import { limitKeepingPinned } from '../../domain/discovery/EntryPointCandidateScorer';
 import { isSearchUnavailable } from '../contract/searchWarnings';
@@ -33,8 +34,6 @@ export type JudgedDiscovery = Readonly<{
   searchWarnings: readonly AnalysisWarning[];
 }>;
 
-const DEFAULT_MAX_CANDIDATES = 10;
-
 /**
  * Confidence is judged on at least the default number of candidates: a smaller
  * `maxCandidates` only shortens the returned list and must not hide competitors.
@@ -43,8 +42,8 @@ export async function discoverJudgedCandidates(
   ports: JudgedDiscoveryPorts,
   query: JudgedDiscoveryQuery
 ): Promise<JudgedDiscovery> {
-  const limit = query.maxCandidates ?? DEFAULT_MAX_CANDIDATES;
-  const { found, warnings } = await discover(ports, query, Math.max(limit, DEFAULT_MAX_CANDIDATES));
+  const limit = query.maxCandidates ?? JUDGED_CANDIDATES;
+  const { found, warnings } = await discover(ports, query, Math.max(limit, JUDGED_CANDIDATES));
   const evaluated = await enrich(ports, query, found);
   const candidates = await enrichReturned(ports, query, limit, found, evaluated);
   const searchUnavailable = isSearchUnavailable(warnings);

@@ -79,6 +79,11 @@ export type GitMetadataPort = Readonly<{
   getMetadata(project: Project): Promise<GitMetadata>;
 }>;
 
+/** Reads no more than the start of a file, for work that looks at every file of a project. */
+export type FileHeadPort = Readonly<{
+  readHead(project: Project, relativePath: string, maxBytes: number): Promise<Uint8Array | undefined>;
+}>;
+
 export type FileContentPort = Readonly<{
   canRead(project: Project, relativePath: string): Promise<boolean>;
   read(project: Project, relativePath: string): Promise<string | undefined>;

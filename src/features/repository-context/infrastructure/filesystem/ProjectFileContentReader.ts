@@ -1,4 +1,4 @@
-import { access, readFile, realpath, stat } from 'node:fs/promises';
+import { access, open, readFile, realpath, stat, type FileHandle } from 'node:fs/promises';
 import { isAbsolute, relative, resolve } from 'node:path';
 import type { Project } from '../../domain/Project';
 
@@ -36,6 +36,30 @@ export const readProjectFileBytes = async (
   const path = await resolveReadableProjectFile(project.rootPath, relativePath);
   if (!path) return undefined;
   try { return await readFile(path); } catch { return undefined; }
+};
+
+export const readProjectFileHead = async (
+  project: Project,
+  relativePath: string,
+  maxBytes: number,
+): Promise<Uint8Array | undefined> => {
+  const path = await resolveReadableProjectFile(project.rootPath, relativePath);
+  if (!path) return undefined;
+  try {
+    const file = await open(path, 'r');
+    try { return await readStart(file, maxBytes); } finally { await file.close(); }
+  } catch { return undefined; }
+};
+
+const readStart = async (file: FileHandle, maxBytes: number): Promise<Uint8Array> => {
+  const buffer = Buffer.alloc(Math.min((await file.stat()).size, maxBytes));
+  let length = 0;
+  while (length < buffer.length) {
+    const { bytesRead } = await file.read(buffer, length, buffer.length - length, length);
+    if (bytesRead === 0) break;
+    length += bytesRead;
+  }
+  return buffer.subarray(0, length);
 };
 
 export const resolveProjectFile = (
