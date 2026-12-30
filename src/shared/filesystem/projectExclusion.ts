@@ -4,6 +4,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { DEFAULT_EXCLUDED_PATTERNS } from './defaultExcludes';
+import { isSensitivePath } from './sensitivePath';
 import { GitignoreMatcher } from './GitignoreMatcher';
 import { tryGitIgnoreFilter, type IgnoreFilter } from './gitIgnoredFiles';
 
@@ -20,7 +21,7 @@ export type ExclusionOptions = Readonly<{
 /** The default excludes and the given patterns: the rules that need no file system. */
 export function patternExclusion(extraPatterns: readonly string[] = []): IsExcluded {
   const matcher = new GitignoreMatcher([...DEFAULT_EXCLUDED_PATTERNS, ...extraPatterns]);
-  return (path, isDirectory = false) => matcher.isIgnored(path, isDirectory);
+  return (path, isDirectory = false) => isSensitivePath(path) || matcher.isIgnored(path, isDirectory);
 }
 
 /** .gitignore alone: git's answer, or our own matching of the root .gitignore when git cannot. */

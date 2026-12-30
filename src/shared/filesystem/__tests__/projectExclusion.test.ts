@@ -22,6 +22,12 @@ describe('createExclusion', () => {
     expect(['src/a.ts', '.env.example'].filter((path) => isExcluded(path))).toEqual([]);
   });
 
+  it('ignores case for .env and key files', async () => {
+    const isExcluded = await createExclusion({ root, useGitignore: false });
+
+    expect(['.ENV', 'K.PEM', 'a/ID_RSA'].filter((path) => !isExcluded(path))).toEqual([]);
+  });
+
   it('keeps the default excludes when .gitignore is turned off', async () => {
     const isExcluded = await createExclusion({ root, useGitignore: false });
 

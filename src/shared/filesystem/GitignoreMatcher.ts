@@ -13,8 +13,8 @@ export type GitignoreRule = Readonly<{
 export class GitignoreMatcher {
   private readonly rules: readonly GitignoreRule[];
 
-  constructor(patterns: readonly string[]) {
-    this.rules = Object.freeze(parsePatterns(patterns));
+  constructor(patterns: readonly string[], options: Readonly<{ ignoreCase?: boolean }> = {}) {
+    this.rules = Object.freeze(parsePatterns(patterns, options.ignoreCase ? 'i' : ''));
   }
 
   public static async fromDirectory(
@@ -45,17 +45,17 @@ function matchesRule(path: string, isDir: boolean, rule: GitignoreRule): boolean
   return rule.regex.test(path);
 }
 
-function parsePatterns(patterns: readonly string[]): GitignoreRule[] {
+function parsePatterns(patterns: readonly string[], flags: string): GitignoreRule[] {
   const rules: GitignoreRule[] = [];
   for (const raw of patterns) {
     const trimmed = raw.trim();
     if (!trimmed || trimmed.startsWith('#')) continue;
-    rules.push(buildRule(trimmed));
+    rules.push(buildRule(trimmed, flags));
   }
   return rules;
 }
 
-function buildRule(pattern: string): GitignoreRule {
+function buildRule(pattern: string, flags: string): GitignoreRule {
   const negated = pattern.startsWith('!');
   const body = negated ? pattern.slice(1).trim() : pattern;
   const dirOnly = body.endsWith('/');
@@ -66,8 +66,8 @@ function buildRule(pattern: string): GitignoreRule {
   const escaped = escapeGlob(rawBody);
   const prefix = rootRelative ? '^' : '(?:^|/)';
 
-  const regex = new RegExp(`${prefix}${escaped}(?:/.*)?$`);
-  const ancestorRegex = new RegExp(`${prefix}${escaped}/.*$`);
+  const regex = new RegExp(`${prefix}${escaped}(?:/.*)?$`, flags);
+  const ancestorRegex = new RegExp(`${prefix}${escaped}/.*$`, flags);
   return { negated, dirOnly, regex, ancestorRegex };
 }
 

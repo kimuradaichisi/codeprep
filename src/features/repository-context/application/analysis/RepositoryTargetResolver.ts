@@ -7,6 +7,7 @@ import { toPublicWarning } from '../contract/searchWarnings';
 import { toRepositoryRelativePosixPath } from '../../../../shared/path/pathNormalization';
 import type { CanonicalArtifactRole } from '../contract/CanonicalResultModel';
 import type { ResolvedTargetDto, AnalysisTargetType } from './analysisTypes';
+import { excludedFileMessage, isSensitivePath } from '../../../../shared/filesystem/sensitivePath';
 
 export interface SymbolCandidateRef {
   readonly path: string;
@@ -169,6 +170,11 @@ function selectBestDeclaration(
   return topTier[0]!;
 }
 
+function rejectSensitiveFile(file: string): void {
+  if (!isSensitivePath(file)) return;
+  throw new TargetResolutionError('TARGET_NOT_FOUND', excludedFileMessage(file), 'Its content is never read.');
+}
+
 async function validateDeclaringFile(
   declaringFile: string | undefined,
   project: Project,
@@ -176,6 +182,7 @@ async function validateDeclaringFile(
 ): Promise<string | undefined> {
   if (!declaringFile) return undefined;
   const targetPath = toRepositoryRelativePosixPath(declaringFile, project.rootPath);
+  rejectSensitiveFile(targetPath);
   if (!filesPort) return targetPath;
   const allFiles = await filesPort.list(project);
   if (!allFiles.some((f) => f.relativePath === targetPath)) {
@@ -237,6 +244,7 @@ export class RepositoryTargetResolver {
       throw new TargetResolutionError('UNSUPPORTED_TARGET_TYPE', 'Target identifier cannot be empty.');
     }
     if (targetType === 'file') {
+      rejectSensitiveFile(toRepositoryRelativePosixPath(target, project.rootPath));
       const allFiles = await filesPort.list(project);
       return resolveFileTarget(target, allFiles, project);
     }

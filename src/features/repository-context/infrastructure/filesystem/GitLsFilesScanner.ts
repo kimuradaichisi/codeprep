@@ -1,7 +1,7 @@
 import { access } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ListProjectFilesOptions } from './ProjectFileTree';
-import { DEFAULT_EXCLUDED_DIR_NAMES } from '../../../../shared/filesystem/defaultExcludes';
+import { patternExclusion } from '../../../../shared/filesystem/projectExclusion';
 import { toPosixPath, isTemporaryOrEditorFile } from '../../../../shared/path/pathNormalization';
 import { runGit } from '../../../../shared/infrastructure/git/safeGit';
 
@@ -43,18 +43,14 @@ async function hasGitDir(rootPath: string): Promise<boolean> {
 }
 
 function parseGitFiles(stdout: string, options?: ListProjectFilesOptions): readonly string[] {
+  const isExcluded = patternExclusion();
   const lines = stdout.split(/\r?\n/);
   const files: string[] = [];
   for (const line of lines) {
     const trimmed = line.trim();
-    if (!trimmed || isExcludedByDirName(trimmed) || isTemporaryOrEditorFile(trimmed)) continue;
+    if (!trimmed || isExcluded(trimmed) || isTemporaryOrEditorFile(trimmed)) continue;
     files.push(toPosixPath(trimmed));
   }
   options?.onProgress?.(files.length);
   return files.sort((a, b) => a.localeCompare(b));
-}
-
-function isExcludedByDirName(path: string): boolean {
-  const segments = path.split(/[/\\]/);
-  return segments.some((seg) => (DEFAULT_EXCLUDED_DIR_NAMES as readonly string[]).includes(seg));
 }

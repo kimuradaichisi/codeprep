@@ -4,6 +4,7 @@ import { createCandidateFile } from '../../domain/CandidateFile';
 import type { RecommendationReason } from '../../domain/context-pack/Recommendation';
 import type { AnalysisWarning, FileContentPort, ProjectFilePort, RecommendationSourcePorts } from '../ports';
 import type { DependencyScanner } from '../../../engine/application/DependencyScanner';
+import { excludedFileMessage, isSensitivePath } from '../../../../shared/filesystem/sensitivePath';
 
 export type DiscoveredContextItem = Readonly<{
   candidate: CandidateFile;
@@ -19,7 +20,7 @@ export const validateAndGetFiles = async (
   const fileSet = new Set(allFiles.map(f => f.relativePath.replace(/\\/g, '/').toLowerCase()));
   for (const ep of entryPoints) {
     const norm = ep.replace(/\\/g, '/').toLowerCase();
-    if (!fileSet.has(norm)) throw new Error(`Entry point not found: ${ep}`);
+    if (!fileSet.has(norm)) throw new Error(isSensitivePath(norm) ? excludedFileMessage(ep) : `Entry point not found: ${ep}`);
   }
   return allFiles;
 };

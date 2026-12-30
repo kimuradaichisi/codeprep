@@ -27,7 +27,11 @@ All notable changes to this project will be documented in this file.
 - chore(harness): `verify:final` が失敗したとき、失敗した検査の内容を画面にも表示するようにした（#60）。
 - fix(vscode): `.gitignore` にファイル名、パス、`/` 始まりで書いたファイルが除外されず、出力に入る問題を直した（#62）。判定は Desktop、CLI と同じく Git に問い合わせる。Git を使わない場合の判定では、途中に `/` がある行を下位のフォルダーに当てはめないようにした（CLI、Desktop も同じ）。
 - fix(vscode): 「grep で選択」と「Git の変更ファイルを選択」が、`.env` や `.gitignore` の対象など、除外されるはずのファイルも選ぶ問題を直した（#64）。Select All と同じファイルだけを選ぶ。
+<<<<<<< Updated upstream
 - fix(vscode): ツリー表示の除外を、ファイル一覧（Select All）と同じ判定にした（#63）。`.gitignore` に `src/lit.ts` と書くと `src` という名前のフォルダーがすべて隠れるおそれがあった。`.env` などの既定の除外だけに当たるファイルは、これまでどおり表示する。
+=======
+- fix(analysis): Git のリポジトリで、`.env` や `*.pem`、`*.key` などの既定の除外が、Desktop、CLI、MCP の一覧、候補、テキスト検索に効いていなかった問題を直した（#66）。Git でないフォルダーの検索と候補にも `.gitignore` の対象を出さない。`.env` や鍵のファイルは、CLI と MCP で名指ししても中身を出さず、除外されていることを示すエラーになる。
+>>>>>>> Stashed changes
 
 ## [0.10.0] - 2026-12-29
 
