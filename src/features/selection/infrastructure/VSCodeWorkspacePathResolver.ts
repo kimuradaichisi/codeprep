@@ -5,6 +5,7 @@ import * as vscode from 'vscode';
 import * as path from 'path';
 import { WorkspacePathResolver } from '../application/WorkspacePathResolver';
 import { WorkspaceExcludeProvider } from './WorkspaceExcludeProvider';
+import type { IgnoreFilter } from './gitIgnoredFiles';
 import {
   extractWorkspaceRelativePath,
   isEligibleForFallback,
@@ -59,8 +60,9 @@ export class VSCodeWorkspacePathResolver implements WorkspacePathResolver {
   ): Promise<void> {
     if (unresolved.length === 0) return;
     const exclude = await this.excludeProvider.getExcludePattern();
+    const isIgnored = await this.excludeProvider.getIgnoreFilter();
     for (const p of unresolved) {
-      const match = await this.resolveTargetedFallback(p, exclude);
+      const match = await this.resolveTargetedFallback(p, exclude, isIgnored);
       if (match) resolved.push(match);
     }
   }
@@ -87,14 +89,18 @@ export class VSCodeWorkspacePathResolver implements WorkspacePathResolver {
 
   private async resolveTargetedFallback(
     candidate: string,
-    exclude: string | undefined
+    exclude: string | undefined,
+    isIgnored: IgnoreFilter
   ): Promise<string | undefined> {
     const clean = normalizeSeparators(candidate).replace(/^(\.\/|\/)+/, '');
     const glob = `**/${clean}`;
     const pattern = this.rootUri ? new vscode.RelativePattern(this.rootUri, glob) : glob;
-    const matches = await vscode.workspace.findFiles(pattern, exclude, 2);
-    if (matches.length !== 1) return undefined;
-    return vscode.workspace.asRelativePath(matches[0], false).replace(/\\/g, '/');
+    // No result limit: ignored copies must not hide the one file that is not ignored.
+    const found = await vscode.workspace.findFiles(pattern, exclude);
+    const matches = found
+      .map((uri) => vscode.workspace.asRelativePath(uri, false).replace(/\\/g, '/'))
+      .filter((file) => !isIgnored(file));
+    return matches.length === 1 ? matches[0] : undefined;
   }
 }
 

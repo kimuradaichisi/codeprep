@@ -22,16 +22,19 @@ export class VSCodeWorkspaceRepository {
   public async getFilesUnder(relativePath: string): Promise<string[]> {
     const glob = relativePath === '' || relativePath === '.' ? '**/*' : `${relativePath}/**/*`;
     const pattern = new vscode.RelativePattern(this.rootUri ?? this.workspaceRoot, glob);
-    const exclude = await this.excludeProvider.getExcludePattern();
-    const uris = await vscode.workspace.findFiles(pattern, exclude);
-    return uris.map(uri => this.toRelativePath(uri));
+    return this.findIncluded(pattern);
   }
 
   public async getAllFiles(): Promise<string[]> {
-    const exclude = await this.excludeProvider.getExcludePattern();
     const pattern = this.rootUri ? new vscode.RelativePattern(this.rootUri, '**/*') : '**/*';
-    const files = await vscode.workspace.findFiles(pattern, exclude);
-    return files.map((f) => this.toRelativePath(f));
+    return this.findIncluded(pattern);
+  }
+
+  private async findIncluded(pattern: vscode.GlobPattern): Promise<string[]> {
+    const exclude = await this.excludeProvider.getExcludePattern();
+    const uris = await vscode.workspace.findFiles(pattern, exclude);
+    const isIgnored = await this.excludeProvider.getIgnoreFilter();
+    return uris.map((uri) => this.toRelativePath(uri)).filter((file) => !isIgnored(file));
   }
 
   private toRelativePath(uri: vscode.Uri): string {

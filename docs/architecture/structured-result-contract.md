@@ -257,4 +257,4 @@ ANALYSIS_SCOPE_LIMITED: Symbol impact covers direct references from other files 
 - 起点が `from '…'` / `import '…'` で指定する相対パス（`./`、`../`、`.`、`..`）を、リポジトリのファイル一覧にある実在のファイルに解決します。一覧にないものは載せません。起点自身は載せず、同じファイルは 1 回だけ載せます。パックでは、ほかの起点も依存先に数えません。
 - 試す順は、書かれたとおりのファイル、拡張子の補完、ディレクトリの `index` ファイルです。`.js` / `.jsx` / `.mjs` / `.cjs` の指定は、`.ts` / `.tsx` / `.mts` / `.cts`（と型定義）にも解決します。TypeScript のファイルからの指定では、この元のソースを先に選びます。
 - 次は依存先になりません: パッケージ名や tsconfig の `paths` などの別名、`import()` と `require()`、解析対象のフォルダーの外、`.gitignore` などで一覧にないファイル、`package.json` の `main` で指すディレクトリ、`?raw` などの接尾辞が付いた指定、大文字と小文字がファイル名と違う指定。
-- VSCode 拡張のファイル一覧には、ファイル選択と同じ除外設定（`codeprep.exclude`、`codeprep.useGitignore` と既定の除外）を使います。
+- VSCode 拡張のファイル一覧には、ファイル選択と同じ除外設定（`codeprep.exclude`、`codeprep.useGitignore` と既定の除外）を使います。`.gitignore` の判定は Git に問い合わせます。Git リポジトリのルートを開いていない場合や Git を使えない場合は、ルートの `.gitignore` だけを読み、除外済みフォルダー内の `!` 行などは Git と結果が異なることがあります。サブモジュール内の `.gitignore` は適用しません。

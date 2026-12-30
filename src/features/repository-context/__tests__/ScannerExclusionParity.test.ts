@@ -57,24 +57,23 @@ describe('Scanner & Tree Exclusion Parity', () => {
     expect(treeFiles).toEqual(scannerFiles);
   });
 
-  it('VSCodeWorkspaceRepository generates exclude pattern covering gitignore and sensitive files', async () => {
+  it('VSCodeWorkspaceRepository excludes sensitive files by pattern and gitignored files from the result', async () => {
     const vscode = await import('vscode');
-    (vscode.workspace.getConfiguration as any).mockReturnValue({ get: vi.fn((_k, def) => def) });
+    vi.mocked(vscode.workspace.getConfiguration).mockReturnValue({ get: vi.fn((_k, def) => def) } as never);
 
     let capturedExclude = '';
-    (vscode.workspace.findFiles as any).mockImplementation((_pat: unknown, exclude: string) => {
-      capturedExclude = exclude;
-      return Promise.resolve([]);
+    vi.mocked(vscode.workspace.findFiles).mockImplementation((_pattern, exclude) => {
+      capturedExclude = String(exclude);
+      const uris = ['custom-cache/a.txt', 'app.log', 'src/index.ts'].map((file) => ({ fsPath: join(tempDir, file) }));
+      return Promise.resolve(uris as never);
     });
 
-    const repo = new VSCodeWorkspaceRepository(tempDir);
-    await repo.getAllFiles();
+    const files = await new VSCodeWorkspaceRepository(tempDir).getAllFiles();
 
     expect(capturedExclude).toContain('.venv');
     expect(capturedExclude).toContain('.env');
     expect(capturedExclude).toContain('*.key');
-    expect(capturedExclude).toContain('custom-cache');
-    expect(capturedExclude).toContain('*.log');
+    expect(files).toEqual(['src/index.ts']);
   });
 });
 

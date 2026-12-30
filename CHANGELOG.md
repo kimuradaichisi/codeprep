@@ -25,6 +25,7 @@ All notable changes to this project will be documented in this file.
 - fix(desktop): Tokens 欄が空、0、負の値のときは、理由を表示して Generate output と Build Context Pack を押せないようにした（#59）。以前は原因の分からないエラーで失敗した。
 - docs(contract): `impact` のメソッド指定で見つからない書き方に、開き括弧を次の行に書くクラスと、クラスの途中に宣言と同じ字下げの閉じ括弧があるクラスを加えた（#58）。
 - chore(harness): `verify:final` が失敗したとき、失敗した検査の内容を画面にも表示するようにした（#60）。
+- fix(vscode): `.gitignore` にファイル名、パス、`/` 始まりで書いたファイルが除外されず、出力に入る問題を直した（#62）。判定は Desktop、CLI と同じく Git に問い合わせる。Git を使わない場合の判定では、途中に `/` がある行を下位のフォルダーに当てはめないようにした（CLI、Desktop も同じ）。
 
 ## [0.10.0] - 2026-12-29
 

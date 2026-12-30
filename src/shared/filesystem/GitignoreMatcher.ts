@@ -60,8 +60,9 @@ function buildRule(pattern: string): GitignoreRule {
   const body = negated ? pattern.slice(1).trim() : pattern;
   const dirOnly = body.endsWith('/');
   const clean = dirOnly ? body.slice(0, -1) : body;
-  const rootRelative = clean.startsWith('/');
-  const rawBody = rootRelative ? clean.slice(1) : clean;
+  // As in git, a slash anywhere but at the end ties the pattern to the .gitignore's own folder.
+  const rootRelative = clean.includes('/');
+  const rawBody = clean.startsWith('/') ? clean.slice(1) : clean;
   const escaped = escapeGlob(rawBody);
   const prefix = rootRelative ? '^' : '(?:^|/)';
 

@@ -33,38 +33,18 @@ describe('VSCodeWorkspaceRepository (.gitignore integration)', () => {
         });
     });
 
-    it('reads .gitignore and includes its patterns in exclude passed to findFiles', async () => {
-        const gitignore = '.vscode-test/\n# comment\nnode_modules/\n';
-        (vscode.workspace.fs.readFile as any).mockResolvedValue(new TextEncoder().encode(gitignore));
+    const found = (...files: string[]) =>
+        (vscode.workspace.findFiles as ReturnType<typeof vi.fn>).mockResolvedValue(
+            files.map((file) => ({ scheme: 'file', fsPath: `${mockRoot}/${file}`, path: `${mockRoot}/${file}` })),
+        );
 
-        let capturedExclude: any = undefined;
-        (vscode.workspace.findFiles as any).mockImplementation((pattern: any, exclude: any) => {
-            capturedExclude = exclude;
-            // return an empty list; we only assert the exclude argument
-            return Promise.resolve([]);
-        });
+    it('drops the files .gitignore names from what findFiles returns', async () => {
+        const gitignore = new TextEncoder().encode('secret-notes.txt\n');
+        (vscode.workspace.fs.readFile as ReturnType<typeof vi.fn>).mockResolvedValue(gitignore);
+        found('secret-notes.txt', 'src/index.ts');
 
-        await repository.getAllFiles();
-
-        expect(capturedExclude).toBeDefined();
-        expect(String(capturedExclude)).toContain('.vscode-test');
-        expect(String(capturedExclude)).toContain('node_modules');
-    });
-
-    it('getFilesUnder passes exclude to findFiles as well', async () => {
-        const gitignore = '.vscode-test/\n';
-        (vscode.workspace.fs.readFile as any).mockResolvedValue(new TextEncoder().encode(gitignore));
-
-        let capturedExclude: any = undefined;
-        (vscode.workspace.findFiles as any).mockImplementation((pattern: any, exclude: any) => {
-            capturedExclude = exclude;
-            return Promise.resolve([]);
-        });
-
-        await repository.getFilesUnder('src');
-
-        expect(capturedExclude).toBeDefined();
-        expect(String(capturedExclude)).toContain('.vscode-test');
+        expect(await repository.getAllFiles()).toEqual(['src/index.ts']);
+        expect(await repository.getFilesUnder('src')).toEqual(['src/index.ts']);
     });
 
     it('rootUri を渡した場合に RelativePattern に rootUri を指定しファイルを解決すること', async () => {

@@ -108,8 +108,7 @@ describe('ClipboardSelectionUseCase Fast Path & Targeted Fallback', () => {
     expect(vscode.workspace.findFiles).not.toHaveBeenCalledWith('**/*', expect.anything());
     expect(vscode.workspace.findFiles).toHaveBeenCalledWith(
       expect.stringMatching(/theme\.sass/),
-      expect.anything(),
-      2
+      expect.anything()
     );
   });
 
@@ -126,8 +125,7 @@ describe('ClipboardSelectionUseCase Fast Path & Targeted Fallback', () => {
     expect(vscode.workspace.findFiles).not.toHaveBeenCalledWith('**/*', expect.anything());
     expect(vscode.workspace.findFiles).toHaveBeenCalledWith(
       expect.stringMatching(/commands[\\/]OutputCommands\.ts/),
-      expect.anything(),
-      2
+      expect.anything()
     );
   });
 
