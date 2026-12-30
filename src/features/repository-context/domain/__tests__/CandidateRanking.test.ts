@@ -40,6 +40,12 @@ describe('ranking of candidates', () => {
     expect(ranked.map((c) => [c.rank, c.score])).toEqual([[1, 35], [2, 35]]);
   });
 
+  it('drops excluded files before cutting to the limit', () => {
+    const entries = { 'node_modules/pkg/index.js': 'exactFilenameMatch', 'assets/icon.png': 'filenameMatch', 'src/app.ts': 'textMatch' } as const;
+
+    expect(order('fix', entries, 1)).toEqual(['src/app.ts']);
+  });
+
   it.each([
     ['src/a.ts', 'code'], ['pkg/__tests__/a.ts', 'test'], ['tests/test_a.py', 'test'], ['a.spec.js', 'test'],
     ['README.md', 'document'], ['logs/run.jsonl', 'other'], ['package.json', 'other'],

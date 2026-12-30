@@ -1,7 +1,7 @@
 // src/features/repository-context/domain/ContextConfidenceEvaluator.ts
 import type { EnrichedEntryPointCandidate } from './CandidateEvidence';
 import type { ContextConfidence, ContextConfidenceLevel, ContextConfidenceReason } from './ContextConfidence';
-import { createContextConfidence } from './ContextConfidence';
+import { createContextConfidence, JUDGED_CANDIDATES } from './ContextConfidence';
 
 export type ConfidenceInput = Readonly<{
   candidates: readonly EnrichedEntryPointCandidate[];
@@ -25,9 +25,9 @@ function getSpread(candidates: readonly EnrichedEntryPointCandidate[]): number {
   return dirs.size;
 }
 
-// The list is not in the order of `score`, so the rival is the best score below the first, not the second entry.
+// The list is not in the order of `score`, so the rival is the best score of ranks 2 to 10, not the second entry.
 function rivalScore(candidates: readonly EnrichedEntryPointCandidate[]): number {
-  return Math.max(0, ...candidates.slice(1).map((c) => c.candidate.score));
+  return Math.max(0, ...candidates.slice(1, JUDGED_CANDIDATES).map((c) => c.candidate.score));
 }
 
 function extractFeatures(candidates: readonly EnrichedEntryPointCandidate[]): ExtractedFeatures {

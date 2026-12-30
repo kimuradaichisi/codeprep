@@ -1,4 +1,4 @@
-import type { AdaptivePackMode, ContextConfidence } from './ContextConfidence';
+import { JUDGED_CANDIDATES, type AdaptivePackMode, type ContextConfidence } from './ContextConfidence';
 import type { EnrichedEntryPointCandidate } from './CandidateEvidence';
 
 export type AutoPackDecisionKind = 'AUTO_FAST_PACK' | 'MANUAL_SELECTION_REQUIRED';
@@ -20,6 +20,7 @@ function selectAutoEntryPoints(candidates: readonly EnrichedEntryPointCandidate[
   if (candidates.length === 0) return [];
   const topScore = candidates[0].candidate.score;
   return candidates
+    .slice(0, JUDGED_CANDIDATES)
     .filter((c) => c.candidate.score >= topScore - 5)
     .slice(0, 2)
     .map((c) => c.candidate.relativePath);

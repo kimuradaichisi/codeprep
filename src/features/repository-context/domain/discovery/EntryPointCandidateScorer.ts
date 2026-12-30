@@ -191,15 +191,6 @@ export const limitKeepingPinned = (
   return Object.freeze(kept.map((c, idx) => ({ ...c, rank: idx + 1 })));
 };
 
-export const filterEntryPointCandidates = (
-  candidates: readonly EntryPointCandidate[],
-  maxCandidates = 20
-): readonly EntryPointCandidate[] => {
-  const nonExcluded = candidates.filter((c) => !isIgnoredCandidate(c.relativePath));
-  const sorted = sortEntryPointCandidates(nonExcluded);
-  return Object.freeze(sorted.slice(0, maxCandidates));
-};
-
 export const isIgnoredCandidate = (path: string): boolean => {
   const lower = path.toLowerCase();
   return (
