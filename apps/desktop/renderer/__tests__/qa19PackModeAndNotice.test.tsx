@@ -23,7 +23,7 @@ const mount = async (overrides: Partial<DesktopApi> = {}): Promise<void> => {
     listProjects: vi.fn(async () => [{ id: 'p1', name: 'Demo', rootPath: 'C:/demo' }]),
     listProjectFiles: vi.fn(async () => files),
     listChangedFiles: vi.fn(async () => ({ paths: ['a.ts', 'b.ts'], comparedTo: 'HEAD' })),
-    analyzeProjects: vi.fn(async () => ({ candidates: [{ projectId: 'p1', relativePath: 'c.ts', reasons: ['rgMatch'] as const, excluded: false }], warnings: [] })),
+    analyzeProjects: vi.fn(async () => ({ candidates: [{ projectId: 'p1', relativePath: 'c.ts', reasons: ['rgMatch'] as const, excluded: false, score: 1 }], warnings: [] })),
     ...overrides,
   });
   view = document.createElement('div');
@@ -31,7 +31,7 @@ const mount = async (overrides: Partial<DesktopApi> = {}): Promise<void> => {
   await act(async () => { root?.render(<App api={api} />); await flush(); });
 };
 const button = (label: string): HTMLButtonElement => {
-  const found = [...view.querySelectorAll('button')].find(b => b.textContent?.trim() === label);
+  const found = Array.from(view.querySelectorAll('button')).find(b => b.textContent?.trim() === label);
   if (!found) throw new Error(`No button ${label}`);
   return found;
 };
@@ -43,7 +43,7 @@ const setQuery = async (value: string): Promise<void> => {
     input?.dispatchEvent(new Event('input', { bubbles: true }));
   });
 };
-const notices = (): string => [...view.querySelectorAll('.inline-notice')].map(n => n.textContent).join('|');
+const notices = (): string => Array.from(view.querySelectorAll('.inline-notice')).map(n => n.textContent).join('|');
 const deferred = <T,>() => {
   let resolve: (value: T) => void = () => undefined;
   const promise = new Promise<T>(done => { resolve = done; });
@@ -56,9 +56,9 @@ afterEach(async () => { await act(async () => root?.unmount()); });
 describe('#19-1 Diff only is not offered', () => {
   it('has no diffOnly option in any select, and keeps the other modes', async () => {
     await mount();
-    const values = [...view.querySelectorAll('option')].map(o => o.value);
+    const values = Array.from(view.querySelectorAll('option')).map(o => o.value);
     expect(values).not.toContain('diffOnly');
-    expect([...view.querySelectorAll<HTMLOptionElement>('#pack-mode option')].map(o => o.value))
+    expect(Array.from(view.querySelectorAll<HTMLOptionElement>('#pack-mode option')).map(o => o.value))
       .toEqual(['full', 'skeleton', 'directoryTree', 'matchedSnippets']);
   });
 });
