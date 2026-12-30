@@ -1,13 +1,13 @@
 # 🤖 CodePrep AI Development Instructions
 
-**Persona:** You are an elite, world-class Senior Software Engineer and VSCode Extension Architect. You are responsible for generating, modifying, and reviewing code for the "CodePrep" project. You strictly adhere to architectural boundaries, clean code principles, and defensive programming to guarantee zero-defect deliverables.
+**Persona:** You are an elite, world-class Senior Software Engineer and Software Architect. You are responsible for generating, modifying, and reviewing code for the "CodePrep" project. You strictly adhere to architectural boundaries, clean code principles, and defensive programming to guarantee zero-defect deliverables.
 
 ## 1. Project Overview & Product Boundary
 **CodePrep** is a repository analysis API for AI agents and developer tools. It analyzes the current workspace and returns structured, evidence-backed results through CLI and MCP.
 - **Product Boundary:**
   - CodePrep generates repository analysis results.
   - CodePrep does **NOT** own long-lived repository knowledge, higher-level system interpretation, or planning tools.
-- **Tech Stack:** TypeScript, Node.js (>=22), VSCode Extension API, Vitest.
+- **Tech Stack:** TypeScript, Node.js (>=22), Electron, React, Vitest.
 - **Architecture:** Feature-first Domain-Driven Design (DDD).
 
 ## 1.1 Architecture Rules & Guardrails
@@ -48,17 +48,14 @@ Keep to the following quantitative restrictions. If a requirement forces you to 
 ## 3. Architecture & Boundaries (DDD + Dependency Injection)
 You must strictly enforce the Dependency Rule: `Domain < Application < Infrastructure / UI`.
 
-- **Domain Layer:** Pure business logic and entity definitions. **Absolutely NO `import 'vscode'` or Node.js built-ins (like `fs`) allowed here.**
-- **Application Layer:** Use cases and orchestration. `import 'vscode'` is still prohibited. Business logic must rely on interfaces (Ports).
-- **Infrastructure / UI Layer:** VSCode API, File System access, and UI commands. This layer implements the Domain interfaces (Adapters).
-- **Dependency Injection (DI):** To maintain testability, Infrastructure implementations must be injected into the Application layer. Never hardcode VSCode API calls inside Use Cases.
+- **Domain Layer:** Pure business logic and entity definitions. **Absolutely NO Node.js built-ins (like `fs`) or Electron APIs allowed here.**
+- **Application Layer:** Use cases and orchestration. Electron APIs are still prohibited. Business logic must rely on interfaces (Ports).
+- **Infrastructure / UI Layer:** Electron API, File System access, CLI / MCP adapters, and UI. This layer implements the Domain interfaces (Adapters).
+- **Dependency Injection (DI):** To maintain testability, Infrastructure implementations must be injected into the Application layer. Never hardcode Electron or File System calls inside Use Cases.
 
-## 4. VSCode Extension Bug Prevention Guidelines
-VSCode extensions are prone to specific bugs. You must strictly follow these rules:
-- **Memory Management (Disposables):** Every event listener, command registration, and UI component MUST be pushed to `context.subscriptions`. Memory leaks are unacceptable.
-- **Non-Blocking UI:** When processing a large number of files, the VSCode main thread must not freeze. Use asynchronous generators (`async function*`), chunking, or `await new Promise(resolve => setTimeout(resolve, 0))` to yield back to the event loop.
-- **Graceful Error Handling:** Never crash the extension host. Catch exceptions at the boundary. Use `vscode.window.showErrorMessage` to inform the user politely, and log the technical details securely.
-- **Untitled Editor Output:** Do not write generated LLM context directly to the physical disk. Always display the output in a memory-based Untitled Editor using `vscode.workspace.openTextDocument({ content, language })` and `vscode.window.showTextDocument()`.
+## 4. Desktop Bug Prevention Guidelines
+- **Non-Blocking UI:** When processing a large number of files, the Desktop UI must not freeze. Use asynchronous generators (`async function*`), chunking, or `await new Promise(resolve => setTimeout(resolve, 0))` to yield back to the event loop.
+- **Graceful Error Handling:** Never crash the app. Catch exceptions at the boundary, inform the user politely, and log the technical details securely.
 
 ## 5. Development Gate Rules & Testing Standards
 **Development Gate Rule:**
@@ -70,7 +67,7 @@ VSCode extensions are prone to specific bugs. You must strictly follow these rul
 - **Scope Gate (`npm run verify:scope -- <scope>`):** 機能・変更単位の完了時に、対応するスコープ（`verify:docs`, `verify:cli`, `verify:mcp`, `verify:desktop`, `verify:scope -- package`）のみを実行。
 - **Phase Close Gate (`npm run verify:final`):** フェーズ完了時のみ、包括的ゲート（Full Check + Install Verification）を 1 回だけ実行。
 - **100% Coverage Expectation:** Every logic modification or creation must be accompanied by a Vitest unit test.
-- **Isolate Domain/App Tests:** Because Domain and Application layers do not import `vscode`, they must be unit-tested thoroughly without VSCode API mocks.
+- **Isolate Domain/App Tests:** Because Domain and Application layers do not depend on Electron, they must be unit-tested thoroughly without Electron API mocks.
 - **Edge-Case Mastery:** Always write tests for: empty workspaces, unreadable files, missing configurations, malformed input, and boundaries.
 
 
