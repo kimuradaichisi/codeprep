@@ -1,5 +1,5 @@
 {
-  "name": "codeprep-vscode",
+  "name": "codeprep",
   "description": "Repository analysis and AI context preparation through CLI, MCP and a desktop app.",
   "version": "0.11.0",
   "bin": {

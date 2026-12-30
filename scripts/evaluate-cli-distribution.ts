@@ -92,7 +92,7 @@ function performGlobalInstall(repoRoot: string): { tarballName: string; sizeKb: 
   const globalBinPath = whereOut.split('\r\n')[0].trim();
 
   // Clean reinstall test
-  runCmd('npm uninstall -g codeprep-vscode', repoRoot);
+  runCmd('npm uninstall -g codeprep', repoRoot);
   runCmd(`npm install -g "${tarballPath.replace(/\\/g, '/')}"`, repoRoot);
 
   return { tarballName, sizeKb, globalBinPath };

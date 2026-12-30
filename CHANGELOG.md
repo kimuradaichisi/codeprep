@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### 変更内容
 - chore!: VSCode 拡張を提供対象から外し、コード、テスト、設定、拡張だけが使う依存を削除した（#70）。提供するのは CLI、MCP、Desktop。拡張にだけあった、AI の回答をパッチとして確認して適用する機能（スマートパッチ、一括適用、省略の補完）と、その前後の Git の準備はなくなる。拡張を含む最後の版は v0.11.0 で、`git checkout v0.11.0` で取り出せる。
+- chore!: CLI のパッケージ名を `codeprep-vscode` から `codeprep` に変えた（#70）。以前の版を入れている場合は、同じ `codeprep` コマンドが重なるため、先に `npm uninstall -g codeprep-vscode` を実行してから、新しい tarball をインストールする。
 
 ## [0.11.0] - 2026-12-30
 

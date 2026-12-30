@@ -64,8 +64,11 @@ CodePrep は、リポジトリの依存関係・構文解析・Git 変更共起�
 npm run build
 npm pack
 
+# 以前の版 (パッケージ名 codeprep-vscode) を入れている場合は、先に削除
+npm uninstall -g codeprep-vscode
+
 # 生成された tarball をグローバルインストール
-npm install -g ./codeprep-vscode-*.tgz
+npm install -g ./codeprep-*.tgz
 
 # インストール確認
 codeprep --version
