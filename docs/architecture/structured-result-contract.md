@@ -124,6 +124,7 @@ CLI は、`--json` または `--format json` を指定した実行でエラー�
 
 - **`code`**: 安定したエラーコード（`UNEXPECTED_FAILURE`, `INVALID_ARGUMENTS`, `REPOSITORY_UNAVAILABLE`, `TARGET_NOT_FOUND`, `AMBIGUOUS_SYMBOL`, `SEARCH_UNAVAILABLE` 等）。`SEARCH_UNAVAILABLE` は、テキスト検索を実行できずシンボルの有無を判断できない場合です（終了コード 1。MCP では `Error: SEARCH_UNAVAILABLE: ...`）。
 - **`suggestedAction`**: AI エージェントが自己回復するための手がかり。CLI コマンドの例、または次の操作を説明する文章。
+- **`candidates`**（任意）: 選び直せる候補（`path` と、分かれば `line`）。候補があるとき（`AMBIGUOUS_SYMBOL`）だけ出力します。JSON 以外の表示では、stderr に `Candidate: <path>:<line>` を 1 行ずつ出します。MCP は、エラー文に候補のパスと `file` で選べることを加えます。
 
 ---
 
@@ -214,6 +215,23 @@ RESULTS_TRUNCATED: Indirect dependents were searched through only 3 of 30 eligib
 ```
 
 `limit` を上げても、指定できない上限（参照元の 30 件など）を超える分は返りません。
+
+### 8.5 シンボルの `impact` の範囲とメソッドの指定
+
+CLI と MCP に共通です。
+
+- **範囲の警告**: 対象がシンボルなら、参照元の件数に関係なく `warnings` に次の警告を 1 件追加します。調べるのは他のファイルからの直接の参照だけで、宣言のファイル内での使用と、その先の依存は調べません。件数は上限で切る前の、文書以外の参照元ファイルの数で、検索の一部が失敗した場合は `at least N` です。0 件の場合は `none were found`、0 件で検索の一部が失敗した場合は `the search for them was incomplete` と書きます。ファイル指定では出しません。
+
+```text
+ANALYSIS_SCOPE_LIMITED: Symbol impact covers direct references from other files only; uses inside the declaring file and dependents of the 12 referencing files were not searched. Run impact on those files, on the declaring file, or on the functions in them that use the symbol.
+ANALYSIS_SCOPE_LIMITED: Symbol impact covers direct references from other files only, and none were found; uses inside the declaring file and their dependents were not searched. Run impact on the declaring file or on the functions in it that use the symbol.
+```
+
+- **メソッドの指定**: `impact` は `ClassName.methodName` をシンボルとして受け付けます（`inspect` と `related` は対象外です）。`target.name` は指定した形、`target.kind` は `method`、`target.location` はメソッドの宣言の行です。
+  - 同名のクラスが複数ある場合は `AMBIGUOUS_SYMBOL` で、候補のパスを示すため（6 章）、`--file`（MCP は `file`）で選びます。クラスまたはメソッドの宣言がない場合は `TARGET_NOT_FOUND` です。メソッド名だけの指定も `TARGET_NOT_FOUND` です。
+  - クラスを参照し、`.methodName` も含むファイルは `method-call`（100 点）、`.methodName` だけを含むファイルは `method-name-match`（35 点）です。クラスだけを参照するファイルは、クラス指定と同じ扱いです。
+  - 次の宣言は見つからず `TARGET_NOT_FOUND` になります: 1 行で書いたクラス内のメソッド、型注釈付きの関数プロパティ（`run: () => void = ...`）、型引数を複数行に書いたメソッド。
+  - `.methodName` は名前で探すため、別のクラスの同名メソッドが混ざることがあります。上の警告の末尾に `Method references are matched by name, so files that use a same-named method of another class may be included.` を加えます。
 
 ---
 

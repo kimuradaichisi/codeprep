@@ -7,6 +7,11 @@ All notable changes to this project will be documented in this file.
 ### 変更内容
 - fix(desktop): Pack mode の「Diff only」を外した（#19）。差分だけを出力する処理はなく、ファイル全文が出力されていた。保存済みの設定が `diffOnly` の場合は `full` に戻る。`Selected N changed files` の通知は、選択の変更や次の検索の後に残らないようにした。
 - fix(desktop): トークン表示を実際の値に合わせた（#23）。起動時の Tokens 欄に Settings の既定値（未保存なら 40000。これまでは 50000）を入れる。Task Context で作ったパックの Candidates にファイルサイズを付け、合計に含める。Settings の保存では、既定トークン上限を変えた場合だけ Tokens 欄に反映する。
+- docs(agents): 開発チームの役割分担（オーナー、claude-pm、claude-dev、claude-qa）を定めた。必ず守る規則を `AGENTS.md` の 8 章に、責任・権限・チケットの流れを `.agents/TEAM_ROLES.md` に書いた。担当チケットの範囲内のコミットを、自動コミット禁止の例外とした。製品の動作は変わらない。
+- docs(agents): 不具合や指摘の再発防止の進め方と、Redmine の使い方を `.agents/TEAM_ROLES.md` に加えた。製品の動作は変わらない。
+- feat(analysis): `impact` のシンボル指定で、調べた範囲が他のファイルからの直接の参照に限られることを `warnings`（`ANALYSIS_SCOPE_LIMITED`）で知らせるようにした。`ClassName.methodName` でメソッドを指定できるようにした（CLI と MCP。`inspect` / `related` は変えていない）（#42）。
+- fix(cli,mcp): 同名のシンボルが複数ある（`AMBIGUOUS_SYMBOL`）とき、CLI と MCP のエラーに候補のパスを出すようにした（`inspect` / `related` / `impact`）。あわせて、`impact` のメソッド指定が、メソッド内の呼び出しや `if (` を宣言と判定する不具合を直した（#42）。
+- test(security): 環境変数 `NoDefaultCurrentDirectoryInExePath` があると `PlantedExecutable.test.ts` が失敗する問題を直した。テストの中ではこの変数を外す（#54）。
 - fix(analysis): Desktop の出力と VSCode 拡張の「依存関係の自動含め」、候補探索、`context prepare` の `evidence` でも、依存先を実在のファイルに解決するようにした（#20）。拡張子のない指定や `index`、`.js` 指定の TypeScript を取り込み、解析対象の外を指す指定から同名の無関係なファイルを取り込まない。`evidence` の `relatedPath` は実在のファイルだけになるため、依存の点数と候補の順位が変わる場合がある。
 
 ## [0.10.0] - 2026-12-29

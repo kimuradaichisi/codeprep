@@ -2,7 +2,9 @@ import type { EntryPointCandidate } from '../../domain/discovery/EntryPointCandi
 import type { CanonicalCandidateDto, CanonicalEvidenceDto } from '../contract/CanonicalResultModel';
 import type { RepositoryAnalysisPorts } from './analysisPorts';
 import type { ImpactAnalysisInput, ImpactAnalysisResult, ResolvedTargetDto } from './analysisTypes';
-import { classifyArtifactRole, RepositoryTargetResolver } from './RepositoryTargetResolver';
+import { classifyArtifactRole } from './RepositoryTargetResolver';
+import { collectMethodReferences, resolveImpactTarget } from './methodImpact';
+import { symbolScopeWarnings } from './scopeWarnings';
 import { extractRelatedTestEvidences } from '../discovery/CandidateEvidenceExtractors';
 import { toRepositoryRelativePosixPath } from '../../../../shared/path/pathNormalization';
 import { classifyLineRelation, type RelationClassification, type TargetContext } from './RelationClassifier';
@@ -155,13 +157,14 @@ type ImpactSources = Readonly<{
   tests: readonly RawRelationCandidate[];
   coChanges: readonly RawRelationCandidate[];
   indirect: IndirectSearch;
+  methods: readonly RawRelationCandidate[];
 }>;
 
 async function collectImpactSources(
   target: ResolvedTargetDto,
   ports: RepositoryAnalysisPorts,
   targetCtx: TargetContext
-): Promise<ImpactSources> {
+): Promise<Omit<ImpactSources, 'methods'>> {
   const [directs, tests, coChanges] = await Promise.all([
     collectDirectDependents(target, ports, targetCtx),
     collectImpactTests(target, ports),
@@ -180,13 +183,13 @@ type ImpactSelection = Readonly<{
 }>;
 
 function selectImpactCandidates(sources: ImpactSources, targetPath: string, limit: number): ImpactSelection {
-  const { directs, tests, coChanges, indirect } = sources;
+  const { directs, tests, coChanges, indirect, methods } = sources;
   const directsUsed = directs.slice(0, REFERENCE_LIMIT);
   const coChangesUsed = coChanges.slice(0, CO_CHANGE_LIMIT);
   const indirectsUsed = takeNearestFiles(indirect.candidates, targetPath, INDIRECT_LIMIT);
-  const used = [...directsUsed, ...tests, ...coChangesUsed, ...indirectsUsed];
+  const used = [...directsUsed, ...tests, ...coChangesUsed, ...indirectsUsed, ...methods];
   const candidates = aggregateCandidates(used, limit, targetPath);
-  const found = countFiles([...directs, ...tests, ...coChanges, ...indirect.candidates]);
+  const found = countFiles([...directs, ...tests, ...coChanges, ...indirect.candidates, ...methods]);
   const sampled = indirect.eligible > indirect.searched;
   const caps = [
     { label: 'referencing files', found: directs.length, used: directsUsed.length },
@@ -201,23 +204,25 @@ function selectImpactCandidates(sources: ImpactSources, targetPath: string, limi
   return { candidates, warnings };
 }
 
+async function analyzeImpact(input: ImpactAnalysisInput, ports: RepositoryAnalysisPorts) {
+  const search = createSearchWarningScope(ports);
+  const resolved = await resolveImpactTarget(input, search.ports);
+  const targetCtx = await buildTargetContext(resolved.searched, search.ports);
+  const direct = await collectImpactSources(resolved.searched, search.ports, targetCtx);
+  const methods = await collectMethodReferences(resolved, direct.directs, search.ports);
+  const selection = selectImpactCandidates({ ...direct, methods }, resolved.searched.path, input.limit ?? 25);
+  const searchWarnings = search.warnings();
+  const exact = searchWarnings.length === 0;
+  const scope = symbolScopeWarnings(resolved, [...direct.directs, ...methods], exact);
+  const warnings = Object.freeze([...searchWarnings, ...selection.warnings(exact), ...scope]);
+  return { target: resolved.reported, candidates: selection.candidates, warnings };
+}
+
 export class AnalyzeImpactUseCase {
   constructor(private readonly ports: RepositoryAnalysisPorts) {}
 
   public async execute(input: ImpactAnalysisInput): Promise<ImpactAnalysisResult> {
-    const search = createSearchWarningScope(this.ports);
-    const target = await RepositoryTargetResolver.resolve(
-      input.targetType,
-      input.target,
-      search.ports.project,
-      search.ports.filesPort,
-      search.ports.ripgrep,
-      input.file
-    );
-    const targetCtx = await buildTargetContext(target, search.ports);
-    const sources = await collectImpactSources(target, search.ports, targetCtx);
-    const { candidates, warnings } = selectImpactCandidates(sources, target.path, input.limit ?? 25);
-    const searchWarnings = search.warnings();
+    const { target, candidates, warnings } = await analyzeImpact(input, this.ports);
 
     return {
       schemaVersion: 1,
@@ -230,7 +235,7 @@ export class AnalyzeImpactUseCase {
       target,
       count: candidates.length,
       impactCandidates: Object.freeze(candidates),
-      warnings: Object.freeze([...searchWarnings, ...warnings(searchWarnings.length === 0)]),
+      warnings,
     };
   }
 }
