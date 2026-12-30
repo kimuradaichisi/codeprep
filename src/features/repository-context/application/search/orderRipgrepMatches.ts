@@ -11,8 +11,8 @@ export const sortMatchesByPath = <T extends Readonly<{ relativePath: string }>>(
 
 /** Makes results independent of the order in which the wrapped port finds files. */
 export const withOrderedMatches = (inner: RipgrepPort): RipgrepPort => ({
-  search: async (project, query, contextLines) => {
-    const result = await inner.search(project, query, contextLines);
+  search: async (project, query, contextLines, output) => {
+    const result = await inner.search(project, query, contextLines, output);
     return { ...result, matches: sortMatchesByPath(result.matches) };
   },
 });

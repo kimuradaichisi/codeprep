@@ -23,7 +23,7 @@ export class TextCandidateSource implements EntryPointCandidateSource {
     out: EntryPointCandidateEvidence[]
   ): Promise<void> {
     try {
-      const result = await this.ripgrep!.search(project, term, 0);
+      const result = await this.ripgrep!.search(project, term, 0, 'files');
       this.collectMatches(project.id, term, result.matches, out);
     } catch {
       // Partial failure tolerance

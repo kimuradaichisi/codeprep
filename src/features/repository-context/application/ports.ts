@@ -71,8 +71,11 @@ export type ProjectRegistryPort = Readonly<{
   getByIds(projectIds: readonly ProjectId[]): Promise<readonly Project[]>;
 }>;
 
+/** 'files' asks only which files match: no lines are collected, however many there are. */
+export type RipgrepOutput = 'lines' | 'files';
+
 export type RipgrepPort = Readonly<{
-  search(project: Project, query: string, contextLines: number): Promise<RipgrepResult>;
+  search(project: Project, query: string, contextLines: number, output?: RipgrepOutput): Promise<RipgrepResult>;
 }>;
 
 export type GitMetadataPort = Readonly<{

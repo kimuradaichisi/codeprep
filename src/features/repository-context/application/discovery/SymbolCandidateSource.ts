@@ -26,7 +26,7 @@ export class SymbolCandidateSource implements EntryPointCandidateSource {
   ): Promise<void> {
     try {
       const pattern = `(?:class|interface|function|type|const|enum|def|fn)\\s+${term}\\b`;
-      const result = await this.ripgrep!.search(project, pattern, 0);
+      const result = await this.ripgrep!.search(project, pattern, 0, 'files');
       this.collectMatches(project.id, term, result.matches, out);
     } catch {
       // Partial failure tolerance
