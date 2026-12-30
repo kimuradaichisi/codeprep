@@ -7,11 +7,14 @@ import { ConfidenceSummary } from './ConfidenceSummary';
 import { CandidateCardList } from './CandidateCardList';
 import { ContextPackViewer } from './ContextPackViewer';
 import { parseEntryPoints } from '../hooks/workspaceTaskContext';
+import { TokenLimitAlert } from './TokenLimitAlert';
+import { isValidTokenLimit } from '../model/llmSettings';
 
 export const TaskContextInputArea: React.FC<SearchPanelProps> = (props) => {
   const isBusy = Boolean(props.isAnalyzing || props.isDiscoveringEntryPoints);
   const selectedPaths = parseEntryPoints(props.entryPointInput);
-  const canBuild = !isBusy && props.taskInput.trim().length > 0 && selectedPaths.length > 0;
+  const hasTokenLimit = isValidTokenLimit(props.tokenLimit);
+  const canBuild = !isBusy && hasTokenLimit && props.taskInput.trim().length > 0 && selectedPaths.length > 0;
 
   const [isTaskCollapsed, setIsTaskCollapsed] = React.useState(false);
 
@@ -109,6 +112,8 @@ export const TaskContextInputArea: React.FC<SearchPanelProps> = (props) => {
           />
         </div>
       )}
+
+      {!hasTokenLimit && <TokenLimitAlert action="build the context pack (Output > Tokens)" />}
 
       <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
         <button

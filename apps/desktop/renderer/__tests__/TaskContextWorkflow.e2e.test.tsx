@@ -26,6 +26,7 @@ const createWorkflowE2EProps = (api: DesktopApi) => {
       discoveryMode="task"
       taskInput={task}
       entryPointInput={selected}
+      tokenLimit={40000}
       recipeKind="text"
       query=""
       contextLines={3}

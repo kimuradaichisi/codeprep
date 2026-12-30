@@ -111,6 +111,7 @@ const createProps = (overrides: Partial<SearchPanelProps> = {}): SearchPanelProp
   discoveryMode: 'search',
   taskInput: '',
   entryPointInput: '',
+  tokenLimit: 40000,
   recipeKind: 'text',
   query: '',
   contextLines: 3,
