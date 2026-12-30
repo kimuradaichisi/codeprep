@@ -86,4 +86,13 @@ describe('a folder below the repository root', () => {
     expect(await recommend('', 'pkg/src/plain.ts')).toEqual(['out.md', 'pkg/notes.md', 'pkg/使い方 メモ.md']);
     expect(await recommend('pkg', 'src/plain.ts')).toEqual(['notes.md', '使い方 メモ.md']);
   });
+
+  it('reads a range between annotated tags as before', async () => {
+    box.git(repo, 'tag', '-a', 'v1', '-m', 'first');
+    write('pkg/src/plain.ts', '2\n');
+    commitAll();
+    box.git(repo, 'tag', '-a', 'v2', '-m', 'second');
+
+    expect(await commitPaths('v1..v2')).toEqual(['src/plain.ts']);
+  });
 });
