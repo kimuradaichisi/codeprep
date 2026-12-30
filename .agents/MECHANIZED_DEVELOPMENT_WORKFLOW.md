@@ -52,6 +52,7 @@ flowchart TD
    - 変更ファイルのコード規約（`lint:standards:changed`）+ TypeScript型検査 + 近接単体テストのみ。Full repository tests は禁止。
 2. **Scope Gate (`npm run verify:scope -- <scope>`)**:
    - 1つの機能/変更単位が終わった時に実行。変更種別に対応したテストのみ。
+   - コードを対象とする scope（`cli` / `mcp` / `desktop` / `domain`）は、下の検査に加えて `lint`（エラーのみ）と `check-types` も実行する。
    - `verify:docs`: `cli:docs:check`
    - `verify:cli`: `cli:test`
    - `verify:mcp`: `mcp:test`
