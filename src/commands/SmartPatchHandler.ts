@@ -7,6 +7,7 @@ import { t } from '../utils/i18n';
 import { IGitClient } from '../features/git/domain/IGitClient';
 import { SmartPatchUseCase, FileSystemLike } from '../features/patch/application/SmartPatchUseCase';
 import { PatchPlan, PatchPlanPresenter } from './PatchPlanPresenter';
+import { VSCodeWorkspaceRepository } from '../features/selection/infrastructure/VSCodeWorkspaceRepository';
 
 export class SmartPatchHandler {
   private readonly presenter = new PatchPlanPresenter();
@@ -45,13 +46,13 @@ export class SmartPatchHandler {
     return text;
   }
 
+  // The same files as Select All: a diff must not show what the listing leaves out.
   private async collectWorkspaceFiles(): Promise<string[]> {
+    const root = this.root;
+    if (!root) return [];
     try {
-      const uris = await vscode.workspace.findFiles('**/*', '**/node_modules/**');
-      const rootPrefix = this.root
-        ? (this.root.endsWith('/') ? this.root : this.root + path.sep)
-        : undefined;
-      return uris.map(u => u.fsPath).filter(p => !rootPrefix || p.startsWith(rootPrefix));
+      const files = await new VSCodeWorkspaceRepository(root).getAllFiles();
+      return files.map((file) => path.join(root, file));
     } catch {
       return [];
     }

@@ -3,29 +3,24 @@ import { readdir, stat } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import type { Project } from '../../domain/Project';
 import type { RepositoryScannerPort, ScannedProjectFile } from '../../application/indexing/repositoryIndexPorts';
-import { GitignoreMatcher } from '../../../../shared/filesystem/GitignoreMatcher';
-import { DEFAULT_EXCLUDED_PATTERNS } from '../../../../shared/filesystem/defaultExcludes';
+import { createExclusion, type IsExcluded } from '../../../../shared/filesystem/projectExclusion';
 
 export class ProjectScannerClient implements RepositoryScannerPort {
   public async scanProjectFiles(project: Project): Promise<readonly ScannedProjectFile[]> {
-    const extraPatterns = [
-      ...DEFAULT_EXCLUDED_PATTERNS,
-      ...(project.excludePatterns ?? []),
-    ];
-    const matcher = await GitignoreMatcher.fromDirectory(project.rootPath, extraPatterns);
-    return this.walkDir(project.rootPath, project.rootPath, matcher);
+    const isExcluded = await createExclusion({ root: project.rootPath, extraPatterns: project.excludePatterns });
+    return this.walkDir(project.rootPath, project.rootPath, isExcluded);
   }
 
   private async walkDir(
     root: string,
     current: string,
-    matcher: GitignoreMatcher
+    isExcluded: IsExcluded
   ): Promise<ScannedProjectFile[]> {
     try {
       const entries = await readdir(current, { withFileTypes: true });
       const results: ScannedProjectFile[] = [];
       for (const entry of entries) {
-        results.push(...await this.processEntry(root, current, entry, matcher));
+        results.push(...await this.processEntry(root, current, entry, isExcluded));
       }
       return results;
     } catch {
@@ -37,12 +32,12 @@ export class ProjectScannerClient implements RepositoryScannerPort {
     root: string,
     current: string,
     entry: { name: string; isDirectory(): boolean; isFile(): boolean },
-    matcher: GitignoreMatcher
+    isExcluded: IsExcluded
   ): Promise<ScannedProjectFile[]> {
     const full = join(current, entry.name);
     const rel = relative(root, full).replace(/\\/g, '/');
-    if (matcher.isIgnored(rel, entry.isDirectory())) return [];
-    if (entry.isDirectory()) return this.walkDir(root, full, matcher);
+    if (isExcluded(rel, entry.isDirectory())) return [];
+    if (entry.isDirectory()) return this.walkDir(root, full, isExcluded);
     return entry.isFile() ? this.collectSingleFile(full, rel) : [];
   }
 

@@ -2,6 +2,7 @@ import { posix, win32 } from 'node:path';
 import type { RecommendationSourcePort } from '../../application/ports';
 import { createRecommendation, type RecommendationRecord } from '../../domain/context-pack/Recommendation';
 import type { Project } from '../../domain/Project';
+import { includedPaths } from '../../../../shared/filesystem/projectExclusion';
 import { nodeProcessRunner, type ProcessRunner } from '../search/RipgrepClient';
 
 export type GitCoChange = Readonly<{ relativePath: string; count: number }>;
@@ -21,8 +22,9 @@ export class GitCoChangeClient implements RecommendationSourcePort {
     try {
       const output = await this.runner.run('git', gitArgs(this.historyLimit), project.rootPath);
       if (output.exitCode !== 0) return [];
-      return parseGitCoChangeOutput(output.stdout, target, project.rootPath)
-        .map(item => toRecommendation(project, item));
+      const changed = parseGitCoChangeOutput(output.stdout, target, project.rootPath);
+      const included = new Set(await includedPaths(project.rootPath, changed.map(item => item.relativePath)));
+      return changed.filter(item => included.has(item.relativePath)).map(item => toRecommendation(project, item));
     } catch { return []; }
   }
 }
@@ -76,7 +78,7 @@ const toRecommendation = (project: Project, item: GitCoChange): RecommendationRe
 };
 
 const gitArgs = (limit: number): readonly string[] => [
-  'log', '--name-only', '--format=%H', '--max-count', String(validLimit(limit)),
+  '-c', 'core.quotepath=false', 'log', '--name-only', '--format=%H', '--max-count', String(validLimit(limit)),
 ];
 
 const validLimit = (limit: number): number => Number.isInteger(limit) && limit > 0 ? limit : DEFAULT_HISTORY_LIMIT;

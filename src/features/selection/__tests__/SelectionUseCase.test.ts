@@ -76,13 +76,30 @@ describe('SelectionUseCase', () => {
     expect(selection.count).toBe(1);
   });
 
+  const listing = (...files: string[]) => ({ getAllFiles: vi.fn().mockResolvedValue(files) });
+
+  it('grep は、ファイル一覧にないファイル（除外対象）を選ばないこと', async () => {
+    const searchRepo = { search: vi.fn().mockResolvedValue(['.env', 'k.pem', 'src/a.ts']) };
+
+    expect(await useCase.selectByGrep(searchRepo, 'x', listing('src/a.ts', 'src/b.ts'))).toBe(1);
+    expect(selection.getPaths().sort()).toEqual(['src', 'src/a.ts']);
+  });
+
+  it('Git の変更ファイルは、除外対象と一覧にないパスを選ばないこと', async () => {
+    const gitClient = { getModifiedFiles: vi.fn().mockResolvedValue(ok(['.env', 'deleted.ts', 'new/', 'src/b.ts'])) };
+
+    await useCase.selectModifiedFiles(gitClient as any, '/root', listing('new/a.ts', 'src/b.ts'));
+
+    expect(selection.getPaths().sort()).toEqual(['src', 'src/b.ts']);
+  });
+
   it('Gitで変更されたファイルを選択できること', async () => {
     const gitClient = {
       getModifiedFiles: vi.fn().mockResolvedValue(ok(['mod.ts'])),
       getDiff: vi.fn(),
       findRelatedTests: vi.fn().mockResolvedValue(ok([]))
     };
-    await useCase.selectModifiedFiles(gitClient as any, '/root');
+    await useCase.selectModifiedFiles(gitClient as any, '/root', listing('mod.ts'));
     expect(selection.has('mod.ts')).toBe(true);
     expect(selection.count).toBe(1);
   });
@@ -104,7 +121,7 @@ describe('SelectionUseCase', () => {
 
   it('Grep結果に基づいてファイルとその親ディレクトリを選択できること', async () => {
     const searchRepo = { search: vi.fn().mockResolvedValue(['src/components/Button.tsx']) };
-    const count = await useCase.selectByGrep(searchRepo as any, 'button');
+    const count = await useCase.selectByGrep(searchRepo as any, 'button', listing('src/components/Button.tsx'));
 
     expect(count).toBe(1);
     expect(selection.has('src/components/Button.tsx')).toBe(true);
@@ -118,7 +135,7 @@ describe('SelectionUseCase', () => {
       getDiff: vi.fn(),
       findRelatedTests: vi.fn().mockResolvedValue(ok(['tests/logic.test.ts']))
     };
-    await useCase.selectModifiedFiles(gitClient as any, '/root', true); // tests = true
+    await useCase.selectModifiedFiles(gitClient as any, '/root', listing('src/logic.ts', 'tests/logic.test.ts'), true); // tests = true
     
     expect(selection.has('src/logic.ts')).toBe(true);
     expect(selection.has('tests/logic.test.ts')).toBe(true);

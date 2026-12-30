@@ -6,6 +6,7 @@ import type {
 } from '../../application/ports';
 import type { Project } from '../../domain/Project';
 import { runGit } from '../../../../shared/infrastructure/git/safeGit';
+import { createExclusion } from '../../../../shared/filesystem/projectExclusion';
 import { resolveExecutable } from '../../../../shared/infrastructure/process/resolveExecutable';
 import { spawnProcess, type ProcessOutput } from '../../../../shared/infrastructure/process/spawnProcess';
 import { parseRipgrepJson } from './RipgrepJsonParser';
@@ -28,7 +29,7 @@ export class RipgrepClient implements RipgrepPort {
     try {
       const excludes = [...this.excludes, ...(project.excludePatterns ?? [])];
       const output = await this.runner.run('rg', rgArgs(query, contextLines, excludes), project.rootPath);
-      return toRipgrepResult(project, output);
+      return await leaveOutExcluded(project, toRipgrepResult(project, output));
     } catch (error) {
       // spawn also reports ENOENT when the working directory does not exist; rg is not missing then.
       const missing = isMissingRgError(error) && existsSync(project.rootPath);
@@ -57,6 +58,12 @@ const toRipgrepResult = (project: Project, output: ProcessOutput): RipgrepResult
   return { matches: [], warning: rgFailureWarning(project) };
 };
 
+// rg has its own idea of what to skip (--hidden reads .env), so the shared judge has the last word.
+async function leaveOutExcluded(project: Project, result: RipgrepResult): Promise<RipgrepResult> {
+  if (result.matches.length === 0) return result;
+  const isExcluded = await createExclusion({ root: project.rootPath });
+  return { ...result, matches: result.matches.filter((match) => !isExcluded(match.relativePath)) };
+}
 
 const missingRgWarning = (project: Project): AnalysisWarning => ({
   kind: 'missingRg',

@@ -1,3 +1,4 @@
+import { includedPaths } from '../../../../shared/filesystem/projectExclusion';
 import { nodeProcessRunner, type ProcessRunner } from '../search/RipgrepClient';
 
 export type ChangedFilesMode = 'working' | 'base';
@@ -27,7 +28,7 @@ export class GitChangedFilesReader {
       this.git(root, ['ls-files', '--others', '--exclude-standard', '-z']),
     ]);
     const paths = [...new Set([...splitNulSeparated(changed), ...splitNulSeparated(untracked)])].sort();
-    return { paths, comparedTo: ref.label };
+    return { paths: await includedPaths(root, paths), comparedTo: ref.label };
   }
 
   private async git(root: string, args: readonly string[]): Promise<string> {

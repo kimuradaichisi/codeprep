@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { SelectionUseCase } from '../features/selection/application/SelectionUseCase';
 import { UIController } from '../features/ui/application/UIController';
 import { IGitClient } from '../features/git/domain/IGitClient';
+import type { WorkspaceListing } from '../features/selection/application/onlyListed';
 import { t } from '../utils/i18n';
 
 export class GitCommands {
@@ -9,11 +10,11 @@ export class GitCommands {
     private useCase: SelectionUseCase,
     private ui: UIController,
     private gitClient: IGitClient,
-    private root: string | undefined
+    private workspace: Readonly<{ root: string | undefined; listing: WorkspaceListing }>
   ) { }
 
   async showMenu() {
-    if (!this.root) return;
+    if (!this.workspace.root) return;
 
     interface GitQuickPickItem extends vscode.QuickPickItem {
       id: 'mod' | 'tests' | 'commit';
@@ -33,13 +34,13 @@ export class GitCommands {
       title: `CodePrep: ${label}`
     }, async () => {
       if (id === 'commit') return this.copyCommitPrompt();
-      await this.useCase.selectModifiedFiles(this.gitClient, this.root!, id === 'tests');
+      await this.useCase.selectModifiedFiles(this.gitClient, this.workspace.root!, this.workspace.listing, id === 'tests');
       await this.ui.refresh();
     });
   }
 
   private async copyCommitPrompt() {
-    const result = await this.gitClient.getDiff(this.root || '', ['package.json', 'package-lock.json']);
+    const result = await this.gitClient.getDiff(this.workspace.root || '', ['package.json', 'package-lock.json']);
     if (result.isFailure || !result.value || result.value.trim().length === 0) return vscode.window.showInformationMessage(t('noDiffs'));
 
     const diff = result.value;

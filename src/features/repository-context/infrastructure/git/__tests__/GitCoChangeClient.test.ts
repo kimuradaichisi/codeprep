@@ -58,7 +58,7 @@ describe('GitCoChangeClient', () => {
     const result = await new GitCoChangeClient(runner(run), 7).recommend(project, 'src/target.ts');
 
     expect(run).toHaveBeenCalledWith(
-      'git', ['log', '--name-only', '--format=%H', '--max-count', '7'], 'C:\\repo',
+      'git', ['-c', 'core.quotepath=false', 'log', '--name-only', '--format=%H', '--max-count', '7'], 'C:\\repo',
     );
     expect(result).toEqual([{
       projectId: 'p1', relativePath: 'docs/auth.md', reason: {

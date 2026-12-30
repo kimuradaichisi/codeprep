@@ -47,7 +47,9 @@ vi.mock('vscode', () => {
                 onDidDelete: vi.fn(),
                 dispose: vi.fn()
             })),
-            getConfiguration: vi.fn()
+            getConfiguration: vi.fn(),
+            findFiles: vi.fn(async () => []),
+            fs: { readFile: vi.fn(async () => { throw new Error('ENOENT'); }) }
         },
         window: {
             withProgress: vi.fn((_opts, task) => task())
@@ -66,6 +68,10 @@ describe('FileTreeProvider Optimization & Functionality', () => {
     let mockFileSystem: any;
     let mockGitWatcher: any;
     const mockRoot = '/root';
+    const listed = (...files: string[]) =>
+        (vscode.workspace.findFiles as ReturnType<typeof vi.fn>).mockResolvedValue(
+            files.map((file) => ({ fsPath: `${mockRoot}/${file}`, path: `${mockRoot}/${file}` })),
+        );
 
     beforeEach(() => {
         vi.clearAllMocks();
@@ -94,8 +100,8 @@ describe('FileTreeProvider Optimization & Functionality', () => {
             })
         });
 
-        // .gitignore を返すようモック
-        mockFileSystem.readFile = vi.fn().mockResolvedValue({ isFailure: false, value: '.vscode-test/\n' });
+        (vscode.workspace.fs.readFile as ReturnType<typeof vi.fn>).mockResolvedValue(new TextEncoder().encode('.vscode-test/\n'));
+        listed('src/app.ts');
 
         mockFileSystem.readDirectory.mockResolvedValue(ok([
             ['.vscode-test', 2],
@@ -104,9 +110,6 @@ describe('FileTreeProvider Optimization & Functionality', () => {
 
         // 新しいプロバイダを生成（コンストラクタで設定を読み込む）
         provider = new FileTreeProvider(mockRoot, selection, mockFileSystem, mockGitWatcher);
-
-        // augmentWithGitignore は非同期で _onDidChangeTreeData.fire() を呼ぶため少し待つ
-        await new Promise(r => setTimeout(r, 0));
 
         const children = await provider.getChildren();
         const labels = children.map(c => c.label);
@@ -117,40 +120,46 @@ describe('FileTreeProvider Optimization & Functionality', () => {
 
     it('getChildren: 除外パターンに一致するファイルがフィルタリングされること', async () => {
         mockFileSystem.readDirectory.mockResolvedValue(ok([
-            ['src', 2],
-            ['node_modules', 2],
-            ['test.tmp', 1],
-            ['app.ts', 1]
+            ['src', true],
+            ['node_modules', true],
+            ['test.tmp', false],
+            ['app.ts', false],
+            ['skipped.ts', false],
+            ['.env', false]
         ]));
+        listed('app.ts', 'test.tmp');
+        provider.refreshImmediate();
 
         const children = await provider.getChildren();
         const labels = children.map(c => c.label);
 
         expect(labels).toContain('src');
         expect(labels).toContain('app.ts');
-        expect(labels).not.toContain('node_modules');
+        expect(labels).toContain('.env');
+        expect(labels).not.toContain('skipped.ts');
         expect(labels).not.toContain('test.tmp');
     });
 
     it('refresh: 設定変更後に refresh を呼ぶと除外パターンが更新されること', async () => {
         vi.useFakeTimers();
         (vscode.workspace.getConfiguration as any).mockReturnValue({
-            get: vi.fn((key, def) => (key === 'exclude' ? ['src'] : def))
+            get: vi.fn((key, def) => (key === 'hideExcludedDirectories' ? true : def))
         });
+        listed('lib/kept.ts');
 
         provider.refresh();
         vi.advanceTimersByTime(1000);
         await vi.runAllTimersAsync();
 
         mockFileSystem.readDirectory.mockResolvedValue(ok([
-            ['src', 2],
-            ['node_modules', 2]
+            ['lib', true],
+            ['src', true]
         ]));
 
         const children = await provider.getChildren();
         const labels = children.map(c => c.label);
 
-        expect(labels).toContain('node_modules');
+        expect(labels).toContain('lib');
         expect(labels).not.toContain('src');
         vi.useRealTimers();
     });
