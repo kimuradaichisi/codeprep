@@ -4,7 +4,6 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { GitHistoryReader } from '../GitHistoryReader';
 import { createSandbox, slashes, type Sandbox } from './hostileRepository';
 
-vi.mock('vscode', () => ({}));
 // Each case starts git, and the fixture starts it many times.
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 

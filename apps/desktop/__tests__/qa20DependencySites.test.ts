@@ -2,34 +2,14 @@
  * Independent verification of Redmine #20 (claude-qa): real files, real git, real file lists.
  */
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-const state = vi.hoisted(() => ({ listed: [] as string[], root: '', findFiles: 0 }));
+const state = vi.hoisted(() => ({ root: '' }));
 vi.mock('electron', () => ({ clipboard: { readText: () => '' }, app: { getPath: () => '' }, ipcMain: { handle: () => undefined } }));
-vi.mock('vscode', () => {
-  class RelativePattern {}
-  return {
-    RelativePattern,
-    window: {},
-    Uri: { file: (fsPath: string) => ({ fsPath, path: fsPath }) },
-    workspace: {
-      getConfiguration: () => ({ get: (_key: string, fallback: unknown) => fallback }),
-      asRelativePath: (uri: { fsPath: string }) => uri.fsPath.slice(state.root.length + 1),
-      findFiles: async () => {
-        state.findFiles += 1;
-        return state.listed.map((p) => ({ fsPath: `${state.root}\\${p.replace(/\//g, '\\')}`, path: '' }));
-      },
-    },
-  };
-});
 
-import { OutputCommands, type OutputCommandsDeps } from '../../../src/commands/OutputCommands';
-import { VSCodeWorkspaceRepository } from '../../../src/features/selection/infrastructure/VSCodeWorkspaceRepository';
-import { WorkspaceExcludeProvider } from '../../../src/features/selection/infrastructure/WorkspaceExcludeProvider';
-import { fail, ok } from '../../../src/shared/domain/Result';
 import { handleDiscoverFiles, handleGenerateOutput } from '../DesktopAnalysisHandlers';
 import { createDesktopMainServices } from '../DesktopComposition';
 
@@ -66,7 +46,6 @@ beforeAll(() => {
   git('commit', '--quiet', '-m', 'init');
   writeFileSync(join(state.root, MAIN), `${FILES[MAIN]}// changed\n`);
   writeFileSync(join(state.root, 'src/index.ts'), 'export {};\n// changed\n');
-  state.listed = Object.keys(FILES);
 });
 afterAll(() => rmSync(state.root, { recursive: true, force: true }));
 
@@ -101,22 +80,5 @@ describe('#20 candidate discovery from the git diff', () => {
 
     expect(result.candidates.map((c) => c.relativePath).sort()).toEqual([...DEPENDENCIES, MAIN].sort());
     expect(list.mock.calls.length).toBeLessThanOrEqual(1);
-  });
-});
-
-describe('#20 VS Code extension output', () => {
-  it('takes in exactly the existing dependencies with the real workspace list', async () => {
-    vi.spyOn(WorkspaceExcludeProvider.prototype, 'getExcludePattern').mockResolvedValue('');
-    const fileSystem = {
-      getFileSize: async (p: string) => { try { return ok(statSync(p).size); } catch { return fail(new Error('missing')); } },
-      readFile: async (p: string) => { try { return ok(readFileSync(p, 'utf8')); } catch { return fail(new Error('missing')); } },
-    };
-    const commands = new OutputCommands({ root: state.root, fileSystem, workspaceRepo: new VSCodeWorkspaceRepository(state.root) } as unknown as OutputCommandsDeps);
-    const run = commands as unknown as { processFiles(paths: string[], options: unknown): Promise<{ path: string }[]> };
-
-    const files = await run.processFiles([MAIN, 'src/app/util.ts'], { includeDependencies: true });
-
-    expect(files.map((f) => f.path).sort()).toEqual([...DEPENDENCIES, MAIN].sort());
-    expect(state.findFiles).toBe(1);
   });
 });

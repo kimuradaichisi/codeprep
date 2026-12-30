@@ -3,7 +3,6 @@ import { basename, join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { addAttributes, analyze, createSandbox, makeStale, type Sandbox } from './hostileRepository';
 
-vi.mock('vscode', () => ({}));
 // Each case starts git many times.
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 

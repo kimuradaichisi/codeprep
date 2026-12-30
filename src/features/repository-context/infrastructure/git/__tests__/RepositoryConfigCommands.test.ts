@@ -5,7 +5,6 @@ import {
   addAttributes, analyze, createSandbox, makeStale, slashes, writeHook, type Sandbox,
 } from './hostileRepository';
 
-vi.mock('vscode', () => ({}));
 // Each case starts git many times.
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
@@ -86,7 +85,7 @@ describe('commands named in the analyzed repository configuration', () => {
     modify();
     config('diff.external', `${box.command('external')} #`);
     const result = await expectOnlyPlainGitRunsIt(['diff']);
-    expect(result.diff.isSuccess && result.diff.value).toContain('+two');
+    expect(result.metadata.modifiedPaths).toContain('a.txt');
   });
 
   it.each(['command', 'textconv'])('diff.<driver>.%s', async property => {

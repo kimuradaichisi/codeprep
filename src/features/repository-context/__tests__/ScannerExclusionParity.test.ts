@@ -2,27 +2,10 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { listProjectFiles } from '../infrastructure/filesystem/ProjectFileTree';
 import { ProjectScannerClient } from '../infrastructure/filesystem/ProjectScannerClient';
-import { VSCodeWorkspaceRepository } from '../../selection/infrastructure/VSCodeWorkspaceRepository';
 import type { Project } from '../domain/Project';
-
-vi.mock('vscode', () => ({
-  workspace: {
-    getConfiguration: vi.fn(),
-    findFiles: vi.fn(),
-    fs: {
-      readFile: vi.fn(async (uri: { fsPath: string }) => {
-        const { readFile } = await import('node:fs/promises');
-        const buf = await readFile(uri.fsPath);
-        return new Uint8Array(buf);
-      }),
-    },
-  },
-  Uri: { file: (p: string) => ({ fsPath: p, scheme: 'file' }) },
-  RelativePattern: class { constructor(public base: string, public pattern: string) {} },
-}));
 
 describe('Scanner & Tree Exclusion Parity', () => {
   let tempDir: string;
@@ -55,25 +38,6 @@ describe('Scanner & Tree Exclusion Parity', () => {
     expect(treeFiles).toEqual(expected);
     expect(scannerFiles).toEqual(expected);
     expect(treeFiles).toEqual(scannerFiles);
-  });
-
-  it('VSCodeWorkspaceRepository excludes sensitive files by pattern and gitignored files from the result', async () => {
-    const vscode = await import('vscode');
-    vi.mocked(vscode.workspace.getConfiguration).mockReturnValue({ get: vi.fn((_k, def) => def) } as never);
-
-    let capturedExclude = '';
-    vi.mocked(vscode.workspace.findFiles).mockImplementation((_pattern, exclude) => {
-      capturedExclude = String(exclude);
-      const uris = ['custom-cache/a.txt', 'app.log', 'src/index.ts'].map((file) => ({ fsPath: join(tempDir, file) }));
-      return Promise.resolve(uris as never);
-    });
-
-    const files = await new VSCodeWorkspaceRepository(tempDir).getAllFiles();
-
-    expect(capturedExclude).toContain('.venv');
-    expect(capturedExclude).toContain('.env');
-    expect(capturedExclude).toContain('*.key');
-    expect(files).toEqual(['src/index.ts']);
   });
 });
 

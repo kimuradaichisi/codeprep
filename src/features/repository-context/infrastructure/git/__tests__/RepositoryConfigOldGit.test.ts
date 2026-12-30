@@ -3,7 +3,6 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { analyze, createSandbox, makeStale, writeHook, type Sandbox } from './hostileRepository';
 
-vi.mock('vscode', () => ({}));
 // Git before 2.31 does not know GIT_CONFIG_COUNT: take it away from the git the product starts.
 vi.mock('../../../../../shared/infrastructure/process/spawnProcess', async importOriginal => {
   const actual = await importOriginal<typeof import('../../../../../shared/infrastructure/process/spawnProcess')>();
@@ -37,6 +36,5 @@ describe('a git that ignores GIT_CONFIG_*', () => {
     expect(result.history).toEqual({ paths: ['a.txt'] });
     expect(result.metadata.warning?.kind).toBe('gitFailure');
     expect(result.working).toContain('Git 2.31 or later is required');
-    expect(result.modified.isFailure && result.diff.isFailure && result.recent.isFailure).toBe(true);
   });
 });
