@@ -95,4 +95,29 @@ describe('a folder below the repository root', () => {
 
     expect(await commitPaths('v1..v2')).toEqual(['src/plain.ts']);
   });
+
+  it.each([
+    ['a branch whose change was taken back', ['revert', '--no-edit', 'HEAD'], []],
+    ['a branch merged with "-s ours"', [], ['-s', 'ours']],
+  ])('keeps the files of %s in a range', async (_name, undo, strategy) => {
+    box.git(repo, 'tag', 'b3');
+    box.git(repo, 'checkout', '--quiet', '-b', 'undone');
+    write('pkg/undone.ts', '1\n');
+    commitAll();
+    if (undo.length > 0) box.git(repo, ...undo);
+    box.git(repo, 'checkout', '--quiet', 'main');
+    write('pkg/main.ts', '1\n');
+    commitAll();
+    box.git(repo, 'merge', '--quiet', '--no-ff', '--no-edit', ...strategy, 'undone');
+
+    expect(await commitPaths('b3..HEAD')).toEqual(['main.ts', 'undone.ts']);
+    expect([...(await new GitHistoryReader().getCommitPaths(opened(''), 'b3..HEAD')).paths].sort())
+      .toEqual(['pkg/main.ts', 'pkg/undone.ts']);
+  });
+
+  it('gets the same paths when git is set to print relative paths', async () => {
+    box.git(repo, 'config', 'diff.relative', 'true');
+
+    expect(await commitPaths('HEAD')).toEqual([...NAMES, 'notes.md'].sort());
+  });
 });

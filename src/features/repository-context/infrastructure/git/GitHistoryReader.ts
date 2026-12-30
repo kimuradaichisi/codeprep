@@ -28,13 +28,14 @@ export class GitHistoryReader implements GitHistoryPort {
 }
 
 // The ref is user input: after --end-of-options, git never reads it as an option.
-// "-- ." keeps to the opened folder. --relative would not strip the folder from the paths of a merge commit.
+// No path limit: it would make git leave out the side of a merge that did not change the result.
+// --relative would not strip the folder from the paths of a merge commit, so the prefix is taken off here.
 const showArgs = (ref: string): readonly string[] =>
-  ['-c', 'core.quotepath=false', 'show', '-z', '--format=%x01', '--name-only', '--end-of-options', ref, '--', '.'];
+  ['-c', 'core.quotepath=false', 'show', '-z', '--no-relative', '--format=%x01', '--name-only', '--end-of-options', ref, '--'];
 
-/** The prefix is the opened folder below the repository root. */
+/** The prefix is the opened folder below the repository root. Files outside it are left out. */
 export const parseCommitPaths = (output: string, prefix = ''): readonly string[] =>
-  [...new Set(nameRecords(output).flat().map(path => path.slice(prefix.length)))];
+  [...new Set(nameRecords(output).flat().filter(path => path.startsWith(prefix)).map(path => path.slice(prefix.length)))];
 
 const gitFailureWarning = (project: Project): AnalysisWarning => ({
   kind: 'gitFailure', projectId: project.id, message: 'Git commit paths could not be read.',
