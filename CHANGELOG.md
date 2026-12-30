@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### 変更内容
+- fix(desktop): Pack mode の「Diff only」を外した（#19）。差分だけを出力する処理はなく、ファイル全文が出力されていた。保存済みの設定が `diffOnly` の場合は `full` に戻る。`Selected N changed files` の通知は、選択の変更や次の検索の後に残らないようにした。
+
 ## [0.10.0] - 2026-12-29
 
 ### 利用者向けの要約

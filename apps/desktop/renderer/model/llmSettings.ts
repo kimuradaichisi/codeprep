@@ -1,5 +1,5 @@
 import type { ContextOutputFormat } from '../../../../src/features/repository-context/application/ports';
-import type { PackMode } from '../../../../src/features/repository-context/domain/context-pack/PackMode';
+import { isPackMode, type PackMode } from '../../../../src/features/repository-context/domain/context-pack/PackMode';
 
 export type LlmSettings = Readonly<{
   embeddingEndpoint: string;
@@ -32,13 +32,17 @@ export function loadLlmSettings(): LlmSettings {
   }
 }
 
+// Saved settings may hold a mode that no longer exists (e.g. diffOnly).
+const toPackMode = (value: unknown): PackMode =>
+  typeof value === 'string' && isPackMode(value) ? value : DEFAULT_LLM_SETTINGS.defaultPackMode;
+
 function mergeLlmSettings(p: Partial<LlmSettings>): LlmSettings {
   return {
     embeddingEndpoint: p.embeddingEndpoint ?? DEFAULT_LLM_SETTINGS.embeddingEndpoint,
     embeddingModel: p.embeddingModel ?? DEFAULT_LLM_SETTINGS.embeddingModel,
     embeddingDimensions: p.embeddingDimensions ?? DEFAULT_LLM_SETTINGS.embeddingDimensions,
     defaultTokenLimit: p.defaultTokenLimit ?? DEFAULT_LLM_SETTINGS.defaultTokenLimit,
-    defaultPackMode: p.defaultPackMode ?? DEFAULT_LLM_SETTINGS.defaultPackMode,
+    defaultPackMode: toPackMode(p.defaultPackMode),
     defaultFormat: p.defaultFormat ?? DEFAULT_LLM_SETTINGS.defaultFormat,
   };
 }
