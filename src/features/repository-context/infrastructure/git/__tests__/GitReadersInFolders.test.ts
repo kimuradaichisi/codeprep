@@ -76,4 +76,14 @@ describe('a folder below the repository root', () => {
 
     expect(found.map((item) => item.relativePath)).toEqual(['notes.md']);
   });
+
+  it('recommends documents with spaces or Japanese in their names, from the root and from a folder', async () => {
+    ['pkg/src/plain.ts', 'pkg/使い方 メモ.md', 'out.md'].forEach((file) => write(file, '2\n'));
+    commitAll();
+    const recommend = async (folder: string, file: string) =>
+      (await new GitCoChangeClient().recommend(opened(folder), file)).map((item) => item.relativePath).sort();
+
+    expect(await recommend('', 'pkg/src/plain.ts')).toEqual(['out.md', 'pkg/notes.md', 'pkg/使い方 メモ.md']);
+    expect(await recommend('pkg', 'src/plain.ts')).toEqual(['notes.md', '使い方 メモ.md']);
+  });
 });

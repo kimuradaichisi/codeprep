@@ -10,6 +10,7 @@ All notable changes to this project will be documented in this file.
 - fix(cli,mcp): テキスト検索で除外する名前を、共通の一覧にそろえた（#70）。`dist`、`out`、`node_modules`、`.codeprep`、`codeprep-output` という名前の「ファイル」が検索に出るようになる。同じ名前のフォルダーは、これまでどおり除外する。
 - fix(desktop): commit のないリポジトリでも、「Git diff」に変更ファイルが出るようにした（#73）。変更と履歴の一方が読めないときも、読めたほうは使う。下位フォルダーを開いた場合の最近の変更は、開いたフォルダーからのパスになる。
 - fix(desktop): 下位フォルダーを開いた場合の「Git commit」と、一緒に変更した文書の推薦が、開いたフォルダーからのパスを返すようにした（#74）。外のファイルは出さない。注釈付きタグを指定しても、タグの説明文が候補に混ざらない。
+- fix(analysis): 一緒に変更された文書の推薦（Git co-change）が、実際の Git では常に 0 件だった問題を直した（#77）。Desktop の「Git co-change」、候補の根拠、CLI と MCP の `impact` の結果と、候補の点数や順位が変わる。
 
 ## [0.11.0] - 2026-12-30
 
