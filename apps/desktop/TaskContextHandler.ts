@@ -22,7 +22,8 @@ export const handleBuildTaskContext = async (
   const project = await findProject(registry, request.projectId);
   const resolvedStrategy = await resolveTaskContextStrategy(registry, project, request.task, request.strategy, services);
   const result = await executeUseCase(project, registry, request, resolvedStrategy, services);
-  return formatResult(result, resolvedStrategy);
+  const candidates = await toAnalyzedCandidates(project, result.manifest.entries, services);
+  return formatResult(result, resolvedStrategy, candidates);
 };
 
 
@@ -52,18 +53,29 @@ const executeUseCase = async (
 const formatResult = (
   result: BuildTaskContextResult,
   resolvedStrategy: AdaptivePackMode,
+  candidates: readonly AnalyzedCandidate[],
 ): DesktopTaskContextResult => ({
   manifest: result.manifest,
   markdown: formatContextManifest(result.manifest),
   content: result.content,
   resolvedStrategy,
-  candidates: Object.freeze(result.manifest.entries.map(toAnalyzedCandidate)),
+  candidates,
   warnings: Object.freeze(result.warnings.map(w => w.message)),
 });
 
-const toAnalyzedCandidate = (entry: ContextEntry): AnalyzedCandidate => ({
+// Manifest entries carry no size; the renderer needs it for the Candidates totals.
+const toAnalyzedCandidates = async (
+  project: Project,
+  entries: readonly ContextEntry[],
+  services: DesktopMainServices,
+): Promise<readonly AnalyzedCandidate[]> => Object.freeze(await Promise.all(
+  entries.map(async entry => toAnalyzedCandidate(entry, await services.fileSize.getSize(project, entry.relativePath))),
+));
+
+const toAnalyzedCandidate = (entry: ContextEntry, size: number): AnalyzedCandidate => ({
   projectId: entry.projectId,
   relativePath: entry.relativePath,
+  size,
   reasons: entry.candidateReasons.length > 0 ? entry.candidateReasons : ['pathAffinity'],
   recommendationReasons: entry.recommendationReasons,
   score: entry.score,

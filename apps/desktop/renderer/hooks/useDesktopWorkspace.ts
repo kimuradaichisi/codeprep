@@ -6,7 +6,7 @@ import type { CandidateTreeNode, TreeSort } from '../model/candidateTree';
 import { candidateKey } from '../model/tokenBudget';
 import type { DesktopWorkspace } from '../types';
 import { useWorkspaceRepositoryIndex } from './workspaceRepositoryIndex';
-import { initialWorkspaceState, loadFavorites, type WorkspaceState } from './workspaceState';
+import { createInitialWorkspaceState, loadFavorites, type WorkspaceState } from './workspaceState';
 import { refreshProjects } from './workspaceProjectActions';
 import { browserConfirm, type ConfirmFn } from './handoffSafety';
 import { useSessionRestore } from './useSessionRestore';
@@ -63,7 +63,7 @@ const useFilteredCandidateTree = (
 };
 
 export const useDesktopWorkspace = (api: DesktopApi, confirm: ConfirmFn = browserConfirm): DesktopWorkspace => {
-  const [state, setState] = useState<WorkspaceState>(initialWorkspaceState);
+  const [state, setState] = useState<WorkspaceState>(createInitialWorkspaceState);
   const [sortKey, setSortKey] = useState<TreeSort>('name');
   const { isProjectsOpen, toggleProjects } = useProjectsPanelVisibility(state.projects);
   const { favorites, favoritesOnly, setFavoritesOnly, toggleFavorite } = useFavoritesState();

@@ -3,6 +3,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import type { AnalyzedCandidate, ContextOutputFormat } from '../../../../src/features/repository-context/application/ports';
 import type { EntryPointCandidate } from '../../../../src/features/repository-context/domain/discovery/EntryPointCandidate';
 import type { EnrichedEntryPointCandidate } from '../../../../src/features/repository-context/domain/discovery/CandidateEvidence';
+import { DEFAULT_LLM_SETTINGS, loadLlmSettings } from '../model/llmSettings';
 import type { PackMode } from '../../../../src/features/repository-context/domain/context-pack/PackMode';
 import { defaultRecommendationSettings, type RecommendationSettings } from '../../../../src/features/repository-context/domain/context-pack/Recommendation';
 import type { SearchRecipeKind } from '../../../../src/features/repository-context/domain/discovery/SearchRecipe';
@@ -102,7 +103,7 @@ export const initialWorkspaceState: WorkspaceState = {
   includeZipReadme: true,
   format: 'markdown',
   packMode: 'full',
-  tokenLimit: 50000,
+  tokenLimit: DEFAULT_LLM_SETTINGS.defaultTokenLimit,
   preview: '',
   includeDependencies: false,
   includeRelatedDocs: false,
@@ -123,3 +124,9 @@ export const initialWorkspaceState: WorkspaceState = {
   workflowState: 'idle',
   activePreviewTab: 'manifest',
 };
+
+// Applied once at startup, so a value changed while working is not overwritten.
+export const createInitialWorkspaceState = (): WorkspaceState => ({
+  ...initialWorkspaceState,
+  tokenLimit: loadLlmSettings().defaultTokenLimit,
+});
