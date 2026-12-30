@@ -15,10 +15,16 @@ vi.mock('vscode', () => ({}));
 // answers like rg or git, so the output shows which file was started.
 const standIn = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'hostname.exe');
 
+// Windows leaves the current folder out of the program search when this variable exists,
+// which would let every test below pass without any protection.
+const NO_CWD_SEARCH = 'NoDefaultCurrentDirectoryInExePath';
+
 describe.skipIf(process.platform !== 'win32')('executables planted in the analyzed folder', () => {
   let workspace = '';
+  const inherited = process.env[NO_CWD_SEARCH];
 
   beforeAll(() => {
+    delete process.env[NO_CWD_SEARCH];
     workspace = mkdtempSync(join(tmpdir(), 'codeprep-planted-'));
     expect(spawnSync('git', ['init', '--quiet'], { cwd: workspace }).status).toBe(0);
     writeFileSync(join(workspace, 'note.txt'), 'note\n');
@@ -29,7 +35,10 @@ describe.skipIf(process.platform !== 'win32')('executables planted in the analyz
       .forEach(name => copyFileSync(standIn, join(workspace, name)));
   });
 
-  afterAll(() => rmSync(workspace, { recursive: true, force: true }));
+  afterAll(() => {
+    if (inherited !== undefined) process.env[NO_CWD_SEARCH] = inherited;
+    rmSync(workspace, { recursive: true, force: true });
+  });
 
   it('would be started by a bare command name (the fixture is effective)', () => {
     const output = spawnSync('git', ['--version'], { cwd: workspace, encoding: 'utf8' });
