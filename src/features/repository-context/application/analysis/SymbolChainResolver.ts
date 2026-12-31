@@ -194,7 +194,6 @@ export class SymbolChainResolver {
     if (reexport) {
       return this.createChildIdentity(posix, reexport.exportedName, 'reexport', symbol, reexport.lineNumber);
     }
-    }
     const undecoded = (match.undecodedLines ?? []).map((content) => ({ content }));
     if (!hasExportDecl([...excerpts, ...undecoded], symbol.name)) return null;
     try {
