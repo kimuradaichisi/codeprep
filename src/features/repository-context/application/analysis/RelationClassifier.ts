@@ -204,15 +204,16 @@ function matchSymbolCodeRelation(
   if (isImport && specifier) {
     return matchSymbolImportRelation(trimmed, specifier, targetName, fromFilePath, targetContext);
   }
-  if (new RegExp(wholeName(targetName)).test(trimmed)) {
+  if (new RegExp(wholeName(targetName, fromFilePath)).test(trimmed)) {
     return { relationType: 'unresolved-reference', confidence: 'low', tier: 4, baseScore: 40 };
   }
   return null;
 }
 
-function matchFileCodeRelation(trimmed: string, targetName: string): RelationClassification {
+function matchFileCodeRelation(trimmed: string, targetName: string, filePath: string): RelationClassification {
   const stem = targetName.replace(/\.[^.]+$/, '');
-  const pattern = stem === targetName ? wholeName(targetName) : `(?:${wholeName(targetName)}|${wholeName(stem)})`;
+  const whole = (name: string) => wholeName(name, filePath);
+  const pattern = stem === targetName ? whole(targetName) : `(?:${whole(targetName)}|${whole(stem)})`;
 
   const reexportRegex = new RegExp(`^export\\s+(?:\\*|{[^}]*}).*?\\bfrom\\s+['"][^'"]*${pattern}`);
   if (reexportRegex.test(trimmed)) {
@@ -249,6 +250,6 @@ export function classifyLineRelation(
     return matchSymbolCodeRelation(trimmed, targetName, filePath, targetContext);
   }
 
-  return matchFileCodeRelation(trimmed, targetName);
+  return matchFileCodeRelation(trimmed, targetName, filePath);
 }
 

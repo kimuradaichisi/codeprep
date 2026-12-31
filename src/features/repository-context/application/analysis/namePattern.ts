@@ -4,17 +4,22 @@
 
 export const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-// `$` is an end anchor in a pattern and is not a word character, so `\b` does not bound a name that
-// has it. Only such names are treated differently: other names keep the pattern they always had.
+// `$` is part of a JavaScript name but not a word character, so `\b` alone would end `order` inside
+// `order$x` and `$order`. It is also an end anchor in a pattern, so a name that has it is escaped.
 const hasDollar = (name: string): boolean => name.includes('$');
+
+// Other languages and documents use `$` to refer to a name, as in a shell script's `$order`.
+const isScript = (path: string): boolean => /\.[cm]?[jt]sx?$/i.test(path);
 
 /** Ends a name inside a RegExp, after the name itself. */
 export const nameEnd = (name: string): string =>
-  hasDollar(name) ? `${escapeRegExp(name)}(?![\\w$])` : `${name}\\b`;
+  hasDollar(name) ? `${escapeRegExp(name)}(?![\\w$])` : `${name}\\b(?!\\$)`;
 
-/** The name as a whole word, for a RegExp. */
-export const wholeName = (name: string): string =>
-  hasDollar(name) ? `(?<![\\w$])${nameEnd(name)}` : `\\b${name}\\b`;
+/** The name as a whole word, for a RegExp. `path` is the file whose text is matched, when known. */
+export const wholeName = (name: string, path?: string): string => {
+  if (hasDollar(name)) return `(?<![\\w$])${nameEnd(name)}`;
+  return path !== undefined && !isScript(path) ? `\\b${name}\\b` : `(?<!\\$)\\b${nameEnd(name)}`;
+};
 
 /** The name as a whole word, for ripgrep, which has no lookaround. */
 export const searchName = (name: string): string =>
