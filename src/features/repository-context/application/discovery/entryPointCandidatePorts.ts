@@ -34,6 +34,8 @@ export type DiscoverEntryPointCandidatesResult = Readonly<{
   candidates: readonly EntryPointCandidate[];
   terms: readonly string[];
   warnings: readonly AnalysisWarning[];
+  /** Files near the top of both rankings, as `projectId:relativePath`. For judging confidence, not for output. */
+  topOfBothRankings: readonly string[];
 }>;
 
 export type DiscoverEntryPointCandidatesPorts = Readonly<{

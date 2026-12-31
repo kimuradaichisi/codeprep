@@ -58,7 +58,7 @@ async function resolveStrategyMode(container: McpContextContainer, task: string,
   const pid = container.project.id;
   const disc = await container.discoverUseCase.execute({ task, projectIds: [pid], maxCandidates: 10 });
   const enriched = await container.enrichUseCase.execute({ task, projectIds: [pid], candidates: disc.candidates, options: { enrichTopN: 5 } });
-  return resolveAdaptivePackMode(evaluateContextConfidence({ candidates: enriched, searchUnavailable: isSearchUnavailable(disc.warnings) }));
+  return resolveAdaptivePackMode(evaluateContextConfidence({ candidates: enriched, searchUnavailable: isSearchUnavailable(disc.warnings), topOfBothRankings: disc.topOfBothRankings }));
 }
 
 async function executeBuild(container: McpContextContainer, input: BuildContextPackInput): Promise<McpBuildContextPackResult> {

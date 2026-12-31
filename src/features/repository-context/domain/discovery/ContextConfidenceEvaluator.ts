@@ -7,6 +7,8 @@ export type ConfidenceInput = Readonly<{
   candidates: readonly EnrichedEntryPointCandidate[];
   /** True when text search could not run at all, so the candidates cannot be trusted. */
   searchUnavailable?: boolean;
+  /** Files near the top of both rankings, as `projectId:relativePath`. */
+  topOfBothRankings?: readonly string[];
 }>;
 
 type ExtractedFeatures = Readonly<{
@@ -45,11 +47,18 @@ function extractFeatures(candidates: readonly EnrichedEntryPointCandidate[]): Ex
   };
 }
 
-function evaluateLow(f: ExtractedFeatures): { isLow: boolean; reasons: ContextConfidenceReason[] } {
+// Close scores alone do not lower the confidence when both rankings put the first file near the top.
+function hasCloseRival(f: ExtractedFeatures, input: ConfidenceInput): boolean {
+  const first = input.candidates[0]?.candidate;
+  const agreed = input.topOfBothRankings?.includes(`${first?.projectId}:${first?.relativePath}`) ?? false;
+  return f.count > 1 && f.scoreGap < 8 && !agreed;
+}
+
+function evaluateLow(f: ExtractedFeatures, input: ConfidenceInput): { isLow: boolean; reasons: ContextConfidenceReason[] } {
   const reasons: ContextConfidenceReason[] = [];
   if (f.count === 0) return { isLow: true, reasons: ['weakStructuralSupport', 'distributedCandidates'] };
   if (f.semanticOnly) reasons.push('semanticOnly');
-  if (f.count > 1 && f.scoreGap < 8) reasons.push('closeCandidateScores');
+  if (hasCloseRival(f, input)) reasons.push('closeCandidateScores');
   if (f.dirSpread >= 3) reasons.push('distributedCandidates');
   if (f.top1Support < 15) reasons.push('weakStructuralSupport');
   return { isLow: reasons.length > 0, reasons };
@@ -76,7 +85,7 @@ const UNAVAILABLE_SCORE = 10;
 
 export function evaluateContextConfidence(input: ConfidenceInput): ContextConfidence {
   const f = extractFeatures(input.candidates);
-  const low = evaluateLow(f);
+  const low = evaluateLow(f, input);
   if (input.searchUnavailable) {
     return createContextConfidence('low', UNAVAILABLE_SCORE, [...low.reasons, 'searchUnavailable']);
   }

@@ -53,8 +53,9 @@ describe('candidate limit and confidence', { timeout: 30000 }, () => {
 
   it('has a case where the runner-up decides the confidence', async () => {
     const result = await viaCli(tasks[0]!, ['--max-files', '1']);
-    expect(result.confidence.level).toBe('low');
-    expect(result.confidence.reasons).toContain('closeCandidateScores');
+    // Without the second, equal match the first would be a clear winner (high).
+    // Both rankings put the first near the top, so the tie makes it medium and not low (#81).
+    expect(result.confidence.level).toBe('medium');
   });
 
   it.each(tasks)('CLI --max-files: %s', async (task) => {

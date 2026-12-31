@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rankCandidates } from '../discovery/CandidateRanking';
+import { rankCandidates, topOfBothRankings } from '../discovery/CandidateRanking';
 import type { EntryPointCandidateReason } from '../discovery/EntryPointCandidate';
 import { mergeCandidateEvidences } from '../discovery/EntryPointCandidateScorer';
 import { categorizeForRanking } from '../discovery/RankedFileCategory';
@@ -53,3 +53,20 @@ describe('ranking of candidates', () => {
     expect(categorizeForRanking(path)).toBe(category);
   });
 });
+
+describe('topOfBothRankings', () => {
+  const file = (n: number) => ({ projectId: 'p1', relativePath: `src/f${String(n).padStart(2, '0')}.ts` });
+  const scored = Array.from({ length: 12 }, (_, i) => ({
+    ...file(i), score: 100 - i, reasons: ['textMatch' as const], matchedTerms: [],
+  }));
+
+  it('keeps only the files within the first ten of both lists', () => {
+    const fullText = [file(9), file(10), ...Array.from({ length: 8 }, (_, i) => file(20 + i)), file(0)];
+    expect(topOfBothRankings(scored, fullText)).toEqual(['p1:src/f09.ts']);
+  });
+
+  it('is empty without full-text search', () => {
+    expect(topOfBothRankings(scored, [])).toEqual([]);
+  });
+});
+

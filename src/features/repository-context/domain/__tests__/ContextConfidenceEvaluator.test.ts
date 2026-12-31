@@ -107,4 +107,22 @@ describe('ContextConfidenceEvaluator', () => {
     const r2 = evaluateContextConfidence({ candidates: [c1, c2] });
     expect(r1).toEqual(r2);
   });
+
+  it.each([
+    { gap: 7, agreed: [] as string[], level: 'low' },
+    { gap: 7, agreed: ['p1:src/b.ts'], level: 'low' },
+    { gap: 7, agreed: ['p1:src/a.ts'], level: 'medium' },
+    { gap: 8, agreed: [] as string[], level: 'medium' },
+  ])('gap $gap, agreed $agreed is $level', ({ gap, agreed, level }) => {
+    const first = makeCandidate('src/a.ts', 70, 30, ['filenameMatch']);
+    const second = makeCandidate('src/b.ts', 70 - gap, 10, ['textMatch']);
+    const res = evaluateContextConfidence({ candidates: [first, second], topOfBothRankings: agreed });
+    expect(res.level).toBe(level);
+  });
+
+  it('keeps other low conditions when both rankings agree on the first file', () => {
+    const first = makeCandidate('src/a.ts', 70, 14, ['filenameMatch']);
+    const res = evaluateContextConfidence({ candidates: [first], topOfBothRankings: ['p1:src/a.ts'] });
+    expect(res.level).toBe('low');
+  });
 });
