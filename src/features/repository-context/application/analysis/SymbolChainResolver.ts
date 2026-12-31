@@ -3,6 +3,7 @@
  */
 import type { RepositoryAnalysisPorts } from './analysisPorts';
 import { someLine } from './someLine';
+import { findReexportLine } from './reexportLines';
 import type { ResolvedTargetDto } from './analysisTypes';
 import { toRepositoryRelativePosixPath } from '../../../../shared/path/pathNormalization';
 import type { WorkspacePackageDto } from './WorkspacePackageResolver';
@@ -33,34 +34,6 @@ function normalizePosix(p: string): string {
     else stack.push(part);
   }
   return stack.join('/');
-}
-
-function parseReexportLine(
-  line: string,
-  targetName: string
-): { exportedName: string; specifier: string } | null {
-  const trimmed = line.trim();
-  if (!trimmed.startsWith('export ') || !trimmed.includes('from ')) return null;
-  const specifierMatch = trimmed.match(/\bfrom\s+['"]([^'"]+)['"]/);
-  if (!specifierMatch?.[1]) return null;
-  const specifier = specifierMatch[1];
-
-  if (/^export\s+\*\s+from\b/.test(trimmed)) {
-    return { exportedName: targetName, specifier };
-  }
-
-  const aliasRegex = new RegExp(`\\b${targetName}\\s+as\\s+([A-Za-z0-9_$]+)`);
-  const aliasMatch = trimmed.match(aliasRegex);
-  if (aliasMatch?.[1]) {
-    return { exportedName: aliasMatch[1], specifier };
-  }
-
-  const directRegex = new RegExp(`\\b${targetName}\\b`);
-  if (directRegex.test(trimmed)) {
-    return { exportedName: targetName, specifier };
-  }
-
-  return null;
 }
 
 function parseExportDecl(line: string, targetName: string): boolean {
@@ -214,11 +187,10 @@ export class SymbolChainResolver {
     ports: RepositoryAnalysisPorts,
     workspacePackages?: readonly WorkspacePackageDto[]
   ): Promise<SymbolIdentity | null> {
-    for (const ex of excerpts) {
-      const parsed = parseReexportLine(ex.content, symbol.name);
-      if (parsed && doesSpecifierTarget(parsed.specifier, posix, symbol.file, workspacePackages)) {
-        return this.createChildIdentity(posix, parsed.exportedName, 'reexport', symbol, ex.startLine);
-      }
+    const reexport = findReexportLine(excerpts, symbol.name, (specifier) =>
+      doesSpecifierTarget(specifier, posix, symbol.file, workspacePackages));
+    if (reexport) {
+      return this.createChildIdentity(posix, reexport.exportedName, 'reexport', symbol, reexport.lineNumber);
     }
     if (!hasExportDecl(excerpts, symbol.name)) return null;
     try {
