@@ -2,6 +2,7 @@
  * Copyright 2026 CodePrep Contributors
  */
 import type { RepositoryAnalysisPorts } from './analysisPorts';
+import type { RipgrepMatch } from '../ports';
 import { someLine } from './someLine';
 import type { ResolvedTargetDto } from './analysisTypes';
 import { toRepositoryRelativePosixPath } from '../../../../shared/path/pathNormalization';
@@ -209,18 +210,20 @@ export class SymbolChainResolver {
 
   private static async inspectMatchItem(
     posix: string,
-    excerpts: readonly { startLine: number; content: string }[],
+    match: RipgrepMatch,
     symbol: SymbolIdentity,
     ports: RepositoryAnalysisPorts,
     workspacePackages?: readonly WorkspacePackageDto[]
   ): Promise<SymbolIdentity | null> {
+    const excerpts = match.excerpts ?? [];
     for (const ex of excerpts) {
       const parsed = parseReexportLine(ex.content, symbol.name);
       if (parsed && doesSpecifierTarget(parsed.specifier, posix, symbol.file, workspacePackages)) {
         return this.createChildIdentity(posix, parsed.exportedName, 'reexport', symbol, ex.startLine);
       }
     }
-    if (!hasExportDecl(excerpts, symbol.name)) return null;
+    const undecoded = (match.undecodedLines ?? []).map((content) => ({ content }));
+    if (!hasExportDecl([...excerpts, ...undecoded], symbol.name)) return null;
     try {
       const content = await ports.fileContentPort.read(ports.project, posix);
       if (!content) return null;
@@ -243,7 +246,7 @@ export class SymbolChainResolver {
       for (const m of res.matches) {
         const posix = toRepositoryRelativePosixPath(m.relativePath, ports.project.rootPath);
         if (visited.has(posix)) continue;
-        const item = await this.inspectMatchItem(posix, m.excerpts ?? [], symbol, ports, workspacePackages);
+        const item = await this.inspectMatchItem(posix, m, symbol, ports, workspacePackages);
         if (item) results.push(item);
       }
       return results;

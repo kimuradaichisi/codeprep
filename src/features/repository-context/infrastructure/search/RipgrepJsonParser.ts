@@ -10,9 +10,10 @@ type ParsedLine = Readonly<{
   relativePath: string;
   isMatch: boolean;
   sourceLine?: SourceLine;
+  undecodedLine?: string;
 }>;
 
-type FileLines = { readonly lines: SourceLine[]; matches: number };
+type FileLines = { readonly lines: SourceLine[]; readonly undecodedLines: string[]; matches: number };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
@@ -22,6 +23,10 @@ const getTextPath = (path: unknown): string | undefined =>
 
 const getTextContent = (lines: unknown): string | undefined =>
   isRecord(lines) && typeof lines.text === 'string' ? lines.text : undefined;
+
+// ripgrep reports a line that is not valid UTF-8 as base64 `bytes` instead of `text`.
+const getUndecodedContent = (lines: unknown): string | undefined =>
+  isRecord(lines) && typeof lines.bytes === 'string' ? Buffer.from(lines.bytes, 'base64').toString('utf8') : undefined;
 
 // ripgrep reports paths with the OS separator, while file listings use "/". Converted on Windows only:
 // on POSIX "\" is a legal character in a file name.
@@ -41,7 +46,7 @@ const parseJsonLine = (value: unknown): readonly ParsedLine[] => {
   const sourceLine = typeof lineNum === 'number' && typeof text === 'string'
     ? { lineNumber: lineNum, content: text }
     : undefined;
-  return [{ relativePath: path, isMatch: type === 'match', sourceLine }];
+  return [{ relativePath: path, isMatch: type === 'match', sourceLine, undecodedLine: getUndecodedContent(data.lines) }];
 };
 
 const parseRipgrepLine = (line: string): readonly ParsedLine[] => {
@@ -55,25 +60,28 @@ const parseRipgrepLine = (line: string): readonly ParsedLine[] => {
 
 // Appended in place: copying the list for every line takes quadratic time in a file with many matches.
 // Nothing is added from the first match beyond the limit on.
-const addLine = (file: FileLines, { isMatch, sourceLine }: ParsedLine): void => {
+const addLine = (file: FileLines, { isMatch, sourceLine, undecodedLine }: ParsedLine): void => {
   if (isMatch) file.matches += 1;
-  if (sourceLine && file.matches <= MAX_MATCHES_PER_FILE) file.lines.push(sourceLine);
+  if (file.matches > MAX_MATCHES_PER_FILE) return;
+  if (sourceLine) file.lines.push(sourceLine);
+  if (undecodedLine !== undefined) file.undecodedLines.push(undecodedLine);
 };
 
 const groupLinesByPath = (lines: readonly ParsedLine[], platform: NodeJS.Platform): Map<string, FileLines> => {
   const files = new Map<string, FileLines>();
   for (const item of lines) {
     const relativePath = toListingPath(item.relativePath, platform);
-    const file = files.get(relativePath) ?? { lines: [], matches: 0 };
+    const file = files.get(relativePath) ?? { lines: [], undecodedLines: [], matches: 0 };
     addLine(file, item);
     files.set(relativePath, file);
   }
   return files;
 };
 
-const toMatch = ([relativePath, { lines, matches }]: [string, FileLines]): RipgrepMatch => ({
+const toMatch = ([relativePath, { lines, undecodedLines, matches }]: [string, FileLines]): RipgrepMatch => ({
   relativePath,
   excerpts: mergeSourceLines(lines),
+  ...(undecodedLines.length > 0 ? { undecodedLines } : {}),
   ...(matches > MAX_MATCHES_PER_FILE ? { truncated: true as const } : {}),
 });
 
