@@ -70,6 +70,12 @@ function parseExportDecl(line: string, targetName: string): boolean {
   return declRegex.test(trimmed);
 }
 
+// A wrapper's export declaration names the symbol, so it is among the searched lines. Consecutive
+// lines come as one excerpt. Without it the file is not read: it may be a very large data file.
+function hasExportDecl(excerpts: readonly { content: string }[], targetName: string): boolean {
+  return excerpts.some((ex) => someLine(ex.content, (line) => parseExportDecl(line, targetName)));
+}
+
 function doesSpecifierTargetFile(
   specifier: string,
   fromFile: string,
@@ -214,6 +220,7 @@ export class SymbolChainResolver {
         return this.createChildIdentity(posix, parsed.exportedName, 'reexport', symbol, ex.startLine);
       }
     }
+    if (!hasExportDecl(excerpts, symbol.name)) return null;
     try {
       const content = await ports.fileContentPort.read(ports.project, posix);
       if (!content) return null;
