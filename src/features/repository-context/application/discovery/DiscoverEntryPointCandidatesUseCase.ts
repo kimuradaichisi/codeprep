@@ -31,16 +31,21 @@ export class DiscoverEntryPointCandidatesUseCase {
 
     const collector = this.ports.ripgrep ? new RipgrepWarningCollector(this.ports.ripgrep) : undefined;
     const sources = this.createSources(collector);
-    const evidences = await this.collectAllEvidences(projects, sources, terms, trimmedTask, input.manualPinnedPaths);
+    const [evidences, fullText] = await Promise.all([
+      this.collectAllEvidences(projects, sources, terms, trimmedTask, input.manualPinnedPaths),
+      rankFullText(this.ports, projects, trimmedTask),
+    ]);
     const merged = mergeCandidateEvidences(evidences, input.customWeights);
     const filtered = rankCandidates(merged, {
       task: trimmedTask,
       limit: input.maxCandidates ?? 20,
-      fullText: await rankFullText(this.ports, projects, trimmedTask),
+      fullText,
       customWeights: input.customWeights,
     });
 
-    return { candidates: filtered, terms, warnings: collector?.warnings() ?? [] };
+    // The searches run at the same time: sorted, so that the order does not depend on which failed first.
+    const warnings = [...(collector?.warnings() ?? [])].sort((a, b) => a.kind.localeCompare(b.kind));
+    return { candidates: filtered, terms, warnings };
   }
 
   private createSources(ripgrep: RipgrepPort | undefined): readonly EntryPointCandidateSource[] {
@@ -66,6 +71,7 @@ export class DiscoverEntryPointCandidatesUseCase {
     return evidences;
   }
 
+  // The sources of a project run at the same time; their evidence is joined in the order of the sources.
   private async collectFromProjects(
     projects: readonly Project[],
     sources: readonly EntryPointCandidateSource[],
@@ -74,9 +80,8 @@ export class DiscoverEntryPointCandidatesUseCase {
     out: EntryPointCandidateEvidence[]
   ): Promise<void> {
     for (const project of projects) {
-      for (const source of sources) {
-        await this.safeDiscover(source, project, terms, task, out);
-      }
+      const found = await Promise.all(sources.map((source) => this.safeDiscover(source, project, terms, task)));
+      out.push(...found.flat());
     }
   }
 
@@ -97,14 +102,13 @@ export class DiscoverEntryPointCandidatesUseCase {
     source: EntryPointCandidateSource,
     project: Project,
     terms: readonly string[],
-    task: string,
-    out: EntryPointCandidateEvidence[]
-  ): Promise<void> {
+    task: string
+  ): Promise<readonly EntryPointCandidateEvidence[]> {
     try {
-      const found = await source.discover(project, terms, task);
-      out.push(...found);
+      return await source.discover(project, terms, task);
     } catch {
       // Partial failure is tolerated
+      return [];
     }
   }
 }
