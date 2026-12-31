@@ -3,6 +3,8 @@ import type { Project } from '../../domain/Project';
 import type { EntryPointCandidateEvidence } from '../../domain/discovery/EntryPointCandidate';
 import type { EntryPointCandidateSource } from './entryPointCandidatePorts';
 import type { RipgrepPort } from '../ports';
+import { mapWithLimit } from './mapWithLimit';
+import { SEARCHES_AT_A_TIME } from './searchConcurrency';
 
 export class SymbolCandidateSource implements EntryPointCandidateSource {
   constructor(private readonly ripgrep?: RipgrepPort) {}
@@ -10,13 +12,14 @@ export class SymbolCandidateSource implements EntryPointCandidateSource {
   async discover(project: Project, terms: readonly string[]): Promise<readonly EntryPointCandidateEvidence[]> {
     if (!this.ripgrep || terms.length === 0) return Object.freeze([]);
 
-    const evidences: EntryPointCandidateEvidence[] = [];
     const validTerms = terms.filter((t) => /^[a-zA-Z0-9_]+$/.test(t) && t.length >= 3);
-
-    for (const term of validTerms) {
+    // Each term collects into its own list, so the order is that of the terms, not of the searches.
+    const perTerm = await mapWithLimit(validTerms, SEARCHES_AT_A_TIME, async (term) => {
+      const evidences: EntryPointCandidateEvidence[] = [];
       await this.searchSymbol(project, term, evidences);
-    }
-    return Object.freeze(evidences);
+      return evidences;
+    });
+    return Object.freeze(perTerm.flat());
   }
 
   private async searchSymbol(

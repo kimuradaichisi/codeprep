@@ -113,6 +113,7 @@ describe('CLI Dispatcher Tests', () => {
           confidence: { level: 'HIGH', score: 0.9, reasons: [] },
           decision: { decision: 'AUTO_FAST_PACK', strategy: 'fast', requiresSelection: false },
           contextPack: null,
+          warnings: [],
         }),
       },
     } as unknown as import('../../../src/features/repository-context/infrastructure/composition/RepositoryContextContainer').RepositoryContextContainer;

@@ -118,6 +118,8 @@ CLI は終了コードを一意に標準化し、エージェントがプログ�
 ### 上限で結果を切ったときの警告
 `inspect`、`related`、`impact` と対応する MCP ツールは、上限で結果を切ると、`warnings` に `RESULTS_TRUNCATED:` で始まる警告を返します。見つかった件数と返した件数を示し、CLI と MCP で同じ文言です。上限、順位、`related` の枠の分け方は、[Structured Result Contract の 8.4](structured-result-contract.md#84-上限と順位) を参照してください。
 
+`context prepare` と `codeprep_prepare_context` は、候補ごとの `evidence` を最大 5 件にし、省いた場合は `RESULTS_TRUNCATED:` の警告を 1 件返します。詳しくは [Structured Result Contract の 3.2](structured-result-contract.md#32-evidence-dto) を参照してください。
+
 ### シンボルの `impact` の範囲とメソッドの指定
 `impact` と `codeprep_impact` は、シンボルの影響が他のファイルからの直接の参照に限られることを `ANALYSIS_SCOPE_LIMITED:` で始まる警告で返し、`ClassName.methodName` でメソッドを指定できます。詳細は [Structured Result Contract の 8.5](structured-result-contract.md#85-シンボルの-impact-の範囲とメソッドの指定) を参照してください。
 

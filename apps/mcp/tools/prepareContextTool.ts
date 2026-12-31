@@ -4,13 +4,14 @@
  */
 import type { McpContextContainer } from '../composition';
 import type { McpPrepareContextResponse, McpPrepareContextResult } from '../types';
-import { transformCandidates } from './candidateTransformer';
+import { toPreparedCandidates } from '../../../src/features/repository-context/application/contract/preparedCandidates';
 import { stderrLog, stderrError } from '../logger';
 import { resolvePinnedPaths } from '../pinnedPaths';
 import { McpRequestParser, prepareInputRules, type McpPrepareInput, type ParsedMcpPrepareInput } from './mcpRequestParser';
 import { withValidInput } from '../validation/toolInput';
 import { NON_BLANK } from '../validation/inputSchema';
 import { TASK_KEYWORD_GUIDANCE } from '../../../src/features/repository-context/application/contract/taskGuidance';
+import { withRequestCache } from '../../../src/shared/infrastructure/requestCache';
 
 export const PREPARE_CONTEXT_TOOL_NAME = 'codeprep_prepare_context';
 
@@ -76,7 +77,7 @@ async function executePrepareContext(
     const manualPinnedPaths = pinnedPaths
       ? await resolvePinnedPaths(container.project, container.filesPort, pinnedPaths, query.maxCandidates)
       : undefined;
-    const res = await container.prepareContextUseCase.execute({ ...query, manualPinnedPaths });
+    const res = await withRequestCache(() => container.prepareContextUseCase.execute({ ...query, manualPinnedPaths }));
     return buildPrepareResponse(res, container.project.rootPath);
   } catch (error) {
     stderrError('Failed to prepare context', error);
@@ -88,19 +89,19 @@ function buildPrepareResponse(
   res: Awaited<ReturnType<McpContextContainer['prepareContextUseCase']['execute']>>,
   ws?: string
 ): McpPrepareContextResult {
-  const dtos = transformCandidates(res.candidates, ws);
+  const prepared = toPreparedCandidates(res.candidates, ws);
   const p = res.contextPack;
   const pack = p ? { manifest: p.manifest, content: p.content, warnings: p.warnings } : undefined;
   stderrLog(`Prepared context: confidence=${res.confidence.level}, decision=${res.decision.decision}, packReady=${Boolean(pack)}`);
   return {
     task: res.task,
-    candidates: dtos,
+    candidates: prepared.candidates,
     confidence: res.confidence,
     decision: res.decision.decision,
     requiresSelection: res.decision.requiresSelection,
     strategy: res.decision.strategy,
     autoSelectedEntryPoints: res.decision.autoSelectedEntryPoints,
     contextPack: pack,
-    warnings: [...res.warnings, ...(p?.warnings ?? [])],
+    warnings: [...res.warnings, ...prepared.warnings, ...(p?.warnings ?? [])],
   };
 }
