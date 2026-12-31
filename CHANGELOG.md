@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### 変更内容
+- fix(desktop): 同じ依頼でも、Desktop の候補探索だけ確信度が CLI と MCP より高く出ることがある問題を直した（#80）。3 つとも、確信度の根拠に使う推薦を Git co-change だけにした。Desktop の候補の根拠（Structural Evidence）から、近いフォルダーと Markdown のリンクがなくなり、Support の点、確信度、おすすめの戦略が下がる場合がある。候補と順番は変わらない。
 - chore!: VSCode 拡張を提供対象から外し、コード、テスト、設定、拡張だけが使う依存を削除した（#70）。提供するのは CLI、MCP、Desktop。拡張にだけあった、AI の回答をパッチとして確認して適用する機能（スマートパッチ、一括適用、省略の補完）と、その前後の Git の準備はなくなる。拡張を含む最後の版は v0.11.0 で、`git checkout v0.11.0` で取り出せる。
 - chore!: CLI のパッケージ名を `codeprep-vscode` から `codeprep` に変えた（#70）。以前の版を入れている場合は、同じ `codeprep` コマンドが重なるため、先に `npm uninstall -g codeprep-vscode` を実行してから、新しい tarball をインストールする。
 - fix(cli,mcp): テキスト検索で除外する名前を、共通の一覧にそろえた（#70）。`dist`、`out`、`node_modules`、`.codeprep`、`codeprep-output` という名前の「ファイル」が検索に出るようになる。同じ名前のフォルダーは、これまでどおり除外する。

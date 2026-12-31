@@ -6,6 +6,7 @@ import type { ProjectRegistryStore } from '../../src/features/repository-context
 import type { EntryPointCandidate } from '../../src/features/repository-context/domain/discovery/EntryPointCandidate';
 import type { EnrichedEntryPointCandidate } from '../../src/features/repository-context/domain/discovery/CandidateEvidence';
 import { EnrichEntryPointCandidatesUseCase } from '../../src/features/repository-context/application/discovery/EnrichEntryPointCandidatesUseCase';
+import { confidenceRecommendations } from '../../src/features/repository-context/application/discovery/confidenceRecommendations';
 import type { CandidateEvidencePorts } from '../../src/features/repository-context/application/discovery/candidateEvidencePorts';
 import { JUDGED_CANDIDATES } from '../../src/features/repository-context/domain/discovery/ContextConfidence';
 import { evaluateContextConfidence } from '../../src/features/repository-context/domain/discovery/ContextConfidenceEvaluator';
@@ -86,9 +87,5 @@ export const createEnrichmentPorts = (
   files: services.files,
   fileContent: services.fileContent,
   dependencyScanner: services.dependencyScanner,
-  recommendations: {
-    gitCoChange: services.recommendations.gitCoChange,
-    directoryProximity: services.recommendations.directoryProximity,
-    markdownLink: services.recommendations.markdownLink,
-  },
+  recommendations: confidenceRecommendations(services.recommendations.gitCoChange),
 });
