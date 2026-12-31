@@ -4,6 +4,7 @@
 import type { CanonicalArtifactRole } from '../contract/CanonicalResultModel';
 import type { SymbolChain, SymbolIdentity } from './SymbolChainResolver';
 import type { WorkspacePackageDto } from './WorkspacePackageResolver';
+import { wholeName } from './namePattern';
 
 export type ClassifiedRelationType =
   | 'calls'
@@ -203,7 +204,7 @@ function matchSymbolCodeRelation(
   if (isImport && specifier) {
     return matchSymbolImportRelation(trimmed, specifier, targetName, fromFilePath, targetContext);
   }
-  if (new RegExp(`\\b${targetName}\\b`).test(trimmed)) {
+  if (new RegExp(wholeName(targetName)).test(trimmed)) {
     return { relationType: 'unresolved-reference', confidence: 'low', tier: 4, baseScore: 40 };
   }
   return null;
@@ -211,7 +212,7 @@ function matchSymbolCodeRelation(
 
 function matchFileCodeRelation(trimmed: string, targetName: string): RelationClassification {
   const stem = targetName.replace(/\.[^.]+$/, '');
-  const pattern = stem === targetName ? `\\b${targetName}\\b` : `(?:\\b${targetName}\\b|\\b${stem}\\b)`;
+  const pattern = stem === targetName ? wholeName(targetName) : `(?:${wholeName(targetName)}|${wholeName(stem)})`;
 
   const reexportRegex = new RegExp(`^export\\s+(?:\\*|{[^}]*}).*?\\bfrom\\s+['"][^'"]*${pattern}`);
   if (reexportRegex.test(trimmed)) {

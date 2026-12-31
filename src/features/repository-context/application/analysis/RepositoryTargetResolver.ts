@@ -7,6 +7,8 @@ import { toPublicWarning } from '../contract/searchWarnings';
 import { toRepositoryRelativePosixPath } from '../../../../shared/path/pathNormalization';
 import type { CanonicalArtifactRole } from '../contract/CanonicalResultModel';
 import type { ResolvedTargetDto, AnalysisTargetType } from './analysisTypes';
+import { findDeclarationLines } from './declarationLines';
+import { searchName } from './namePattern';
 import { excludedFileMessage, isSensitivePath } from '../../../../shared/filesystem/sensitivePath';
 
 export interface SymbolCandidateRef {
@@ -90,36 +92,10 @@ interface ScoredDeclaration {
   readonly score: number;
 }
 
-function scoreDeclarationLine(line: string, target: string, isTest: boolean): number {
-  const trimmed = line.trim();
-  if (/^(?:import|from|require)\b/.test(trimmed)) return 0;
-
-  const exportDecl = new RegExp(`^export\\s+(?:default\\s+)?(?:declare\\s+)?(?:async\\s+)?(?:function\\*?|(?:abstract\\s+)?class|interface|type|const|let|var|enum)\\s+${target}\\b`);
-  const exportConst = new RegExp(`^export\\s+const\\s+${target}\\s*=`);
-  if (exportDecl.test(trimmed) || exportConst.test(trimmed)) {
-    return isTest ? 50 : 100;
-  }
-
-  const localDecl = new RegExp(`^(?:async\\s+)?(?:function\\*?|(?:abstract\\s+)?class|interface|type|const|let|var|enum|def|fn)\\s+${target}\\b`);
-  const localConst = new RegExp(`^(?:const|let|var)\\s+${target}\\s*=`);
-  if (localDecl.test(trimmed) || localConst.test(trimmed)) {
-    return isTest ? 40 : 80;
-  }
-  return 0;
-}
-
 function extractDeclarationsFromMatch(match: RipgrepMatch, target: string, rootPath: string): ScoredDeclaration[] {
   const posixPath = toRepositoryRelativePosixPath(match.relativePath, rootPath);
   const isTest = classifyArtifactRole(posixPath) === 'TEST';
-  const scored: ScoredDeclaration[] = [];
-
-  for (const excerpt of match.excerpts ?? []) {
-    const score = scoreDeclarationLine(excerpt.content, target, isTest);
-    if (score > 0) {
-      scored.push({ path: posixPath, line: excerpt.startLine, score });
-    }
-  }
-  return scored;
+  return findDeclarationLines(match.excerpts ?? [], target, isTest).map((found) => ({ path: posixPath, ...found }));
 }
 
 function selectDeclarationInFile(
@@ -214,7 +190,7 @@ async function resolveSymbolTarget(
     throw new TargetResolutionError('TARGET_NOT_FOUND', `Symbol search unavailable: ${target}`);
   }
   const targetPath = await validateDeclaringFile(declaringFile, project, filesPort);
-  const result = await ripgrep.search(project, `\\b${target}\\b`, 0);
+  const result = await ripgrep.search(project, searchName(target), 0);
   if (result.warning && result.matches.length === 0) throw searchUnavailableError(target, result.warning);
   const allScored = result.matches.flatMap((m) => extractDeclarationsFromMatch(m, target, project.rootPath));
   const best = targetPath

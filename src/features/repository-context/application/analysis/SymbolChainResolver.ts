@@ -4,6 +4,7 @@
 import type { RepositoryAnalysisPorts } from './analysisPorts';
 import type { RipgrepMatch } from '../ports';
 import { someLine } from './someLine';
+import { nameEnd, searchName, wholeName } from './namePattern';
 import { findReexportLine } from './reexportLines';
 import type { ResolvedTargetDto } from './analysisTypes';
 import { toRepositoryRelativePosixPath } from '../../../../shared/path/pathNormalization';
@@ -40,7 +41,7 @@ function normalizePosix(p: string): string {
 function parseExportDecl(line: string, targetName: string): boolean {
   const trimmed = line.trim();
   if (!trimmed.startsWith('export ')) return false;
-  const declRegex = new RegExp(`^export\\s+(?:async\\s+)?(?:function\\*?|const|let|var|class)\\s+${targetName}\\b`);
+  const declRegex = new RegExp(`^export\\s+(?:async\\s+)?(?:function\\*?|const|let|var|class)\\s+${nameEnd(targetName)}`);
   return declRegex.test(trimmed);
 }
 
@@ -145,7 +146,7 @@ export class SymbolChainResolver {
       if (!trimmed.startsWith('import ')) return false;
       const m = trimmed.match(/\bfrom\s+['"]([^'"]+)['"]/);
       if (!m?.[1]) return false;
-      const symRegex = new RegExp(`\\b${symbol.name}\\b`);
+      const symRegex = new RegExp(wholeName(symbol.name));
       return symRegex.test(trimmed) && doesSpecifierTarget(m[1], posix, symbol.file, workspacePackages);
     });
 
@@ -213,7 +214,7 @@ export class SymbolChainResolver {
   ): Promise<SymbolIdentity[]> {
     if (!ports.ripgrep) return [];
     try {
-      const res = await ports.ripgrep.search(ports.project, `\\b${symbol.name}\\b`, 0);
+      const res = await ports.ripgrep.search(ports.project, searchName(symbol.name), 0);
       const results: SymbolIdentity[] = [];
       for (const m of res.matches) {
         const posix = toRepositoryRelativePosixPath(m.relativePath, ports.project.rootPath);
