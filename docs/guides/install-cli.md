@@ -74,7 +74,7 @@ Windows 環境または POSIX 環境の PATH に `codeprep` コマンドが配�
 ```bash
 # 1. バージョン確認
 codeprep --version
-# 出力例: codeprep 0.11.0
+# 出力例: codeprep 0.12.0
 
 # 2. 全体ヘルプの確認
 codeprep --help
