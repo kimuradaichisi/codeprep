@@ -1,4 +1,4 @@
-import type { AnalyzedCandidate, BuildDesktopContextInput } from '../../../src/features/repository-context/application/ports';
+import type { AnalyzeProjectsResult, BuildDesktopContextInput } from '../../../src/features/repository-context/application/ports';
 import type { Project } from '../../../src/features/repository-context/domain/Project';
 import type { DesktopApi, DesktopOutput, SaveOutputRequest, SaveOutputResult } from '../DesktopApi';
 
@@ -20,9 +20,9 @@ export const analyzeProjects = async (
   query: string,
   contextLines: number,
   projects: readonly Project[],
-): Promise<readonly AnalyzedCandidate[]> => {
+): Promise<AnalyzeProjectsResult> => {
   const input = { query, projectIds: projects.map(project => project.id), contextLines };
-  return (await api.analyzeProjects(input)).candidates;
+  return api.analyzeProjects(input);
 };
 
 

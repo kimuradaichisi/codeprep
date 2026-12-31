@@ -28,6 +28,8 @@ export type RipgrepMatch = Readonly<{
   excerpts?: readonly SourceExcerpt[];
   /** Present when lines of this file were left out because it has too many matching lines. */
   truncated?: true;
+  /** Matching lines that are not valid UTF-8, decoded with replacement characters. Not in `excerpts`. */
+  undecodedLines?: readonly string[];
 }>;
 
 export type RipgrepResult = Readonly<{
