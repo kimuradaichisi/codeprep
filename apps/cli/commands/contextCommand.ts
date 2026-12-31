@@ -12,6 +12,7 @@ import { writeCliResult, logCliProgress } from '../io/cliOutput';
 import { toPosixPath } from '../../../src/shared/path/pathNormalization';
 import { resolveCliPins } from '../pinnedFiles';
 import { toCanonicalCandidates } from '../../../src/features/repository-context/application/contract/canonicalResultMapper';
+import { withRequestCache } from '../../../src/shared/infrastructure/requestCache';
 
 export async function runContextCommand(
   args: CliArguments,
@@ -20,12 +21,12 @@ export async function runContextCommand(
   logCliProgress(`Analyzing repository for task: "${args.task}" in ${args.workspace}`, args.quiet);
   const container = containerFactory(args.workspace);
 
-  const res = await container.prepareContextUseCase.execute({
+  const res = await withRequestCache(async () => container.prepareContextUseCase.execute({
     task: args.task,
     maxCandidates: args.maxFiles,
     tokenLimit: args.maxTokens,
     manualPinnedPaths: await resolveCliPins(container, args.files, args.maxFiles),
-  });
+  }));
   const result = buildCliResult(args, res);
   const formatted = renderOutput(result, args.format);
   writeCliResult(formatted, { output: args.output, quiet: args.quiet });

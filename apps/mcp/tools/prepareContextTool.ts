@@ -11,6 +11,7 @@ import { McpRequestParser, prepareInputRules, type McpPrepareInput, type ParsedM
 import { withValidInput } from '../validation/toolInput';
 import { NON_BLANK } from '../validation/inputSchema';
 import { TASK_KEYWORD_GUIDANCE } from '../../../src/features/repository-context/application/contract/taskGuidance';
+import { withRequestCache } from '../../../src/shared/infrastructure/requestCache';
 
 export const PREPARE_CONTEXT_TOOL_NAME = 'codeprep_prepare_context';
 
@@ -76,7 +77,7 @@ async function executePrepareContext(
     const manualPinnedPaths = pinnedPaths
       ? await resolvePinnedPaths(container.project, container.filesPort, pinnedPaths, query.maxCandidates)
       : undefined;
-    const res = await container.prepareContextUseCase.execute({ ...query, manualPinnedPaths });
+    const res = await withRequestCache(() => container.prepareContextUseCase.execute({ ...query, manualPinnedPaths }));
     return buildPrepareResponse(res, container.project.rootPath);
   } catch (error) {
     stderrError('Failed to prepare context', error);

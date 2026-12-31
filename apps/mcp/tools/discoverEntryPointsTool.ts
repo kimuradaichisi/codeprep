@@ -9,6 +9,7 @@ import { TASK_KEYWORD_GUIDANCE } from '../../../src/features/repository-context/
 import { discoverJudgedCandidates } from '../../../src/features/repository-context/application/discovery/discoverJudgedCandidates';
 import { toPublicWarnings } from '../../../src/features/repository-context/application/contract/searchWarnings';
 import { resolveAdaptivePackMode } from '../../../src/features/repository-context/application/context-pack/AdaptiveContextStrategy';
+import { withRequestCache } from '../../../src/shared/infrastructure/requestCache';
 
 export const DISCOVER_ENTRY_POINTS_TOOL_NAME = 'codeprep_discover_entry_points';
 
@@ -34,10 +35,8 @@ function applyDefaults(input: DiscoverEntryPointsInput): Required<DiscoverEntryP
 }
 
 async function executeDiscovery(container: McpContextContainer, input: Required<DiscoverEntryPointsInput>): Promise<McpDiscoverEntryPointsResult> {
-  const { confidence, candidates, searchWarnings } = await discoverJudgedCandidates(
-    { projectId: container.project.id, discoverUseCase: container.discoverUseCase, enrichUseCase: container.enrichUseCase },
-    input
-  );
+  const ports = { projectId: container.project.id, discoverUseCase: container.discoverUseCase, enrichUseCase: container.enrichUseCase };
+  const { confidence, candidates, searchWarnings } = await withRequestCache(() => discoverJudgedCandidates(ports, input));
   return {
     task: input.task,
     candidates: transformCandidates(candidates),
