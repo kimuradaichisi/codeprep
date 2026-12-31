@@ -19,6 +19,7 @@ All notable changes to this project will be documented in this file.
 - docs(cli,mcp): `task` の後ろに英語の検索語を 3〜8 語添えるよう、CLI の `context prepare --task` のヘルプ、MCP の `codeprep_prepare_context` と `codeprep_discover_entry_points` の説明、利用ガイドで案内する（#82）。入力項目と結果は変わらない。
 - fix(cli,mcp): 再エクスポートの行の直前に名前を含む行（コメントなど）があると、`impact` と `inspect` がその再エクスポートと、その先で使うファイルを見落とす問題を直した（#85）。
 - perf(cli,mcp,desktop): 候補探索を速くした（#46）。探し方と検索語ごとの検索を同時に実行し、CLI の `context prepare` と MCP の対応するツールは、git の除外の判定と履歴を 1 回の依頼で 1 度だけ読む。候補、順位、出力は変わらない。
+- feat(cli,mcp): `context prepare` と `codeprep_prepare_context` の出力を小さくした（#46）。候補ごとの `evidence` は最大 5 件になり、省いた場合は `RESULTS_TRUNCATED` の警告を 1 件出す。**6 件以上の根拠を使っている利用者は、`related` / `inspect` で調べる必要がある。** 候補、順位、確信度、Context Pack、`codeprep_discover_entry_points`、Desktop は変わらない。
 
 ## [0.11.0] - 2026-12-30
 
