@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### 変更内容
+- fix(cli,mcp): 宣言があるのに `impact`、`inspect`、`related` が `TARGET_NOT_FOUND` で失敗する問題を直した（#95）。宣言の直前のコメントに同じ名前がある場合、名前に `$` を含む場合、`namespace` の宣言の場合に起きていた。`$` を含む名前は、参照元も出るようになる。
 - feat(discovery): 正しい候補があるのに確信度が low になることを減らした（#81）。1 位と 2 位以下の点差が小さくても、1 位が全文検索と点数の両方の上位 10 件にあれば、それだけでは low にしない。**low から medium に変わる依頼では、おすすめの戦略が `expanded` から `standard` になり、Context Pack の範囲が狭くなる。** 候補、順位、high の判定は変わらない。
 - fix(desktop): 同じ依頼でも、Desktop の候補探索だけ確信度が CLI と MCP より高く出ることがある問題を直した（#80）。3 つとも、確信度の根拠に使う推薦を Git co-change だけにした。Desktop の候補の根拠（Structural Evidence）から、近いフォルダーと Markdown のリンクがなくなり、Support の点、確信度、おすすめの戦略が下がる場合がある。候補と順番は変わらない。
 

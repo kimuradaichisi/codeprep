@@ -1,6 +1,7 @@
 /*
  * Copyright 2026 CodePrep Contributors
  */
+import { searchName } from './namePattern';
 import type { ResolvedTargetDto } from './analysisTypes';
 import type { RepositoryAnalysisPorts } from './analysisPorts';
 import type { RawRelationCandidate } from './CandidateAggregator';
@@ -28,7 +29,7 @@ async function findIndirectCandidatesForBase(
 ): Promise<RawRelationCandidate[]> {
   if (!ports.ripgrep) return [];
   try {
-    const res = await ports.ripgrep.search(ports.project, `\\b${item.base}\\b`, 0, 'files');
+    const res = await ports.ripgrep.search(ports.project, searchName(item.base), 0, 'files');
     const found: RawRelationCandidate[] = [];
     for (const m of res.matches) {
       const posix = toRepositoryRelativePosixPath(m.relativePath, ports.project.rootPath);

@@ -1,6 +1,7 @@
 /*
  * Copyright 2026 CodePrep Contributors
  */
+import { wholeName } from './namePattern';
 
 export interface ReexportLine {
   readonly exportedName: string;
@@ -22,13 +23,13 @@ function parseReexportLine(line: string, targetName: string): Reexport | null {
     return { exportedName: targetName, specifier };
   }
 
-  const aliasRegex = new RegExp(`\\b${targetName}\\s+as\\s+([A-Za-z0-9_$]+)`);
+  const aliasRegex = new RegExp(`${wholeName(targetName)}\\s+as\\s+([A-Za-z0-9_$]+)`);
   const aliasMatch = trimmed.match(aliasRegex);
   if (aliasMatch?.[1]) {
     return { exportedName: aliasMatch[1], specifier };
   }
 
-  const directRegex = new RegExp(`\\b${targetName}\\b`);
+  const directRegex = new RegExp(wholeName(targetName));
   return directRegex.test(trimmed) ? { exportedName: targetName, specifier } : null;
 }
 

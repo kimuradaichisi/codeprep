@@ -7,6 +7,7 @@ import { buildImpactEvidence } from './impactEvidence';
 import type { RepositoryAnalysisPorts } from './analysisPorts';
 import type { ImpactAnalysisInput, ResolvedTargetDto } from './analysisTypes';
 import { classifyArtifactRole, RepositoryTargetResolver, TargetResolutionError } from './RepositoryTargetResolver';
+import { escapeRegExp } from './namePattern';
 
 export type MethodSpec = Readonly<{ className: string; methodName: string }>;
 
@@ -23,8 +24,6 @@ const METHOD_TARGET = /^([A-Za-z_$][\w$]*)\.([A-Za-z_$][\w$]*)$/;
 const METHOD_CALL_SCORE = 100;
 /** A file that only shares the method name, for example a caller through an interface. */
 const NAME_MATCH_SCORE = 35;
-
-const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export function parseMethodTarget(target: string): MethodSpec | undefined {
   const [, className, methodName] = METHOD_TARGET.exec(target) ?? [];

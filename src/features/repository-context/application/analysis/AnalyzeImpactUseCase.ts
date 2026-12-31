@@ -1,3 +1,4 @@
+import { searchName } from './namePattern';
 import type { EntryPointCandidate } from '../../domain/discovery/EntryPointCandidate';
 import type { CanonicalCandidateDto, CanonicalEvidenceDto } from '../contract/CanonicalResultModel';
 import type { RepositoryAnalysisPorts } from './analysisPorts';
@@ -64,7 +65,7 @@ async function collectDirectDependents(
 ): Promise<RawRelationCandidate[]> {
   if (!ports.ripgrep) return [];
   try {
-    const query = `\\b${target.name.replace(/\.[^.]+$/, '')}\\b`;
+    const query = searchName(target.name.replace(/\.[^.]+$/, ''));
     const result = await ports.ripgrep.search(ports.project, query, 0);
     const candidates: RawRelationCandidate[] = [];
     for (const match of result.matches) {
