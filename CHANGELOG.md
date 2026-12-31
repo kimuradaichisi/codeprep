@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### 変更内容
+- fix(cli,mcp): 候補探索が、製品のどこからも作られない `<workspace>/.codeprep` の索引を読むのをやめた（#92）。古い索引が残った workspace でも、CLI、MCP、Desktop の結果が同じになる。`status` の索引の表示は変わらない。
 - docs(agents): 全テストを実行する時期を、チケットごとからマイルストーンの終了時とリリースの前に変えた（`.agents/TEAM_ROLES.md` の 5 章）。チケットごとには、変更に関係するテストと検査を行う。製品の動作は変わらない。
 - fix(cli,mcp): 宣言があるのに `impact`、`inspect`、`related` が `TARGET_NOT_FOUND` で失敗する問題を直した（#95）。宣言の直前のコメントに同じ名前がある場合、名前に `$` を含む場合、`namespace` の宣言の場合に起きていた。`$` を含む名前は、参照元も出るようになる。
 - docs(agents): チケットごとの作業時間を Redmine に記録する決まりを `.agents/TEAM_ROLES.md` に加えた。製品の動作は変わらない。
