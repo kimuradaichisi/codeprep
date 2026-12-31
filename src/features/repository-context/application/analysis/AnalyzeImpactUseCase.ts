@@ -1,4 +1,4 @@
-import { searchName } from './namePattern';
+import { collectReferences } from './collectReferences';
 import type { EntryPointCandidate } from '../../domain/discovery/EntryPointCandidate';
 import type { CanonicalCandidateDto, CanonicalEvidenceDto } from '../contract/CanonicalResultModel';
 import type { RepositoryAnalysisPorts } from './analysisPorts';
@@ -7,8 +7,7 @@ import { classifyArtifactRole } from './RepositoryTargetResolver';
 import { collectMethodReferences, resolveImpactTarget } from './methodImpact';
 import { symbolScopeWarnings } from './scopeWarnings';
 import { extractRelatedTestEvidences } from '../discovery/CandidateEvidenceExtractors';
-import { toRepositoryRelativePosixPath } from '../../../../shared/path/pathNormalization';
-import { classifyLineRelation, type RelationClassification, type TargetContext } from './RelationClassifier';
+import { type RelationClassification, type TargetContext } from './RelationClassifier';
 import { aggregateCandidates, type RawRelationCandidate } from './CandidateAggregator';
 import type { CanonicalArtifactRole } from '../contract/CanonicalResultModel';
 import { SymbolChainResolver, type SymbolIdentity } from './SymbolChainResolver';
@@ -65,18 +64,8 @@ async function collectDirectDependents(
 ): Promise<RawRelationCandidate[]> {
   if (!ports.ripgrep) return [];
   try {
-    const query = searchName(target.name.replace(/\.[^.]+$/, ''));
-    const result = await ports.ripgrep.search(ports.project, query, 0);
-    const candidates: RawRelationCandidate[] = [];
-    for (const match of result.matches) {
-      const posix = toRepositoryRelativePosixPath(match.relativePath, ports.project.rootPath);
-      if (posix === target.path) continue;
-      const role = classifyArtifactRole(posix);
-      const excerpt = match.excerpts?.[0]?.content ?? '';
-      const c = classifyLineRelation(excerpt, target.name, posix, role, targetCtx);
-      if (!c) continue;
-      candidates.push(buildDirectCandidate(posix, role, c, target.path));
-    }
+    const candidates = (await collectReferences(target, ports, targetCtx))
+      .map((r) => buildDirectCandidate(r.path, r.role, r.classification, target.path));
     return orderByPriority(candidates, (d) => ({ score: d.score, path: d.path }), target.path);
   } catch {
     return [];

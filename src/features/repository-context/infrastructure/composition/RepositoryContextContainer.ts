@@ -20,6 +20,7 @@ import { JsonSemanticIndexStore } from '../filesystem/JsonSemanticIndexStore';
 import { GitCoChangeClient } from '../git/GitCoChangeClient';
 import { RipgrepClient } from '../search/RipgrepClient';
 import { RipgrepProbe } from '../search/RipgrepProbe';
+import { TypeScriptModuleStatements } from '../code/TypeScriptModuleStatements';
 import { canReadProjectFile, readProjectFile, readProjectFileHead } from '../filesystem/ProjectFileContentReader';
 import type { ProjectRegistryPort, ProjectFilePort, FileContentPort, TextSearchProbePort } from '../../application/ports';
 import { sanitizeWorkspacePath } from '../security/workspacePathSanitizer';
@@ -67,7 +68,7 @@ function createUseCases(p: Project, reg: ProjectRegistryPort, f: ProjectFilePort
   const discoverUseCase = new DiscoverEntryPointCandidatesUseCase({ projects: reg, files: f, fileContent: c, fileHead: { readHead: readProjectFileHead }, ripgrep, customSources: [semanticSource] });
   const enrichUseCase = new EnrichEntryPointCandidatesUseCase({ projects: reg, files: f, fileContent: c, dependencyScanner: scanner, recommendations: confidenceRecommendations(gitCoChange), knowledgeIndexStore: kStore });
   const buildContextUseCase = new BuildTaskContextUseCase({ projects: reg, files: f, fileContent: c, formatter, dependencyScanner: scanner });
-  const analysisPorts = { project: p, filesPort: f, fileContentPort: c, dependencyScanner: scanner, ripgrep, gitCoChange };
+  const analysisPorts = { project: p, filesPort: f, fileContentPort: c, dependencyScanner: scanner, ripgrep, gitCoChange, moduleStatements: new TypeScriptModuleStatements() };
   const inspectUseCase = new InspectRepositoryTargetUseCase(analysisPorts);
   const relatedUseCase = new RelatedRepositoryTargetsUseCase(analysisPorts);
   const impactUseCase = new AnalyzeImpactUseCase(analysisPorts);

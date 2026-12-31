@@ -1,4 +1,4 @@
-import { searchName } from './namePattern';
+import { collectReferences } from './collectReferences';
 import type { EntryPointCandidate } from '../../domain/discovery/EntryPointCandidate';
 import type { CanonicalCandidateDto, CanonicalEvidenceDto } from '../contract/CanonicalResultModel';
 import type { RepositoryAnalysisPorts } from './analysisPorts';
@@ -10,12 +10,11 @@ import type {
 } from './analysisTypes';
 import { classifyArtifactRole, RepositoryTargetResolver } from './RepositoryTargetResolver';
 import { extractRelatedTestEvidences } from '../discovery/CandidateEvidenceExtractors';
-import { toRepositoryRelativePosixPath } from '../../../../shared/path/pathNormalization';
 import {
   compareEvidenceDeterministically,
   compareRelationsDeterministically,
 } from './analysisOrdering';
-import { classifyLineRelation, type TargetContext } from './RelationClassifier';
+import { type TargetContext } from './RelationClassifier';
 import { aggregateCandidates, type RawRelationCandidate } from './CandidateAggregator';
 import { SymbolChainResolver } from './SymbolChainResolver';
 import { WorkspacePackageResolver } from './WorkspacePackageResolver';
@@ -64,18 +63,8 @@ async function collectIncomingLiveRelations(
 ): Promise<CanonicalRelationDto[]> {
   if (!ports.ripgrep) return [];
   try {
-    const query = searchName(target.name.replace(/\.[^.]+$/, ''));
-    const result = await ports.ripgrep.search(ports.project, query, 0);
-    const rels: CanonicalRelationDto[] = [];
-    for (const match of result.matches) {
-      const posix = toRepositoryRelativePosixPath(match.relativePath, ports.project.rootPath);
-      if (posix === target.path) continue;
-      const role = classifyArtifactRole(posix);
-      const excerpt = match.excerpts?.[0]?.content ?? '';
-      const c = classifyLineRelation(excerpt, target.name, posix, role, targetCtx);
-      if (!c) continue;
-      rels.push(buildRelationDto(c.relationType, 'incoming', posix, target.path, `${c.relationType} in ${posix}`, c.confidence));
-    }
+    const rels = (await collectReferences(target, ports, targetCtx)).map(({ path, classification: c }) =>
+      buildRelationDto(c.relationType, 'incoming', path, target.path, `${c.relationType} in ${path}`, c.confidence));
     return orderByPriority(rels, incomingPriority, target.path);
   } catch {
     return [];
