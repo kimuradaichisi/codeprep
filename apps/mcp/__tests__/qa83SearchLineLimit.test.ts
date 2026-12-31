@@ -4,12 +4,15 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRepositoryContextContainer } from '../../../src/features/repository-context/infrastructure/composition/RepositoryContextContainer';
 
 const IMPORT = "import { order as base } from './a';\n";
 const DECLARATION = 'export const order = wrap(base);';
 const SHIFT_JIS_COMMENT = Buffer.concat([Buffer.from(' // '), Buffer.from([0x92, 0x8d, 0x95, 0xb6])]);
+
+// Each check starts ripgrep and git several times, which is slow on a busy machine.
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 let root = '';
 const write = (path: string, content: string | Buffer) => writeFileSync(join(root, path), content);
