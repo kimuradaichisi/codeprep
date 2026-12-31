@@ -131,7 +131,7 @@ export async function collectMethodReferences(
   if (!target.method || !ports.ripgrep) return [];
   try {
     const query = `\\.${escapeRegExp(target.method.methodName)}([^\\w$]|$)`;
-    const result = await ports.ripgrep.search(ports.project, query, 0);
+    const result = await ports.ripgrep.search(ports.project, query, 0, 'files');
     const classPaths = new Set(classReferences.map((c) => c.path));
     const paths = new Set(result.matches.map((m) => toRepositoryRelativePosixPath(m.relativePath, ports.project.rootPath)));
     return [...paths]

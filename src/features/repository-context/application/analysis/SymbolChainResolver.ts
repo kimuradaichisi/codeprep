@@ -2,6 +2,8 @@
  * Copyright 2026 CodePrep Contributors
  */
 import type { RepositoryAnalysisPorts } from './analysisPorts';
+import type { RipgrepMatch } from '../ports';
+import { someLine } from './someLine';
 import type { ResolvedTargetDto } from './analysisTypes';
 import { toRepositoryRelativePosixPath } from '../../../../shared/path/pathNormalization';
 import type { WorkspacePackageDto } from './WorkspacePackageResolver';
@@ -67,6 +69,12 @@ function parseExportDecl(line: string, targetName: string): boolean {
   if (!trimmed.startsWith('export ')) return false;
   const declRegex = new RegExp(`^export\\s+(?:async\\s+)?(?:function\\*?|const|let|var|class)\\s+${targetName}\\b`);
   return declRegex.test(trimmed);
+}
+
+// A wrapper's export declaration names the symbol, so it is among the searched lines. Consecutive
+// lines come as one excerpt. Without it the file is not read: it may be a very large data file.
+function hasExportDecl(excerpts: readonly { content: string }[], targetName: string): boolean {
+  return excerpts.some((ex) => someLine(ex.content, (line) => parseExportDecl(line, targetName)));
 }
 
 function doesSpecifierTargetFile(
@@ -157,10 +165,9 @@ export class SymbolChainResolver {
     content: string,
     workspacePackages?: readonly WorkspacePackageDto[]
   ): SymbolIdentity | null {
-    const lines = content.split('\n');
-    if (!lines.some((l) => parseExportDecl(l, symbol.name))) return null;
+    if (!someLine(content, (l) => parseExportDecl(l, symbol.name))) return null;
 
-    const hasImport = lines.some((l) => {
+    const hasImport = someLine(content, (l) => {
       const trimmed = l.trim();
       if (!trimmed.startsWith('import ')) return false;
       const m = trimmed.match(/\bfrom\s+['"]([^'"]+)['"]/);
@@ -203,17 +210,20 @@ export class SymbolChainResolver {
 
   private static async inspectMatchItem(
     posix: string,
-    excerpts: readonly { startLine: number; content: string }[],
+    match: RipgrepMatch,
     symbol: SymbolIdentity,
     ports: RepositoryAnalysisPorts,
     workspacePackages?: readonly WorkspacePackageDto[]
   ): Promise<SymbolIdentity | null> {
+    const excerpts = match.excerpts ?? [];
     for (const ex of excerpts) {
       const parsed = parseReexportLine(ex.content, symbol.name);
       if (parsed && doesSpecifierTarget(parsed.specifier, posix, symbol.file, workspacePackages)) {
         return this.createChildIdentity(posix, parsed.exportedName, 'reexport', symbol, ex.startLine);
       }
     }
+    const undecoded = (match.undecodedLines ?? []).map((content) => ({ content }));
+    if (!hasExportDecl([...excerpts, ...undecoded], symbol.name)) return null;
     try {
       const content = await ports.fileContentPort.read(ports.project, posix);
       if (!content) return null;
@@ -236,7 +246,7 @@ export class SymbolChainResolver {
       for (const m of res.matches) {
         const posix = toRepositoryRelativePosixPath(m.relativePath, ports.project.rootPath);
         if (visited.has(posix)) continue;
-        const item = await this.inspectMatchItem(posix, m.excerpts ?? [], symbol, ports, workspacePackages);
+        const item = await this.inspectMatchItem(posix, m, symbol, ports, workspacePackages);
         if (item) results.push(item);
       }
       return results;

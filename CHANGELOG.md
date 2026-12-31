@@ -15,6 +15,7 @@ All notable changes to this project will be documented in this file.
 - chore(harness): `lint:standards` と `verify:docs` が、Git で管理しているファイルに残った衝突の印を検出して失敗するようにした（#72）。
 - feat(discovery): 候補探索の順位を改善した（#43）。全文検索（BM25）の順位を合わせ、依頼文が求めていないコード以外のファイル（文書、テスト、設定など）の順位を下げ、`the`、`not` などの意味を持たない英単語を検索しない。**候補の並びと `confidence` が変わる。** 順位は `rank` を使うこと（`relevanceScore` の順とは一致しないことがある）。全ファイルを読むため、探索の時間が延びる。
 - fix(cli,mcp,desktop): 検索の語に一致する行が多いファイル（大きな CSV など）があると、候補探索が数十秒から数分かかり、異常終了することがあった問題を直した（#79）。候補探索では、一致した行を集めずにファイル名だけを調べる。候補と順番は変わらない。
+- fix(cli,mcp,desktop): 一致する行が多いファイルがあると、`impact`、`inspect`、`related`、Desktop のテキスト検索が大量のメモリを使う問題を直した（#83）。1 ファイルあたり先頭の一致 1,000 行だけを調べ、省いた場合は `SEARCH_LINES_TRUNCATED` の警告を出す。一致が 1,000 行以下なら結果は変わらない。Desktop のテキスト検索は、この警告を含む検索の警告（ripgrep がない場合など）を画面に表示する。
 - docs(cli,mcp): `task` の後ろに英語の検索語を 3〜8 語添えるよう、CLI の `context prepare --task` のヘルプ、MCP の `codeprep_prepare_context` と `codeprep_discover_entry_points` の説明、利用ガイドで案内する（#82）。入力項目と結果は変わらない。
 
 ## [0.11.0] - 2026-12-30

@@ -43,7 +43,7 @@ describe('RipgrepClient', () => {
 
     await client.search(project, 'auth', 3);
 
-    expect(calls[0]).toEqual(['rg', '--json', '--context', '3', '--hidden', '--glob', '!**/node_modules/**', '--', 'auth']);
+    expect(calls[0]).toEqual(['rg', '--json', '--context', '3', '--max-count', '1001', '--hidden', '--glob', '!**/node_modules/**', '--', 'auth']);
   });
 
   it('passes context lines arguments correctly', async () => {

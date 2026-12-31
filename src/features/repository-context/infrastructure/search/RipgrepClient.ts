@@ -10,7 +10,7 @@ import { runGit } from '../../../../shared/infrastructure/git/safeGit';
 import { createExclusion } from '../../../../shared/filesystem/projectExclusion';
 import { resolveExecutable } from '../../../../shared/infrastructure/process/resolveExecutable';
 import { spawnProcess, type ProcessOutput } from '../../../../shared/infrastructure/process/spawnProcess';
-import { parseRipgrepFiles, parseRipgrepJson } from './RipgrepJsonParser';
+import { MAX_MATCHES_PER_FILE, parseRipgrepFiles, parseRipgrepJson } from './RipgrepJsonParser';
 
 export type { ProcessOutput };
 
@@ -36,7 +36,7 @@ export class RipgrepClient implements RipgrepPort {
       const excludes = [...this.excludes, ...(project.excludePatterns ?? [])];
       const args = rgArgs(query, reportArgs(report, contextLines), excludes);
       const output = await this.runner.run('rg', args, project.rootPath);
-      return await leaveOutExcluded(project, toRipgrepResult(project, output, report));
+      return reportTruncation(project, await leaveOutExcluded(project, toRipgrepResult(project, output, report)));
     } catch (error) {
       // spawn also reports ENOENT when the working directory does not exist; rg is not missing then.
       const missing = isMissingRgError(error) && existsSync(project.rootPath);
@@ -47,7 +47,9 @@ export class RipgrepClient implements RipgrepPort {
 }
 
 const reportArgs = (report: RipgrepOutput, contextLines: number): readonly string[] =>
-  report === 'files' ? ['--files-with-matches', '--null'] : ['--json', '--context', String(contextLines)];
+  report === 'files'
+    ? ['--files-with-matches', '--null']
+    : ['--json', '--context', String(contextLines), '--max-count', String(MAX_MATCHES_PER_FILE + 1)];
 
 const rgArgs = (
   query: string,
@@ -73,6 +75,19 @@ async function leaveOutExcluded(project: Project, result: RipgrepResult): Promis
   const isExcluded = await createExclusion({ root: project.rootPath });
   return { ...result, matches: result.matches.filter((match) => !isExcluded(match.relativePath)) };
 }
+
+// Told after exclusion, so that a file the caller never sees is not mentioned.
+const reportTruncation = (project: Project, result: RipgrepResult): RipgrepResult => {
+  const cut = result.matches.filter((match) => match.truncated);
+  if (cut.length === 0) return result;
+  return { ...result, warning: matchLimitWarning(project, cut.length, cut[0]!.relativePath) };
+};
+
+const matchLimitWarning = (project: Project, files: number, example: string): AnalysisWarning => ({
+  kind: 'matchLimit',
+  projectId: project.id,
+  message: `Only the first ${MAX_MATCHES_PER_FILE} matching lines of a file were searched; more were left out in ${files} file(s), such as ${example}.`,
+});
 
 const missingRgWarning = (project: Project): AnalysisWarning => ({
   kind: 'missingRg',

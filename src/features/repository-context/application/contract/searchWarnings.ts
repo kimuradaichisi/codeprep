@@ -10,6 +10,10 @@ const SEARCH_WARNING_SPECS: Partial<Record<AnalysisWarningKind, PublicWarningSpe
     code: 'RIPGREP_UNAVAILABLE',
     remedy: 'Text search results are incomplete. Install ripgrep, make sure `rg` is on PATH (check with `rg --version`), and retry.',
   },
+  matchLimit: {
+    code: 'SEARCH_LINES_TRUNCATED',
+    remedy: 'Results that depend on the lines left out may be missing. Exclude large data files with .gitignore or .codeprepignore if they are not needed.',
+  },
   rgFailure: {
     code: 'RIPGREP_FAILED',
     remedy: 'Some text search results may be missing. Check ripgrep with `codeprep status` and retry.',

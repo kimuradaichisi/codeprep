@@ -58,7 +58,7 @@ export const analyzeWorkspace = async (
   try {
     const recipe = createSearchRecipe(kind, value);
     const result = recipe.kind === 'text'
-      ? { candidates: await analyzeProjects(api, recipe.query, contextLines, projects), warnings: [] }
+      ? await analyzeProjects(api, recipe.query, contextLines, projects)
       : await api.discoverFiles({ recipe, projectIds: projects.map(p => p.id), recommendationSettings });
     return {
       candidates: result.candidates,
