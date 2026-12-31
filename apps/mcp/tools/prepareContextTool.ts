@@ -10,6 +10,7 @@ import { resolvePinnedPaths } from '../pinnedPaths';
 import { McpRequestParser, prepareInputRules, type McpPrepareInput, type ParsedMcpPrepareInput } from './mcpRequestParser';
 import { withValidInput } from '../validation/toolInput';
 import { NON_BLANK } from '../validation/inputSchema';
+import { TASK_KEYWORD_GUIDANCE } from '../../../src/features/repository-context/application/contract/taskGuidance';
 
 export const PREPARE_CONTEXT_TOOL_NAME = 'codeprep_prepare_context';
 
@@ -19,7 +20,7 @@ export const prepareContextToolDefinition = {
   inputSchema: {
     type: 'object',
     properties: {
-      task: { type: 'string', pattern: NON_BLANK, description: 'Task or bug description to prepare context for. Give either task or goal.' },
+      task: { type: 'string', pattern: NON_BLANK, description: `Task or bug description to prepare context for. Give either task or goal. ${TASK_KEYWORD_GUIDANCE}` },
       goal: { type: 'string', pattern: NON_BLANK, description: 'Goal of the context preparation. Give either task or goal.' },
       anchors: {
         type: 'array',

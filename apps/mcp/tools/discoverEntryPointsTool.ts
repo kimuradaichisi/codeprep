@@ -5,6 +5,7 @@ import { transformCandidates } from './candidateTransformer';
 import { stderrLog, stderrError } from '../logger';
 import { withValidInput } from '../validation/toolInput';
 import { NON_BLANK } from '../validation/inputSchema';
+import { TASK_KEYWORD_GUIDANCE } from '../../../src/features/repository-context/application/contract/taskGuidance';
 import { discoverJudgedCandidates } from '../../../src/features/repository-context/application/discovery/discoverJudgedCandidates';
 import { toPublicWarnings } from '../../../src/features/repository-context/application/contract/searchWarnings';
 import { resolveAdaptivePackMode } from '../../../src/features/repository-context/application/context-pack/AdaptiveContextStrategy';
@@ -17,7 +18,7 @@ export const discoverEntryPointsToolDefinition = {
   inputSchema: {
     type: 'object',
     properties: {
-      task: { type: 'string', pattern: NON_BLANK, description: 'Task or bug description to search entry points for.' },
+      task: { type: 'string', pattern: NON_BLANK, description: `Task or bug description to search entry points for. ${TASK_KEYWORD_GUIDANCE}` },
       maxCandidates: { type: 'integer', minimum: 1, maximum: 50, description: 'Maximum number of candidates to return (default: 10, max: 50).' },
       enrichTopN: { type: 'integer', minimum: 1, maximum: 20, description: 'Number of top candidates to enrich with structural evidence (default: 5, max: 20).' },
     },

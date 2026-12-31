@@ -40,7 +40,15 @@ codeprep context pack --task "<タスクの説明>" --file "<特定ファイル�
 
 ---
 
-## 3. 詳細仕様リファレンス
+## 3. 依頼文の書き方
+
+`task` には、依頼文の後ろに英語の検索語を添えます。CLI のヘルプと MCP のツールの説明にも、同じ案内があります。
+
+> After the task text, append 3 to 8 English words or identifiers likely to appear in the code to change (e.g. "候補の並び順を直す candidate ranking score sort"). Leave out general words such as code, fix or add, and do not repeat English already in the task.
+
+---
+
+## 4. 詳細仕様リファレンス
 
 全コマンド、オプション、エラーコード、終了コードの詳細については以下を参照してください:
 

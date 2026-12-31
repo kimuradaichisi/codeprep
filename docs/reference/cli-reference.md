@@ -148,7 +148,7 @@ Primary agent context entry point. Analyzes task goals, scores relevant reposito
 | Option | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `task` | `string` | - | Task text as a positional argument (`context prepare` only; same as --task). |
-| `--task` | `string` | - | Task or bug description (required unless --task-file or --stdin is used). |
+| `--task` | `string` | - | Task or bug description (required unless --task-file or --stdin is used). After the task text, append 3 to 8 English words or identifiers likely to appear in the code to change (e.g. "候補の並び順を直す candidate ranking score sort"). Leave out general words such as code, fix or add, and do not repeat English already in the task. |
 | `--task-file` | `string` | - | Path to a file containing the task description. |
 | `--goal` | `string` | - | Explicit goal description (synonym for --task). |
 | `--stdin` | `boolean` | - | Read task description from standard input. |
