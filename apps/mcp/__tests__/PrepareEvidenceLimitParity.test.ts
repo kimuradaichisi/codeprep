@@ -35,7 +35,7 @@ const evidenceOfTarget = (output: Output) => output.candidates.find((c) => c.pat
 describe('context prepare evidence limit', () => {
   it('is the same for CLI and MCP', async () => {
     const output = join(outputs, 'prepare.json');
-    await runContextCommand({ argv: [], workspace: root, task: TASK, format: 'json', output, quiet: true }, factory);
+    await runContextCommand({ workspace: root, task: TASK, format: 'json', pack: false, output, quiet: true }, factory);
     const cli = JSON.parse(readFileSync(output, 'utf8')) as { warnings: string[]; result: Output };
     const mcp = (await handlePrepareContext(mcpContainer(), { task: TASK })) as unknown as Output;
 
