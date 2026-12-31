@@ -43,7 +43,7 @@ npm run build
 npm pack
 ```
 
-実行後、ルートディレクトリに `codeprep-<version>.tgz`（約 2.3MB）が生成されます。
+実行後、ルートディレクトリに `codeprep-<version>.tgz` が生成されます。
 
 ---
 

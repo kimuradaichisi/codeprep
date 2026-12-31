@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### 変更内容
+- docs: CLI の導入手順から、実際と違う配布ファイルの大きさ（約 2.3MB）の記述をなくした（#94）。
 - docs(agents): 全テストを実行する時期を、チケットごとからマイルストーンの終了時とリリースの前に変えた（`.agents/TEAM_ROLES.md` の 5 章）。チケットごとには、変更に関係するテストと検査を行う。製品の動作は変わらない。
 - fix(cli,mcp): 宣言があるのに `impact`、`inspect`、`related` が `TARGET_NOT_FOUND` で失敗する問題を直した（#95）。宣言の直前のコメントに同じ名前がある場合、名前に `$` を含む場合、`namespace` の宣言の場合に起きていた。`$` を含む名前は、参照元も出るようになる。
 - docs(agents): チケットごとの作業時間を Redmine に記録する決まりを `.agents/TEAM_ROLES.md` に加えた。製品の動作は変わらない。
