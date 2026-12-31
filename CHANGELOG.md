@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-31
+
+### 利用者向けの要約
+- **VSCode 拡張の提供を終えました。** 提供するのは CLI、MCP、Desktop です。拡張を含む最後の版は v0.11.0 です。
+- **CLI のパッケージ名が `codeprep` に変わりました。** 以前の版を入れている場合は、先に `npm uninstall -g codeprep-vscode` を実行してください。
+- **必要なファイルが上位に出やすくなりました**（CLI、MCP、Desktop の候補探索）。候補の並びと `confidence` が、以前の版と変わります。順位は `rank` を使ってください。
+- **一緒に変更された文書の推薦（Git co-change）が働くようになりました。** これまで実際の Git では常に 0 件でした。候補の根拠と順位、CLI と MCP の `impact` の結果、Desktop の「Git co-change」が変わります。
+- **`context prepare` の出力が小さくなりました**（CLI と MCP）。候補ごとの `evidence` は最大 5 件です。省いた場合は、`RESULTS_TRUNCATED` の警告で知らせます。
+- **大きなデータファイルがあっても、候補探索が数分かかったり異常終了したりしなくなりました**（CLI、MCP、Desktop）。`impact`、`inspect`、`related`、Desktop のテキスト検索が大量のメモリを使う問題も直しました。これらは 1 ファイルあたり先頭の一致 1,000 行だけを調べ、超えた分を省いた場合は `SEARCH_LINES_TRUNCATED` の警告で知らせます。
+- **日本語で依頼するときは、英語の検索語を 3〜8 語添えると、候補が見つかりやすくなります。** 書き方は、ヘルプと利用ガイドにあります。
+
 ### 変更内容
 - chore!: VSCode 拡張を提供対象から外し、コード、テスト、設定、拡張だけが使う依存を削除した（#70）。提供するのは CLI、MCP、Desktop。拡張にだけあった、AI の回答をパッチとして確認して適用する機能（スマートパッチ、一括適用、省略の補完）と、その前後の Git の準備はなくなる。拡張を含む最後の版は v0.11.0 で、`git checkout v0.11.0` で取り出せる。
 - chore!: CLI のパッケージ名を `codeprep-vscode` から `codeprep` に変えた（#70）。以前の版を入れている場合は、同じ `codeprep` コマンドが重なるため、先に `npm uninstall -g codeprep-vscode` を実行してから、新しい tarball をインストールする。
