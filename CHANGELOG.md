@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### 変更内容
+- feat(discovery): 正しい候補があるのに確信度が low になることを減らした（#81）。1 位と 2 位以下の点差が小さくても、1 位が全文検索と点数の両方の上位 10 件にあれば、それだけでは low にしない。**low から medium に変わる依頼では、おすすめの戦略が `expanded` から `standard` になり、Context Pack の範囲が狭くなる。** 候補、順位、high の判定は変わらない。
 - fix(desktop): 同じ依頼でも、Desktop の候補探索だけ確信度が CLI と MCP より高く出ることがある問題を直した（#80）。3 つとも、確信度の根拠に使う推薦を Git co-change だけにした。Desktop の候補の根拠（Structural Evidence）から、近いフォルダーと Markdown のリンクがなくなり、Support の点、確信度、おすすめの戦略が下がる場合がある。候補と順番は変わらない。
 - chore!: VSCode 拡張を提供対象から外し、コード、テスト、設定、拡張だけが使う依存を削除した（#70）。提供するのは CLI、MCP、Desktop。拡張にだけあった、AI の回答をパッチとして確認して適用する機能（スマートパッチ、一括適用、省略の補完）と、その前後の Git の準備はなくなる。拡張を含む最後の版は v0.11.0 で、`git checkout v0.11.0` で取り出せる。
 - chore!: CLI のパッケージ名を `codeprep-vscode` から `codeprep` に変えた（#70）。以前の版を入れている場合は、同じ `codeprep` コマンドが重なるため、先に `npm uninstall -g codeprep-vscode` を実行してから、新しい tarball をインストールする。

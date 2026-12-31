@@ -3,7 +3,7 @@ import type { Project } from '../../domain/Project';
 import type { EntryPointCandidateEvidence } from '../../domain/discovery/EntryPointCandidate';
 import { extractTaskSearchTerms } from '../../domain/discovery/TaskSearchTermExtractor';
 import { mergeCandidateEvidences } from '../../domain/discovery/EntryPointCandidateScorer';
-import { rankCandidates } from '../../domain/discovery/CandidateRanking';
+import { rankCandidates, topOfBothRankings } from '../../domain/discovery/CandidateRanking';
 import type {
   DiscoverEntryPointCandidatesInput,
   DiscoverEntryPointCandidatesPorts,
@@ -23,11 +23,11 @@ export class DiscoverEntryPointCandidatesUseCase {
 
   async execute(input: DiscoverEntryPointCandidatesInput): Promise<DiscoverEntryPointCandidatesResult> {
     const trimmedTask = input.task.trim();
-    if (!trimmedTask) return { candidates: [], terms: [], warnings: [] };
+    if (!trimmedTask) return { candidates: [], terms: [], warnings: [], topOfBothRankings: [] };
 
     const terms = extractTaskSearchTerms(trimmedTask);
     const projects = await this.ports.projects.getByIds(input.projectIds ?? []);
-    if (projects.length === 0) return { candidates: [], terms, warnings: [] };
+    if (projects.length === 0) return { candidates: [], terms, warnings: [], topOfBothRankings: [] };
 
     const collector = this.ports.ripgrep ? new RipgrepWarningCollector(this.ports.ripgrep) : undefined;
     const sources = this.createSources(collector);
@@ -45,7 +45,7 @@ export class DiscoverEntryPointCandidatesUseCase {
 
     // The searches run at the same time: sorted, so that the order does not depend on which failed first.
     const warnings = [...(collector?.warnings() ?? [])].sort((a, b) => a.kind.localeCompare(b.kind));
-    return { candidates: filtered, terms, warnings };
+    return { candidates: filtered, terms, warnings, topOfBothRankings: topOfBothRankings(merged, fullText) };
   }
 
   private createSources(ripgrep: RipgrepPort | undefined): readonly EntryPointCandidateSource[] {

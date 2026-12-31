@@ -28,6 +28,6 @@ export const resolveTaskContextStrategy = async (
     candidates: disc.candidates,
     options: { enrichTopN: 5 },
   });
-  const confidence = evaluateContextConfidence({ candidates: enriched, searchUnavailable: isSearchUnavailable(disc.warnings) });
+  const confidence = evaluateContextConfidence({ candidates: enriched, searchUnavailable: isSearchUnavailable(disc.warnings), topOfBothRankings: disc.topOfBothRankings });
   return resolveAdaptivePackMode(confidence);
 };

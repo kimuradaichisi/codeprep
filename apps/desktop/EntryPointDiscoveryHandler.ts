@@ -36,7 +36,7 @@ export const handleDiscoverEntryPointCandidates = async (
 
   const enriched = await tryEnrichCandidates(registry, result.candidates, request.task, request.projectId, services);
   const searchUnavailable = isSearchUnavailable(result.warnings);
-  const confidence = enriched ? evaluateContextConfidence({ candidates: enriched, searchUnavailable }) : undefined;
+  const confidence = enriched ? evaluateContextConfidence({ candidates: enriched, searchUnavailable, topOfBothRankings: result.topOfBothRankings }) : undefined;
   const suggestedPackStrategy = confidence ? resolveAdaptivePackMode(confidence) : undefined;
 
   return Object.freeze({

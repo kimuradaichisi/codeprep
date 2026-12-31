@@ -43,11 +43,11 @@ export async function discoverJudgedCandidates(
   query: JudgedDiscoveryQuery
 ): Promise<JudgedDiscovery> {
   const limit = query.maxCandidates ?? JUDGED_CANDIDATES;
-  const { found, warnings } = await discover(ports, query, Math.max(limit, JUDGED_CANDIDATES));
+  const { found, warnings, topOfBothRankings } = await discover(ports, query, Math.max(limit, JUDGED_CANDIDATES));
   const evaluated = await enrich(ports, query, found);
   const candidates = await enrichReturned(ports, query, limit, found, evaluated);
   const searchUnavailable = isSearchUnavailable(warnings);
-  const confidence = evaluateContextConfidence({ candidates: evaluated, searchUnavailable });
+  const confidence = evaluateContextConfidence({ candidates: evaluated, searchUnavailable, topOfBothRankings });
   return { confidence, evaluated, candidates, searchWarnings: warnings };
 }
 
@@ -60,7 +60,7 @@ async function discover(ports: JudgedDiscoveryPorts, query: JudgedDiscoveryQuery
     manualPinnedPaths: query.manualPinnedPaths,
   });
   const found = pins.length > 0 ? limitKeepingPinned(result.candidates, limit) : result.candidates;
-  return { found, warnings: result.warnings };
+  return { found, warnings: result.warnings, topOfBothRankings: result.topOfBothRankings };
 }
 
 function enrich(ports: JudgedDiscoveryPorts, query: JudgedDiscoveryQuery, found: readonly EntryPointCandidate[]) {

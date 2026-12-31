@@ -22,12 +22,27 @@ export type RankingInput = Readonly<{
   customWeights?: Partial<Record<EntryPointCandidateReason, number>>;
 }>;
 
+/** How far down each list a file still counts as found near the top by it. */
+const AGREEMENT_DEPTH = 10;
+
 const keyOf = ({ projectId, relativePath }: FileRef): string => `${projectId}:${relativePath}`;
 
 const compareText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 const positions = (entries: readonly FileRef[]): ReadonlyMap<string, number> =>
   new Map(entries.map((entry, index) => [keyOf(entry), 1 / (FUSION_K + index + 1)]));
+
+const orderByScore = (candidates: readonly EntryPointCandidate[]): readonly EntryPointCandidate[] =>
+  sortEntryPointCandidates(candidates.filter((c) => !isIgnoredCandidate(c.relativePath)));
+
+/** Keys of the files near the top of both lists: the order by score and full-text search. */
+export const topOfBothRankings = (
+  candidates: readonly EntryPointCandidate[],
+  fullText: readonly FileRef[]
+): readonly string[] => {
+  const byText = new Set(fullText.slice(0, AGREEMENT_DEPTH).map(keyOf));
+  return Object.freeze(orderByScore(candidates).slice(0, AGREEMENT_DEPTH).map(keyOf).filter((key) => byText.has(key)));
+};
 
 /** Files that only full-text search found become candidates of their own. */
 const onlyInFullText = (known: ReadonlyMap<string, number>, input: RankingInput): readonly EntryPointCandidate[] => {
@@ -45,7 +60,7 @@ export const rankCandidates = (
   candidates: readonly EntryPointCandidate[],
   input: RankingInput
 ): readonly EntryPointCandidate[] => {
-  const byScore = sortEntryPointCandidates(candidates.filter((c) => !isIgnoredCandidate(c.relativePath)));
+  const byScore = orderByScore(candidates);
   const scoreRanks = positions(byScore);
   const textRanks = positions(input.fullText ?? []);
   const requested = requestedCategories(input.task);
