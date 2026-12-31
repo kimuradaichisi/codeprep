@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### 変更内容
+- test: 全体のテストがときどき時間切れで失敗するのを減らすため、同時に動かす数を最大 6 にした（#93）。製品の動きは変わらない。
 - docs(agents): チケットごとの作業時間を Redmine に記録する決まりを `.agents/TEAM_ROLES.md` に加えた。製品の動作は変わらない。
 - feat(discovery): 正しい候補があるのに確信度が low になることを減らした（#81）。1 位と 2 位以下の点差が小さくても、1 位が全文検索と点数の両方の上位 10 件にあれば、それだけでは low にしない。**low から medium に変わる依頼では、おすすめの戦略が `expanded` から `standard` になり、Context Pack の範囲が狭くなる。** 候補、順位、high の判定は変わらない。
 - fix(desktop): 同じ依頼でも、Desktop の候補探索だけ確信度が CLI と MCP より高く出ることがある問題を直した（#80）。3 つとも、確信度の根拠に使う推薦を Git co-change だけにした。Desktop の候補の根拠（Structural Evidence）から、近いフォルダーと Markdown のリンクがなくなり、Support の点、確信度、おすすめの戦略が下がる場合がある。候補と順番は変わらない。
