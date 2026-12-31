@@ -5,6 +5,7 @@ import type { Project } from '../../domain/Project';
 import { includedPaths } from '../../../../shared/filesystem/projectExclusion';
 import { nodeProcessRunner, type ProcessRunner } from '../search/RipgrepClient';
 import { nameRecords } from './gitNameOutput';
+import { oncePerRequest } from '../../../../shared/infrastructure/requestCache';
 
 export type GitCoChange = Readonly<{ relativePath: string; count: number }>;
 
@@ -21,12 +22,18 @@ export class GitCoChangeClient implements RecommendationSourcePort {
     const target = normalizeProjectPath(project.rootPath, relativePath);
     if (!target) return [];
     try {
-      const output = await this.runner.run('git', gitArgs(this.historyLimit), project.rootPath);
+      const output = await this.history(project.rootPath);
       if (output.exitCode !== 0) return [];
       const changed = parseGitCoChangeOutput(output.stdout, target, project.rootPath);
       const included = new Set(await includedPaths(project.rootPath, changed.map(item => item.relativePath)));
       return changed.filter(item => included.has(item.relativePath)).map(item => toRecommendation(project, item));
     } catch { return []; }
+  }
+
+  // The same history answers for every file, so one request reads it once.
+  private history(rootPath: string) {
+    return oncePerRequest(`gitLog:${this.historyLimit}:${rootPath}`,
+      () => this.runner.run('git', gitArgs(this.historyLimit), rootPath));
   }
 }
 
