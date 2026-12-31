@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### 変更内容
+- fix(desktop): 同じ依頼でも、Desktop の候補探索だけ確信度が CLI と MCP より高く出ることがある問題を直した（#80）。3 つとも、確信度の根拠に使う推薦を Git co-change だけにした。Desktop の候補の根拠（Structural Evidence）から、近いフォルダーと Markdown のリンクがなくなり、Support の点、確信度、おすすめの戦略が下がる場合がある。候補と順番は変わらない。
+
 ## [0.12.0] - 2026-12-31
 
 ### 利用者向けの要約

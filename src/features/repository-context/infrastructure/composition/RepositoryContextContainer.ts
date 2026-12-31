@@ -6,6 +6,7 @@ import { join } from 'path';
 import type { Project } from '../../domain/Project';
 import { DiscoverEntryPointCandidatesUseCase } from '../../application/discovery/DiscoverEntryPointCandidatesUseCase';
 import { EnrichEntryPointCandidatesUseCase } from '../../application/discovery/EnrichEntryPointCandidatesUseCase';
+import { confidenceRecommendations } from '../../application/discovery/confidenceRecommendations';
 import { BuildTaskContextUseCase } from '../../application/context-pack/BuildTaskContextUseCase';
 import { PrepareTaskContextUseCase } from '../../application/context-pack/PrepareTaskContextUseCase';
 import { SemanticEntryPointCandidateSource } from '../../application/discovery/SemanticEntryPointCandidateSource';
@@ -64,7 +65,7 @@ function createUseCases(p: Project, reg: ProjectRegistryPort, f: ProjectFilePort
   const ripgrep = new RipgrepClient();
   const gitCoChange = new GitCoChangeClient();
   const discoverUseCase = new DiscoverEntryPointCandidatesUseCase({ projects: reg, files: f, fileContent: c, fileHead: { readHead: readProjectFileHead }, ripgrep, customSources: [semanticSource] });
-  const enrichUseCase = new EnrichEntryPointCandidatesUseCase({ projects: reg, files: f, fileContent: c, dependencyScanner: scanner, recommendations: { gitCoChange }, knowledgeIndexStore: kStore });
+  const enrichUseCase = new EnrichEntryPointCandidatesUseCase({ projects: reg, files: f, fileContent: c, dependencyScanner: scanner, recommendations: confidenceRecommendations(gitCoChange), knowledgeIndexStore: kStore });
   const buildContextUseCase = new BuildTaskContextUseCase({ projects: reg, files: f, fileContent: c, formatter, dependencyScanner: scanner });
   const analysisPorts = { project: p, filesPort: f, fileContentPort: c, dependencyScanner: scanner, ripgrep, gitCoChange };
   const inspectUseCase = new InspectRepositoryTargetUseCase(analysisPorts);
