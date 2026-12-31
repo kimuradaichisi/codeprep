@@ -66,13 +66,22 @@ afterAll(() => {
 const paths = (result: Judged): readonly (string | undefined)[] =>
   result.candidates.map((c) => (c.relativePath ?? c.path)?.replace(/\\/g, '/'));
 
+// The Task Context strategy takes no candidate limit: one run per workspace and task serves every limit.
+const strategies = new Map<string, ReturnType<typeof resolveTaskContextStrategy>>();
+const strategyFor = (...[registry, project, task]: Parameters<typeof resolveTaskContextStrategy>) => {
+  const key = `${project.rootPath}\n${task}`;
+  const known = strategies.get(key) ?? resolveTaskContextStrategy(registry, project, task);
+  strategies.set(key, known);
+  return known;
+};
+
 const judge = async (workspace: string, task: string, maxCandidates?: number) => {
   const container = createRepositoryContextContainer(workspace);
   const registry = { getByIds: async () => [container.project] } as unknown as ProjectRegistryStore;
   const mcp = (await handleDiscoverEntryPoints(container as unknown as McpContextContainer, { task, maxCandidates })) as unknown as Judged;
   const request = { task, projectId: container.project.id, maxCandidates };
   const desktop = (await handleDiscoverEntryPointCandidates(registry, request)) as unknown as Judged;
-  const strategy = await resolveTaskContextStrategy(registry, container.project, task);
+  const strategy = await strategyFor(registry, container.project, task);
   return { mcp, desktop, strategy };
 };
 
