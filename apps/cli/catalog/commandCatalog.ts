@@ -3,6 +3,7 @@
  */
 import type { CliCommandSpec, CliExitCodeSpec, CliOptionSpec, CliOutputFormat } from './cliSpec';
 import { CLI_EXIT_CODES } from '../errors/cliError';
+import { TASK_KEYWORD_GUIDANCE } from '../../../src/features/repository-context/application/contract/taskGuidance';
 
 export const TEXT_JSON_FORMATS: readonly CliOutputFormat[] = Object.freeze(['text', 'json']);
 export const JSON_TEXT_FORMATS: readonly CliOutputFormat[] = Object.freeze(['json', 'text']);
@@ -77,7 +78,7 @@ export const STATUS_COMMAND_SPEC: CliCommandSpec = Object.freeze({
 
 const CONTEXT_PREPARE_OPTIONS: readonly CliOptionSpec[] = Object.freeze([
   { name: 'task', type: 'string', description: 'Task text as a positional argument (`context prepare` only; same as --task).' },
-  { name: '--task', type: 'string', verbatim: true, description: 'Task or bug description (required unless --task-file or --stdin is used).' },
+  { name: '--task', type: 'string', verbatim: true, description: `Task or bug description (required unless --task-file or --stdin is used). ${TASK_KEYWORD_GUIDANCE}` },
   { name: '--task-file', type: 'string', description: 'Path to a file containing the task description.' },
   { name: '--goal', type: 'string', verbatim: true, description: 'Explicit goal description (synonym for --task).' },
   { name: '--stdin', type: 'boolean', description: 'Read task description from standard input.' },
