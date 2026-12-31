@@ -2,6 +2,7 @@
  * Copyright 2026 CodePrep Contributors
  */
 import type { RepositoryAnalysisPorts } from './analysisPorts';
+import { someLine } from './someLine';
 import type { ResolvedTargetDto } from './analysisTypes';
 import { toRepositoryRelativePosixPath } from '../../../../shared/path/pathNormalization';
 import type { WorkspacePackageDto } from './WorkspacePackageResolver';
@@ -157,10 +158,9 @@ export class SymbolChainResolver {
     content: string,
     workspacePackages?: readonly WorkspacePackageDto[]
   ): SymbolIdentity | null {
-    const lines = content.split('\n');
-    if (!lines.some((l) => parseExportDecl(l, symbol.name))) return null;
+    if (!someLine(content, (l) => parseExportDecl(l, symbol.name))) return null;
 
-    const hasImport = lines.some((l) => {
+    const hasImport = someLine(content, (l) => {
       const trimmed = l.trim();
       if (!trimmed.startsWith('import ')) return false;
       const m = trimmed.match(/\bfrom\s+['"]([^'"]+)['"]/);
