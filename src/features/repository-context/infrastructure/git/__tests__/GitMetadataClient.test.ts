@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { GitMetadataClient, parseGitLog, parseGitStatus } from '../GitMetadataClient';
 import type { ProcessRunner } from '../../search/RipgrepClient';
 import {
@@ -20,6 +23,19 @@ const gitSuccessRunner = runner(async (_command, args) => {
 });
 
 describe('GitMetadataClient', () => {
+  // A failure to read is reported only for a folder that has a `.git`.
+  let managed: typeof project;
+
+  beforeAll(async () => {
+    const rootPath = await mkdtemp(join(tmpdir(), 'codeprep-git-'));
+    await mkdir(join(rootPath, '.git'));
+    managed = { ...project, rootPath };
+  });
+
+  afterAll(async () => {
+    await rm(managed.rootPath, { recursive: true, force: true });
+  });
+
   it('parses porcelain status paths', () => {
     expect(parseGitStatus(gitStatusOutput)).toEqual([
       'src/app.ts',
@@ -57,7 +73,7 @@ describe('GitMetadataClient', () => {
   gitFailureOutput, exitCode: 128 })),
     );
 
-    const result = await client.getMetadata(project);
+    const result = await client.getMetadata(managed);
 
     expect(result.modifiedPaths).toEqual([]);
     expect(result.recentPaths).toEqual([]);
@@ -71,7 +87,7 @@ describe('GitMetadataClient', () => {
       exitCode: args.includes('status') ? 128 : 0,
     })));
 
-    const result = await client.getMetadata(project);
+    const result = await client.getMetadata(managed);
 
     expect(result).toMatchObject({ modifiedPaths: [], recentPaths: ['README.md'], warning: { kind: 'gitFailure' } });
   });
@@ -83,7 +99,7 @@ describe('GitMetadataClient', () => {
       exitCode: args.includes('log') ? 128 : 0,
     })));
 
-    const result = await client.getMetadata(project);
+    const result = await client.getMetadata(managed);
 
     expect(result).toMatchObject({ modifiedPaths: ['src/app.ts'], recentPaths: [], warning: { kind: 'gitFailure' } });
   });
