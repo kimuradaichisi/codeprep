@@ -9,6 +9,10 @@ const VARIABLES = /^(?:export\s+(?:default\s+)?(?:declare\s+)?)?(?:const|let|var
 // part drops the rest of a line on which a string does not end.
 const OPAQUE = /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|\/\/.*$|\/\*.*$|(?<=[=(,:!&|?[{;]\s*)\/(?:\\.|\[(?:\\.|[^\]\\])*\]|[^/\\[])+\/|["'`].*$/g;
 
+// A longer line is generated or bundled code: the patterns here would overflow their stack on a long
+// string, and slow down with the square of a long run of spaces.
+const MAX_LINE_LENGTH = 10_000;
+
 type Depth = { brackets: number; angles: number };
 
 // A `<` right after a name opens type arguments, whose commas separate no variables.
@@ -38,7 +42,7 @@ function laterParts(text: string): readonly string[] {
 export function laterDeclaratorMatcher(target: string): (line: string) => boolean {
   const named = new RegExp(`^\\s*${nameEnd(target)}\\s*(?:!?\\s*(?::|=(?![=>]))|$)`);
   return (line) => {
-    const start = VARIABLES.exec(line);
+    const start = line.length > MAX_LINE_LENGTH ? null : VARIABLES.exec(line);
     if (!start) return false;
     return laterParts(line.slice(start[0].length).replace(OPAQUE, '""')).some((part) => named.test(part));
   };

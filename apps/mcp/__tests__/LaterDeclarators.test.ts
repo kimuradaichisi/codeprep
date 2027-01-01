@@ -48,6 +48,12 @@ describe('later variables of one statement', { timeout: 30000 }, () => {
     expect(declares(line)).toBe(false);
   });
 
+  // A bundle can hold megabytes on one line, which the patterns here cannot be run on.
+  it('leaves a very long line alone instead of failing', () => {
+    expect(declares(`var wasm="${'A'.repeat(9_000_000)}", total = 1;`)).toBe(false);
+    expect(declares(`const a = 1,${' '.repeat(100_000)}/, total = 1;`)).toBe(false);
+  });
+
   it('keeps choosing a declaration that was found before', () => {
     const excerpts = [{ startLine: 1, content: 'export const a = 1, total = 2;' }, { startLine: 9, content: '  const total = 3;' }];
     const [later, first] = findDeclarationLines(excerpts, 'total', false);
