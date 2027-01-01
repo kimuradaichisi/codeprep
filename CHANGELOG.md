@@ -5,9 +5,11 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### 変更内容
+- fix(cli,mcp): 1 つの文で宣言した 2 つ目以降の変数（`const a = 1, total = 2;` の `total`）が、`impact`、`inspect`、`related` で `TARGET_NOT_FOUND` になる問題を直した（#101）。1 行に書いた `const`、`let`、`var` が対象。今見つかる宣言がある場合は、今までと同じものを選ぶ。
 - docs: CLI の導入手順から、実際と違う配布ファイルの大きさ（約 2.3MB）の記述をなくした（#94）。
 - fix(cli,mcp): 候補探索が、製品のどこからも作られない `<workspace>/.codeprep` の索引を読むのをやめた（#92）。古い索引が残った workspace でも、CLI、MCP、Desktop の結果が同じになる。`status` の索引の表示は変わらない。
 - fix(desktop): Git で管理していないフォルダーで、テキスト検索やファイルの探索のたびに「Git metadata could not be read.」と出る問題を直した（#86）。Git で管理しているフォルダーで読めない場合は、これまでどおり出る。
+- fix(cli,mcp): `impact`、`inspect`、`related` が、複数行の再エクスポート、別名の再エクスポート、ファイルの後ろのほうで参照しているファイルを見落とす問題を直した（#87、#88）。TypeScript と JavaScript のファイルは、import / export の文を解析器で読む（1 MB を超えるファイルは、これまでの判定のまま）。
 - fix(cli,mcp): `impact`、`inspect`、`related` で `order` を指定すると、`order$x` や `$order` という別の名前の宣言が対象になったり、参照元に混ざったりする問題を直した（#98）。JavaScript と TypeScript 以外のファイルの参照の判定は変わらない。
 - docs(agents): 全テストを実行する時期を、チケットごとからマイルストーンの終了時とリリースの前に変えた（`.agents/TEAM_ROLES.md` の 5 章）。チケットごとには、変更に関係するテストと検査を行う。製品の動作は変わらない。
 - fix(cli,mcp): 宣言があるのに `impact`、`inspect`、`related` が `TARGET_NOT_FOUND` で失敗する問題を直した（#95）。宣言の直前のコメントに同じ名前がある場合、名前に `$` を含む場合、`namespace` の宣言の場合に起きていた。`$` を含む名前は、参照元も出るようになる。

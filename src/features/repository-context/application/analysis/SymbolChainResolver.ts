@@ -190,7 +190,8 @@ export class SymbolChainResolver {
     workspacePackages?: readonly WorkspacePackageDto[]
   ): Promise<SymbolIdentity | null> {
     const excerpts = match.excerpts ?? [];
-    const reexport = findReexportLine(excerpts, symbol.name, (specifier) =>
+    const statements = (await ports.moduleStatements?.read(ports.project, posix)) ?? [];
+    const reexport = findReexportLine([...statements, ...excerpts], symbol.name, (specifier) =>
       doesSpecifierTarget(specifier, posix, symbol.file, workspacePackages));
     if (reexport) {
       return this.createChildIdentity(posix, reexport.exportedName, 'reexport', symbol, reexport.lineNumber);
