@@ -9,8 +9,6 @@ import { EnrichEntryPointCandidatesUseCase } from '../../application/discovery/E
 import { confidenceRecommendations } from '../../application/discovery/confidenceRecommendations';
 import { BuildTaskContextUseCase } from '../../application/context-pack/BuildTaskContextUseCase';
 import { PrepareTaskContextUseCase } from '../../application/context-pack/PrepareTaskContextUseCase';
-import { SemanticEntryPointCandidateSource } from '../../application/discovery/SemanticEntryPointCandidateSource';
-import { SemanticSearchUseCase } from '../../application/indexing/SemanticSearchUseCase';
 import { HttpEmbeddingAdapter } from '../embedding/HttpEmbeddingAdapter';
 import { DependencyScanner } from '../../../engine/application/DependencyScanner';
 import { DesktopContextFormatter } from '../formatting/DesktopContextFormatter';
@@ -55,17 +53,16 @@ function createFsPorts(): { files: ProjectFilePort; content: FileContentPort } {
   };
 }
 
+// The indexes are only for the state that `status` reports: nothing writes them here, so discovery does not read them.
 function createUseCases(p: Project, reg: ProjectRegistryPort, f: ProjectFilePort, c: FileContentPort, dir: string, formatter: DesktopContextFormatter) {
   const kStore = new JsonStructuredKnowledgeIndexStore(dir);
   const sStore = new JsonSemanticIndexStore(dir);
   const embedAdapter = new HttpEmbeddingAdapter();
-  const searchUseCase = new SemanticSearchUseCase(embedAdapter, sStore);
-  const semanticSource = new SemanticEntryPointCandidateSource(searchUseCase, p.id);
   const scanner = new DependencyScanner();
   const ripgrep = new RipgrepClient();
   const gitCoChange = new GitCoChangeClient();
-  const discoverUseCase = new DiscoverEntryPointCandidatesUseCase({ projects: reg, files: f, fileContent: c, fileHead: { readHead: readProjectFileHead }, ripgrep, customSources: [semanticSource] });
-  const enrichUseCase = new EnrichEntryPointCandidatesUseCase({ projects: reg, files: f, fileContent: c, dependencyScanner: scanner, recommendations: confidenceRecommendations(gitCoChange), knowledgeIndexStore: kStore });
+  const discoverUseCase = new DiscoverEntryPointCandidatesUseCase({ projects: reg, files: f, fileContent: c, fileHead: { readHead: readProjectFileHead }, ripgrep });
+  const enrichUseCase = new EnrichEntryPointCandidatesUseCase({ projects: reg, files: f, fileContent: c, dependencyScanner: scanner, recommendations: confidenceRecommendations(gitCoChange) });
   const buildContextUseCase = new BuildTaskContextUseCase({ projects: reg, files: f, fileContent: c, formatter, dependencyScanner: scanner });
   const analysisPorts = { project: p, filesPort: f, fileContentPort: c, dependencyScanner: scanner, ripgrep, gitCoChange };
   const inspectUseCase = new InspectRepositoryTargetUseCase(analysisPorts);
