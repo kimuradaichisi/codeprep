@@ -2,10 +2,11 @@
  * Copyright 2026 CodePrep Contributors
  */
 import ts from 'typescript';
-import type { ModuleStatement, ModuleStatementPort } from '../../application/analysis/analysisPorts';
+import type { ExportOrigin, ModuleStatement, ModuleStatementPort } from '../../application/analysis/analysisPorts';
 import type { Project } from '../../domain/Project';
 import { isScriptPath } from '../../application/analysis/namePattern';
 import { getProjectFileSize, readProjectFile } from '../filesystem/ProjectFileContentReader';
+import { exportOrigin } from './exportOrigin';
 
 /** A larger source file is not parsed: it is generated or bundled, and parsing it costs too much. */
 export const MAX_PARSED_BYTES = 1_000_000;
@@ -50,11 +51,20 @@ export function parseModuleStatements(path: string, content: string): readonly M
   });
 }
 
+async function parsable(project: Project, relativePath: string): Promise<string | undefined> {
+  if (!isScriptPath(relativePath)) return undefined;
+  if ((await getProjectFileSize(project, relativePath)) > MAX_PARSED_BYTES) return undefined;
+  return (await readProjectFile(project, relativePath)) || undefined;
+}
+
 export class TypeScriptModuleStatements implements ModuleStatementPort {
   public async read(project: Project, relativePath: string): Promise<readonly ModuleStatement[]> {
-    if (!isScriptPath(relativePath)) return [];
-    if ((await getProjectFileSize(project, relativePath)) > MAX_PARSED_BYTES) return [];
-    const content = await readProjectFile(project, relativePath);
+    const content = await parsable(project, relativePath);
     return content ? parseModuleStatements(relativePath, content) : [];
+  }
+
+  public async ownExport(project: Project, relativePath: string, name: string): Promise<ExportOrigin | undefined> {
+    const content = await parsable(project, relativePath);
+    return content ? exportOrigin(relativePath, content, name) : undefined;
   }
 }

@@ -4,6 +4,7 @@
 import { toRepositoryRelativePosixPath } from '../../../../shared/path/pathNormalization';
 import type { CanonicalArtifactRole } from '../contract/CanonicalResultModel';
 import type { RipgrepMatch } from '../ports';
+import { shadows } from './starReexports';
 import type { RepositoryAnalysisPorts } from './analysisPorts';
 import type { ResolvedTargetDto } from './analysisTypes';
 import { isScriptPath, referenceExcerpt, searchName, wholeName } from './namePattern';
@@ -12,7 +13,14 @@ import { classifyArtifactRole } from './RepositoryTargetResolver';
 
 export type Reference = Readonly<{ path: string; role: CanonicalArtifactRole; classification: RelationClassification }>;
 
-type Found = Readonly<{ path: string; match: RipgrepMatch }>;
+type Found = Readonly<{ path: string; match: RipgrepMatch; bindingOnly?: boolean }>;
+
+// A name reached through `export *` can be a common word such as `length`: a file that has only that
+// name refers to the target when a statement of it says so.
+const isBindingOnly = (alias: string, context: TargetContext): boolean =>
+  context.symbolChain?.chain.filter((c) => c.name === alias).every((c) => c.starPath) ?? false;
+
+const BINDINGS: readonly string[] = ['imports', 'reexports'];
 
 // The other names the symbol is re-exported under. `default` is a word of every module, not a name.
 const aliasesOf = (name: string, context: TargetContext): readonly string[] =>
@@ -30,14 +38,20 @@ async function findFiles(ports: RepositoryAnalysisPorts, name: string, context: 
   for (const alias of context.targetType === 'symbol' ? aliasesOf(name, context) : []) {
     const added = (await search(ports, alias)).filter((f) => isScriptPath(f.path) && !seen.has(f.path));
     for (const found of added) seen.add(found.path);
-    files.push(...added);
+    const bindingOnly = isBindingOnly(alias, context);
+    files.push(...added.map((found) => ({ ...found, bindingOnly })));
   }
   return files;
 }
 
-async function statementsNaming(ports: RepositoryAnalysisPorts, path: string, names: readonly string[]): Promise<readonly string[]> {
-  const statements = (await ports.moduleStatements?.read(ports.project, path)) ?? [];
-  const named = new RegExp(`${names.map((n) => wholeName(n)).join('|')}|^export \\*`);
+async function statementsNaming(
+  ports: RepositoryAnalysisPorts, found: Found, names: readonly string[], context: TargetContext
+): Promise<readonly string[]> {
+  const statements = (await ports.moduleStatements?.read(ports.project, found.path)) ?? [];
+  // A file that exports the name itself does not pass on the one an `export *` would bring.
+  const way = context.symbolChain ? [context.symbolChain.root, ...context.symbolChain.chain].map((c) => c.file) : [];
+  const star = (await shadows(ports, found.path, names[0]!, way)) ? '' : '|^export \\*';
+  const named = new RegExp(`${names.map((n) => wholeName(n)).join('|')}${star}`);
   return statements.map((s) => s.content).filter((content) => named.test(content));
 }
 
@@ -46,7 +60,7 @@ async function classify(
   found: Found, ports: RepositoryAnalysisPorts, name: string, context: TargetContext, role: CanonicalArtifactRole
 ): Promise<RelationClassification | undefined> {
   const names = [name, ...aliasesOf(name, context)];
-  const statements = await statementsNaming(ports, found.path, names);
+  const statements = await statementsNaming(ports, found, names, context);
   return [referenceExcerpt(found.match.excerpts ?? [], name, found.path), ...statements]
     .map((text) => classifyLineRelation(text, name, found.path, role, context))
     .filter((c): c is RelationClassification => c !== null)
@@ -62,7 +76,7 @@ export async function collectReferences(
     if (found.path === target.path) continue;
     const role = classifyArtifactRole(found.path);
     const classification = await classify(found, ports, target.name, context, role);
-    if (classification) references.push({ path: found.path, role, classification });
+    if (classification && (!found.bindingOnly || BINDINGS.includes(classification.relationType))) references.push({ path: found.path, role, classification });
   }
   return references;
 }

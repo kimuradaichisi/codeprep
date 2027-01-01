@@ -3,7 +3,7 @@
  */
 import type { CanonicalArtifactRole } from '../contract/CanonicalResultModel';
 import type { SymbolChain, SymbolIdentity } from './SymbolChainResolver';
-import type { WorkspacePackageDto } from './WorkspacePackageResolver';
+import { entryPointsFor, type WorkspacePackageDto } from './WorkspacePackageResolver';
 import { wholeName } from './namePattern';
 
 export type ClassifiedRelationType =
@@ -102,20 +102,13 @@ function matchWorkspaceTarget(
   specifier: string,
   targetContext: TargetContext
 ): ModuleTargetMatch {
-  if (!targetContext.workspacePackages) return { matched: false, isWorkspace: false };
-  for (const pkg of targetContext.workspacePackages) {
-    if (specifier === pkg.name || specifier.startsWith(`${pkg.name}/`)) {
-      for (const ep of pkg.entryPoints) {
-        const normEp = normalizePosix(ep);
-        if (normEp === normalizePosix(targetContext.targetPath)) {
-          return { matched: true, isWorkspace: true, matchedTargetFile: targetContext.targetPath };
-        }
-        const id = targetContext.symbolChain?.chain.find((c) => normalizePosix(c.file) === normEp);
-        if (id) {
-          return { matched: true, isWorkspace: true, matchedTargetFile: id.file, matchedIdentity: id };
-        }
-      }
+  for (const ep of entryPointsFor(specifier, targetContext.workspacePackages ?? [])) {
+    const normEp = normalizePosix(ep);
+    if (normEp === normalizePosix(targetContext.targetPath)) {
+      return { matched: true, isWorkspace: true, matchedTargetFile: targetContext.targetPath };
     }
+    const id = targetContext.symbolChain?.chain.find((c) => normalizePosix(c.file) === normEp);
+    if (id) return { matched: true, isWorkspace: true, matchedTargetFile: id.file, matchedIdentity: id };
   }
   return { matched: false, isWorkspace: false };
 }

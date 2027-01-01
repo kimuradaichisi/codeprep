@@ -8,7 +8,8 @@ import { nameEnd, searchName, wholeName } from './namePattern';
 import { findReexportLine } from './reexportLines';
 import type { ResolvedTargetDto } from './analysisTypes';
 import { toRepositoryRelativePosixPath } from '../../../../shared/path/pathNormalization';
-import type { WorkspacePackageDto } from './WorkspacePackageResolver';
+import { entryPointsFor, type WorkspacePackageDto } from './WorkspacePackageResolver';
+import { findBarrels, shadows, starParents, type Barrel } from './starReexports';
 import type { CanonicalEvidenceDto } from '../contract/CanonicalResultModel';
 
 export interface SymbolIdentity {
@@ -18,6 +19,8 @@ export interface SymbolIdentity {
   readonly kind?: string;
   readonly parent?: SymbolIdentity;
   readonly evidenceChain?: readonly CanonicalEvidenceDto[];
+  /** The wrapper files whose `export *` the way to this file goes through. */
+  readonly starPath?: readonly string[];
 }
 
 export interface SymbolChain {
@@ -74,17 +77,11 @@ function doesSpecifierTarget(
   specifier: string,
   fromFile: string,
   targetFile: string,
-  workspacePackages?: readonly WorkspacePackageDto[]
+  workspacePackages: readonly WorkspacePackageDto[] = []
 ): boolean {
   if (doesSpecifierTargetFile(specifier, fromFile, targetFile)) return true;
-  if (!workspacePackages) return false;
   const normTarget = normalizePosix(targetFile);
-  for (const pkg of workspacePackages) {
-    if (specifier === pkg.name || specifier.startsWith(`${pkg.name}/`)) {
-      if (pkg.entryPoints.some((ep) => normalizePosix(ep) === normTarget)) return true;
-    }
-  }
-  return false;
+  return entryPointsFor(specifier, workspacePackages).some((ep) => normalizePosix(ep) === normTarget);
 }
 
 export class SymbolChainResolver {
@@ -93,12 +90,14 @@ export class SymbolChainResolver {
     ports: RepositoryAnalysisPorts,
     visited: Set<string>,
     chain: SymbolIdentity[],
+    barrels: readonly Barrel[],
     workspacePackages?: readonly WorkspacePackageDto[]
   ): Promise<SymbolIdentity[]> {
     const nextGen: SymbolIdentity[] = [];
     for (const current of currentGen) {
-      const found = await this.findReexportsForSymbol(current, ports, visited, workspacePackages);
+      const found = await this.findReexportsForSymbol(current, ports, visited, barrels, workspacePackages);
       for (const item of found) {
+        if (visited.has(item.file)) continue;
         visited.add(item.file);
         chain.push(item);
         nextGen.push(item);
@@ -126,9 +125,11 @@ export class SymbolChainResolver {
     const chain: SymbolIdentity[] = [root];
     const visitedFiles = new Set<string>([root.file]);
     let currentGen = [root];
+    // The first name search runs beside the search for wrappers; the loop below reads its answer.
+    const [barrels] = await Promise.all([findBarrels(ports), ports.ripgrep.search(ports.project, searchName(root.name), 0)]);
 
     for (let depth = 0; depth < 3 && currentGen.length > 0; depth++) {
-      currentGen = await this.expandChainGeneration(currentGen, ports, visitedFiles, chain, workspacePackages);
+      currentGen = await this.expandChainGeneration(currentGen, ports, visitedFiles, chain, barrels, workspacePackages);
     }
     return this.createChainResult(root, chain);
   }
@@ -178,6 +179,7 @@ export class SymbolChainResolver {
       declarationLine,
       kind,
       parent,
+      starPath: parent.starPath,
       evidenceChain: [hopEdge, ...(parent.evidenceChain ?? [])],
     };
   }
@@ -187,10 +189,15 @@ export class SymbolChainResolver {
     match: RipgrepMatch,
     symbol: SymbolIdentity,
     ports: RepositoryAnalysisPorts,
+    barrels: readonly Barrel[],
     workspacePackages?: readonly WorkspacePackageDto[]
   ): Promise<SymbolIdentity | null> {
     const excerpts = match.excerpts ?? [];
-    const statements = (await ports.moduleStatements?.read(ports.project, posix)) ?? [];
+    const read = (await ports.moduleStatements?.read(ports.project, posix)) ?? [];
+    // The wrapper's own export of the name hides the one its `export *` would bring.
+    const targets = [symbol.file, ...barrels.map((b) => b.path)];
+    const hidden = await shadows(ports, posix, symbol.name, targets, workspacePackages);
+    const statements = hidden ? read.filter((s) => !s.content.startsWith('export * ')) : read;
     const reexport = findReexportLine([...statements, ...excerpts], symbol.name, (specifier) =>
       doesSpecifierTarget(specifier, posix, symbol.file, workspacePackages));
     if (reexport) {
@@ -211,6 +218,7 @@ export class SymbolChainResolver {
     symbol: SymbolIdentity,
     ports: RepositoryAnalysisPorts,
     visited: Set<string>,
+    barrels: readonly Barrel[],
     workspacePackages?: readonly WorkspacePackageDto[]
   ): Promise<SymbolIdentity[]> {
     if (!ports.ripgrep) return [];
@@ -220,8 +228,14 @@ export class SymbolChainResolver {
       for (const m of res.matches) {
         const posix = toRepositoryRelativePosixPath(m.relativePath, ports.project.rootPath);
         if (visited.has(posix)) continue;
-        const item = await this.inspectMatchItem(posix, m, symbol, ports, workspacePackages);
+        const item = await this.inspectMatchItem(posix, m, symbol, ports, barrels, workspacePackages);
         if (item) results.push(item);
+      }
+      const taken = new Set([...visited, ...results.map((r) => r.file)]);
+      for (const barrel of await starParents(symbol, barrels, ports, workspacePackages)) {
+        if (taken.has(barrel)) continue;
+        const child = this.createChildIdentity(barrel, symbol.name, 'reexport', symbol);
+        results.push({ ...child, starPath: [barrel, ...(symbol.starPath ?? [])] });
       }
       return results;
     } catch {

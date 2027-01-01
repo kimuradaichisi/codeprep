@@ -24,7 +24,12 @@ export interface RepositoryAnalysisPorts {
 /** One `import` or `export ... from` statement, written on one line whatever its layout in the file. */
 export type ModuleStatement = Readonly<{ startLine: number; content: string }>;
 
+/** What a file's own export of a name hands on: `from` is the module it came from, if another. */
+export type ExportOrigin = Readonly<{ from?: string; name: string }>;
+
 export interface ModuleStatementPort {
   /** Nothing when the file is not TypeScript or JavaScript, is too large, or cannot be read. */
   read(project: Project, relativePath: string): Promise<readonly ModuleStatement[]>;
+  /** How the file itself exports `name`, apart from `export *`. Nothing when it does not, or cannot be read. */
+  ownExport(project: Project, relativePath: string, name: string): Promise<ExportOrigin | undefined>;
 }
