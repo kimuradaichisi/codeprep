@@ -92,6 +92,27 @@ describe('references through export * wrappers (#96)', { timeout: 30000 }, () =>
     expect(await impactPaths('src/v3/old.ts')).not.toContain('app/new.ts');
   });
 
+  it('does not take a wrapper that exports the name from elsewhere for one that passes it on', async () => {
+    setUp(FOLLOWED['one level']!);
+    write('src/c.ts', 'export const order = 4;\n');
+    write('src/outer.ts', "export * from './index';\nexport { order } from './c';\n");
+    expect(await impactPaths()).not.toContain('src/outer.ts');
+    expect(await impactPaths()).toContain('src/use.ts');
+  });
+
+  it('asks an import of a file that has only another name found behind export *', async () => {
+    write('src/index.ts', "export * from './short';\n");
+    write('src/mid.ts', "export * from './a';\n");
+    write('src/short.ts', "export { order as o } from './mid';\n");
+    write('src/short-use.ts', "import { o } from './index';\no;\n");
+    write('docs/letters.md', 'The letter o.\n');
+    write('src/loop.ts', 'for (let o = 0; o < 1; o += 1) {}\n');
+    const paths = await impactPaths();
+    expect(paths).toContain('src/short-use.ts');
+    expect(paths).not.toContain('docs/letters.md');
+    expect(paths).not.toContain('src/loop.ts');
+  });
+
   it('gives the same impact through CLI and MCP', async () => {
     setUp(FOLLOWED['two levels']!);
     const output = join(root, 'impact.out');
