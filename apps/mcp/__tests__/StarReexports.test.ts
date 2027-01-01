@@ -100,16 +100,16 @@ describe('references through export * wrappers (#96)', { timeout: 30000 }, () =>
     expect(await impactPaths()).toContain('src/use.ts');
   });
 
-  it('asks an import of a file that has only another name found behind export *', async () => {
+  it('lists a script under docs for another name behind export * only when it imports it', async () => {
     write('src/index.ts', "export * from './short';\n");
     write('src/mid.ts', "export * from './a';\n");
     write('src/short.ts', "export { order as o } from './mid';\n");
     write('src/short-use.ts', "import { o } from './index';\no;\n");
-    write('docs/letters.md', 'The letter o.\n');
+    write('docs/letters.ts', 'export const o = 1;\n');
     write('src/loop.ts', 'for (let o = 0; o < 1; o += 1) {}\n');
     const paths = await impactPaths();
     expect(paths).toContain('src/short-use.ts');
-    expect(paths).not.toContain('docs/letters.md');
+    expect(paths).not.toContain('docs/letters.ts');
     expect(paths).not.toContain('src/loop.ts');
   });
 
