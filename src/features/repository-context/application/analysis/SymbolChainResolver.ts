@@ -125,7 +125,8 @@ export class SymbolChainResolver {
     const chain: SymbolIdentity[] = [root];
     const visitedFiles = new Set<string>([root.file]);
     let currentGen = [root];
-    const barrels = await findBarrels(ports);
+    // The first name search runs beside the search for wrappers; the loop below reads its answer.
+    const [barrels] = await Promise.all([findBarrels(ports), ports.ripgrep.search(ports.project, searchName(root.name), 0)]);
 
     for (let depth = 0; depth < 3 && currentGen.length > 0; depth++) {
       currentGen = await this.expandChainGeneration(currentGen, ports, visitedFiles, chain, barrels, workspacePackages);

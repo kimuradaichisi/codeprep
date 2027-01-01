@@ -1,5 +1,5 @@
 import { collectReferences } from './collectReferences';
-import { withStatementCache } from './statementCache';
+import { withInvestigationCache } from './investigationCache';
 import { routeNote } from './starReexports';
 import type { EntryPointCandidate } from '../../domain/discovery/EntryPointCandidate';
 import type { CanonicalCandidateDto, CanonicalEvidenceDto } from '../contract/CanonicalResultModel';
@@ -214,7 +214,7 @@ export class AnalyzeImpactUseCase {
   constructor(private readonly ports: RepositoryAnalysisPorts) {}
 
   public async execute(input: ImpactAnalysisInput): Promise<ImpactAnalysisResult> {
-    const { target, candidates, warnings } = await analyzeImpact(input, withStatementCache(this.ports));
+    const { target, candidates, warnings } = await analyzeImpact(input, withInvestigationCache(this.ports));
 
     return {
       schemaVersion: 1,

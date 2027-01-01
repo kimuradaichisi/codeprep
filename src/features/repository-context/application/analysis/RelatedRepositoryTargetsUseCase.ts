@@ -1,5 +1,5 @@
 import { collectReferences } from './collectReferences';
-import { withStatementCache } from './statementCache';
+import { withInvestigationCache } from './investigationCache';
 import { routeNote } from './starReexports';
 import type { EntryPointCandidate } from '../../domain/discovery/EntryPointCandidate';
 import type { CanonicalCandidateDto, CanonicalEvidenceDto } from '../contract/CanonicalResultModel';
@@ -188,7 +188,7 @@ export class RelatedRepositoryTargetsUseCase {
   constructor(private readonly ports: RepositoryAnalysisPorts) {}
 
   public async execute(input: RelatedTargetsInput): Promise<RelatedTargetsResult> {
-    const search = createSearchWarningScope(withStatementCache(this.ports));
+    const search = createSearchWarningScope(withInvestigationCache(this.ports));
     const target = await RepositoryTargetResolver.resolve(
       input.targetType,
       input.target,
