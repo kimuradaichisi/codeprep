@@ -1,11 +1,14 @@
 /*
  * Copyright 2026 CodePrep Contributors
  */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createRepositoryContextContainer } from '../../../src/features/repository-context/infrastructure/composition/RepositoryContextContainer';
+import { runImpactCommand } from '../../cli/commands/analysisCommands';
+import { handleImpact } from '../tools/analysisTools';
+import type { McpContextContainer } from '../composition';
 import { parseModuleStatements } from '../../../src/features/repository-context/infrastructure/code/TypeScriptModuleStatements';
 
 const USE = "import { order } from './index';\norder;\n";
@@ -51,6 +54,26 @@ describe('references through import and export statements (#87, #88)', { timeout
     write('src/total.py', 'total = 1\n');
     const result = await createRepositoryContextContainer(root).impactUseCase.execute(request());
     expect(JSON.stringify(result)).not.toContain('total.py');
+  });
+
+  it('judges a source over 1 MB by its first matching line only', async () => {
+    write('src/index.ts', `export {\n  order,\n} from './a';\n// ${'x'.repeat(1_000_000)}\n`);
+    write('src/use.ts', USE);
+    const result = JSON.stringify(await createRepositoryContextContainer(root).impactUseCase.execute(request()));
+    expect(result).toContain('src/index.ts');
+    expect(result).not.toContain('src/use.ts');
+  });
+
+  it.each(Object.keys(CASES))('CLI and MCP give the same impact for %s', async (name) => {
+    for (const [path, content] of Object.entries(CASES[name]!)) write(path, content);
+    const factory = () => createRepositoryContextContainer(root);
+    const output = join(root, 'impact.out');
+    await runImpactCommand({ argv: ['symbol', 'order', '--file', 'src/a.ts'], workspace: root, output, quiet: true }, factory);
+    const cli = JSON.parse(readFileSync(output, 'utf8')) as { impactCandidates: unknown; target: unknown };
+    rmSync(output);
+    const mcp = await handleImpact(factory() as unknown as McpContextContainer, { target: 'order', targetType: 'symbol', file: 'src/a.ts' });
+    expect(mcp).toMatchObject({ target: cli.target, impactCandidates: cli.impactCandidates });
+    expect(JSON.stringify(cli)).toContain('src/use.ts');
   });
 
   it('gives each statement on one line with the line it starts on', () => {
