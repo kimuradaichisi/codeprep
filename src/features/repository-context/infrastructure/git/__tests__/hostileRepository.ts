@@ -2,6 +2,7 @@
 // line into a marker file outside the repository.
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { vi } from 'vitest';
@@ -20,7 +21,7 @@ export type Sandbox = Readonly<{
   command(label: string): string;
   git(cwd: string, ...args: string[]): string;
   repository(name: string): string;
-  dispose(): void;
+  dispose(): Promise<void>;
 }>;
 
 export const slashes = (value: string): string => value.replace(/\\/g, '/');
@@ -48,9 +49,9 @@ export const createSandbox = (): Sandbox => {
     clear: () => rmSync(marker, { force: true }),
     command: label => `echo ${label}>>'${marker}'`,
     repository: name => createRepository(join(root, name), git),
-    dispose: () => {
+    dispose: async () => {
       vi.unstubAllEnvs();
-      rmSync(root, { recursive: true, force: true, maxRetries: 5 });
+      await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     },
   };
 };

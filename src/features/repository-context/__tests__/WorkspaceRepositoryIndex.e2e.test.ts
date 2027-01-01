@@ -48,7 +48,7 @@ describe('Workspace Repository Index Foundation E2E', () => {
   });
 
   afterEach(async () => {
-    await rm(tempRoot, { recursive: true, force: true });
+    await rm(tempRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   });
 
   it('runs complete lifecycle: first load, second load, modify, add, delete, and workspace isolation', async () => {

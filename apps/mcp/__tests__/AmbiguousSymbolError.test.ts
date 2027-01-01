@@ -1,4 +1,5 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -17,7 +18,7 @@ beforeAll(() => {
   for (const dir of ['src/a', 'src/b']) mkdirSync(join(root, dir), { recursive: true });
   for (const path of PATHS) writeFileSync(join(root, path), 'export class Dup {\n  run(): void {}\n}\n');
 });
-afterAll(() => rmSync(root, { recursive: true, force: true }));
+afterAll(() => rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }));
 
 const factory = () => createRepositoryContextContainer(root);
 const failureOf = (run: Promise<unknown>): Promise<unknown> => run.then(() => undefined, (error: unknown) => error);

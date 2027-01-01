@@ -1,7 +1,8 @@
 /*
  * Independent verification of Redmine #83 (claude-qa).
  */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -25,7 +26,7 @@ beforeEach(() => {
   write('src/a.ts', 'export const order = 1;\n');
   write('src/use.ts', "import { order } from './w';\nconsole.log(order);\n");
 });
-afterEach(() => rmSync(root, { recursive: true, force: true }));
+afterEach(() => rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }));
 
 describe('#83 users of a wrapper stay in the impact result', () => {
   it.each([

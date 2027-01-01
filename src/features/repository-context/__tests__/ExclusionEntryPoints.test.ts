@@ -24,7 +24,7 @@ const INCLUDED = ['.env.example', '.env.sample', '.env.template', '.gitignore', 
 describe.each(['a git repository', 'a plain folder', 'a folder below a repository root'])('entry points in %s', (kind) => {
   vi.setConfig({ testTimeout: 30_000 });
   let temp = '';
-  afterEach(() => rm(temp, { recursive: true, force: true }));
+  afterEach(() => rm(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }));
 
   it('leave out the same files', async () => {
     temp = await mkdtemp(join(tmpdir(), 'codeprep-entries-'));

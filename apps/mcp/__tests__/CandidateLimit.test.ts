@@ -34,7 +34,7 @@ describe('candidate limit and confidence', { timeout: 30000 }, () => {
   });
 
   afterAll(async () => {
-    await rm(ws, { recursive: true, force: true });
+    await rm(ws, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   });
 
   afterEach(() => vi.restoreAllMocks());

@@ -1,4 +1,5 @@
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -25,8 +26,8 @@ beforeAll(() => {
   writeFileSync(join(root, 'src', 'paymentTotal.test.ts'), "import { paymentTotal } from './paymentTotal';\n");
   writeFileSync(join(root, 'src', 'unrelated.ts'), 'export const other = 2;\n');
 });
-afterAll(() => {
-  rmSync(root, { recursive: true, force: true });
+afterAll(async () => {
+  await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 });
 
 const paths = (result: Judged): readonly (string | undefined)[] =>

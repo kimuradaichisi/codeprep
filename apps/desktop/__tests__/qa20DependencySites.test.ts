@@ -2,7 +2,8 @@
  * Independent verification of Redmine #20 (claude-qa): real files, real git, real file lists.
  */
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -47,7 +48,7 @@ beforeAll(() => {
   writeFileSync(join(state.root, MAIN), `${FILES[MAIN]}// changed\n`);
   writeFileSync(join(state.root, 'src/index.ts'), 'export {};\n// changed\n');
 });
-afterAll(() => rmSync(state.root, { recursive: true, force: true }));
+afterAll(() => rm(state.root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }));
 
 const project = () => ({ id: 'p', name: 'p', rootPath: state.root });
 const registry = () => ({ getByIds: async () => [project()], list: async () => [project()] }) as unknown as Parameters<typeof handleGenerateOutput>[0];

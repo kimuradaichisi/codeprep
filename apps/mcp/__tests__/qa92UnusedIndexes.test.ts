@@ -1,7 +1,8 @@
 /*
  * Independent verification of Redmine #92 (claude-qa).
  */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -33,9 +34,9 @@ beforeEach(() => {
   // An embedding server that answers, so that a semantic index would be used if it were read.
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ embeddings: [VECTOR] }))));
 });
-afterEach(() => {
+afterEach(async () => {
   vi.unstubAllGlobals();
-  rmSync(root, { recursive: true, force: true });
+  await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 });
 
 const placeIndexes = async (projectId: string) => {

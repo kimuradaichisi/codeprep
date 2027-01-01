@@ -8,7 +8,7 @@ import { handleBuildTaskContext } from '../TaskContextHandler';
 
 let root: string;
 beforeEach(async () => { root = await mkdtemp(join(tmpdir(), 'qa23-')); });
-afterEach(async () => { await rm(root, { recursive: true, force: true }); });
+afterEach(async () => { await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); });
 
 it('returns the byte size on disk for every packed file, including empty and non-ASCII ones', async () => {
   await mkdir(join(root, 'src'));

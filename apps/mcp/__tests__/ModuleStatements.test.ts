@@ -2,6 +2,7 @@
  * Copyright 2026 CodePrep Contributors
  */
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -35,7 +36,7 @@ describe('references through import and export statements (#87, #88)', { timeout
     mkdirSync(join(root, 'src'));
     write('src/a.ts', 'export const order = 1;\n');
   });
-  afterEach(() => rmSync(root, { recursive: true, force: true }));
+  afterEach(() => rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }));
 
   const request = () => ({ targetType: 'symbol' as const, target: 'order', file: 'src/a.ts', workspace: root });
 

@@ -16,7 +16,7 @@ describe('Scanner & Tree Exclusion Parity', () => {
   });
 
   afterEach(async () => {
-    await rm(tempDir, { recursive: true, force: true });
+    await rm(tempDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   });
 
   it('produces identical included file lists across ProjectFileTree and ProjectScannerClient', async () => {

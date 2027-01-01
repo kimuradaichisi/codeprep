@@ -1,4 +1,5 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -17,7 +18,7 @@ beforeAll(() => {
   mkdirSync(join(root, 'src'), { recursive: true });
   for (const [path, content] of Object.entries(FILES)) writeFileSync(join(root, path), content);
 });
-afterAll(() => rmSync(root, { recursive: true, force: true }));
+afterAll(() => rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }));
 
 const factory = () => createRepositoryContextContainer(root);
 const symbol = (target: string) => ({ targetType: 'symbol' as const, target, workspace: root });

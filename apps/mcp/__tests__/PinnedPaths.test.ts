@@ -19,7 +19,7 @@ describe('codeprep_prepare_context pinned files', { timeout: 30_000 }, () => {
   });
 
   afterAll(async () => {
-    await rm(ws, { recursive: true, force: true });
+    await rm(ws, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   });
 
   const task = 'Fix order service';

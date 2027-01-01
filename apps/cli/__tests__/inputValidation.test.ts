@@ -31,7 +31,7 @@ describe('CLI input validation', { timeout: 30000 }, () => {
     }
   });
 
-  afterAll(() => fs.rmSync(ws, { recursive: true, force: true }));
+  afterAll(() => fs.promises.rm(ws, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }));
 
   beforeEach(() => {
     stdout = [];

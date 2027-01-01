@@ -19,7 +19,7 @@ describe('sensitive files', () => {
     root = await mkdtemp(join(tmpdir(), 'codeprep-sensitive-'));
     for (const file of [...SENSITIVE, ...KEPT]) await writeFile(join(root, file), 'x');
   });
-  afterEach(() => rm(root, { recursive: true, force: true }));
+  afterEach(() => rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }));
 
   it.each([false, true])('are not listed (git repository: %s)', async (isRepository) => {
     if (isRepository) {

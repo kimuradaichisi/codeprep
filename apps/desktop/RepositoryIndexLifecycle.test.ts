@@ -47,7 +47,7 @@ describe('Workspace Lifecycle Repository & Knowledge Index', () => {
   });
 
   afterEach(async () => {
-    await rm(tempRoot, { recursive: true, force: true });
+    await rm(tempRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   });
 
   it('runs complete lifecycle: first load, no-change reuse, one-file incremental refresh, and resilience to failure', async () => {

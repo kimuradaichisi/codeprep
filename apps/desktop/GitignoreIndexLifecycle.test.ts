@@ -32,7 +32,7 @@ describe('Gitignore Change Index Lifecycle', () => {
   });
 
   afterEach(async () => {
-    await rm(tempRoot, { recursive: true, force: true });
+    await rm(tempRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   });
 
   it('removes foo.ts from all 3 indexes when ignored and restores on unignore', async () => {

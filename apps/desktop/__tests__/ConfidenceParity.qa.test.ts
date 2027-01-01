@@ -4,7 +4,8 @@
  * QA independent checks for #80: Desktop judges one request like CLI and MCP do.
  */
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -58,9 +59,9 @@ beforeAll(() => {
   PLAIN.forEach((path) => writeFileSync(join(plain, path), FILES[path] ?? ''));
   writeFileSync(join(plain, 'src', 'unrelated.ts'), 'export const other = 2;\n');
 });
-afterAll(() => {
-  rmSync(root, { recursive: true, force: true });
-  rmSync(plain, { recursive: true, force: true });
+afterAll(async () => {
+  await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  await rm(plain, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 });
 
 const paths = (result: Judged): readonly (string | undefined)[] =>
