@@ -6,7 +6,7 @@ import type { CanonicalArtifactRole } from '../contract/CanonicalResultModel';
 import type { RipgrepMatch } from '../ports';
 import type { RepositoryAnalysisPorts } from './analysisPorts';
 import type { ResolvedTargetDto } from './analysisTypes';
-import { isScriptPath, searchName, wholeName } from './namePattern';
+import { isScriptPath, referenceExcerpt, searchName, wholeName } from './namePattern';
 import { classifyLineRelation, type RelationClassification, type TargetContext } from './RelationClassifier';
 import { classifyArtifactRole } from './RepositoryTargetResolver';
 
@@ -41,13 +41,13 @@ async function statementsNaming(ports: RepositoryAnalysisPorts, path: string, na
   return statements.map((s) => s.content).filter((content) => named.test(content));
 }
 
-// The first excerpt is judged as before, and every import and export statement as well: the strongest wins.
+// The first excerpt that has the name is judged, and every import and export statement as well: the strongest wins.
 async function classify(
   found: Found, ports: RepositoryAnalysisPorts, name: string, context: TargetContext, role: CanonicalArtifactRole
 ): Promise<RelationClassification | undefined> {
   const names = [name, ...aliasesOf(name, context)];
   const statements = await statementsNaming(ports, found.path, names);
-  return [found.match.excerpts?.[0]?.content ?? '', ...statements]
+  return [referenceExcerpt(found.match.excerpts ?? [], name, found.path), ...statements]
     .map((text) => classifyLineRelation(text, name, found.path, role, context))
     .filter((c): c is RelationClassification => c !== null)
     .sort((a, b) => a.tier - b.tier)[0];

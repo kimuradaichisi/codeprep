@@ -24,3 +24,12 @@ export const wholeName = (name: string, path?: string): string => {
 /** The name as a whole word, for ripgrep, which has no lookaround. */
 export const searchName = (name: string): string =>
   hasDollar(name) ? `(^|[^\\w$])${escapeRegExp(name)}([^\\w$]|$)` : `\\b${name}\\b`;
+
+/**
+ * The text that tells how a file refers to the name: the first excerpt that has it. The search also
+ * returns lines that only have the name next to a `$`, and one of those may come first.
+ */
+export const referenceExcerpt = (excerpts: readonly Readonly<{ content: string }>[], name: string, path: string): string => {
+  const whole = new RegExp(wholeName(name.replace(/\.[^.]+$/, ''), path));
+  return (excerpts.find((e) => whole.test(e.content)) ?? excerpts[0])?.content ?? '';
+};
