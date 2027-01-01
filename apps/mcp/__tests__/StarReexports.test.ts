@@ -121,6 +121,10 @@ describe('references through export * wrappers (#96)', { timeout: 30000 }, () =>
     'a wrapper that re-exports the name from the target itself': {
       'src/index.ts': "export * from './a';\nexport {\n  order,\n} from './a';\n",
     },
+    'a wrapper that imports the name from a base folder and exports it': {
+      'src/index.ts': "import { order } from 'src/a';\nexport * from './a';\nexport { order };\n",
+    },
+    'an export * from a base folder': { 'src/index.ts': "export * from 'src/a';\n" },
     'an export * written over two lines': { 'src/index.ts': "export *\nfrom './a';\n" },
     'two packages with the same name': {
       'examples/lib/package.json': '{"name":"lib"}', 'examples/lib/src/index.ts': 'export const other = 1;\n',
@@ -142,6 +146,18 @@ describe('references through export * wrappers (#96)', { timeout: 30000 }, () =>
   ])('does not follow a wrapper that exports its own name in %s', async (_label, own) => {
     setUp({ 'src/index.ts': `export * from './a';\n${own}` });
     expect(await impactPaths()).not.toContain('src/use.ts');
+  });
+
+  it.each([
+    ['a dependency with the name of a file', 'lib', {}],
+    ['a folder that only ends like the path', 'rc/a', {}],
+    ['a package of the repository with that path as its name', 'src/a', {
+      'packages/x/package.json': '{"name":"src/a"}', 'packages/x/index.ts': 'export const other = 1;\n',
+    }],
+  ])('does not follow export * from %s', async (_label, specifier, files: Record<string, string>) => {
+    write('src/lib.ts', 'export const order = 1;\n');
+    setUp({ ...files, 'src/index.ts': `export * from '${specifier}';\n` });
+    expect(await impactPaths(specifier === 'lib' ? 'src/lib.ts' : undefined)).not.toContain('src/use.ts');
   });
 
   it('gives the same impact through CLI and MCP', async () => {

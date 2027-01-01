@@ -42,9 +42,24 @@ function resolveRelative(specifier: string, fromFile: string): string {
 
 const stem = (path: string): string => path.replace(/\.(d\.)?[cm]?[jt]sx?$/i, '');
 
+const isPackage = (specifier: string, packages: readonly WorkspacePackageDto[]): boolean =>
+  packages.some((p) => specifier === p.name || specifier.startsWith(`${p.name}/`));
+
+// A path written from a base folder, such as `src/a` with `baseUrl`. It needs a `/`, so that a
+// dependency such as `zod` is not taken for a file of that name, and it matches whole folders only.
+function fromBaseFolder(specifier: string, target: string): boolean {
+  if (!specifier.includes('/')) return false;
+  return [specifier, `${specifier}/index`].some((path) => stem(target) === path || stem(target).endsWith(`/${path}`));
+}
+
 // Stricter than for a line that names the symbol: a folder is its index file, not every file in it.
 function reaches(specifier: string, fromFile: string, target: string, packages: readonly WorkspacePackageDto[]): boolean {
-  if (!specifier.startsWith('.')) return entryPointsFor(specifier, packages).includes(target);
+  if (!specifier.startsWith('.')) {
+    // A package of the repository wins over a folder that happens to have its name.
+    return isPackage(specifier, packages)
+      ? entryPointsFor(specifier, packages).includes(target)
+      : fromBaseFolder(specifier, target);
+  }
   const resolved = stem(resolveRelative(specifier, fromFile));
   const index = resolved ? `${resolved}/index` : 'index';
   return stem(target) === resolved || stem(target) === index;
