@@ -2,23 +2,21 @@
  * Copyright 2026 CodePrep Contributors
  */
 import { toRepositoryRelativePosixPath } from '../../../../shared/path/pathNormalization';
-import type { RipgrepMatch } from '../ports';
-import type { ModuleStatement, RepositoryAnalysisPorts } from './analysisPorts';
-import { isScriptPath, nameEnd, wholeName } from './namePattern';
-import { someLine } from './someLine';
+import type { RepositoryAnalysisPorts } from './analysisPorts';
+import { isScriptPath } from './namePattern';
 import type { SymbolIdentity } from './SymbolChainResolver';
 import { entryPointsFor, type WorkspacePackageDto } from './WorkspacePackageResolver';
 
 /** A file with `export * from`, and what it re-exports that way. It need not have the name anywhere. */
-export type Barrel = Readonly<{ path: string; specifiers: readonly string[]; statements: readonly ModuleStatement[] }>;
+export type Barrel = Readonly<{ path: string; specifiers: readonly string[] }>;
 
 // `export * as ns from` gives the names a new owner, so it is not followed.
-const STAR_LINE = '^\\s*export\\s+(type\\s+)?\\*\\s*from\\b';
+const STAR_LINE = '^\\s*export\\s+(type\\s+)?\\*\\s*(from\\b|$)';
 const STAR_STATEMENT = /^export \* from '([^']+)';$/;
 
 async function readBarrel(ports: RepositoryAnalysisPorts, path: string): Promise<Barrel> {
   const statements = (await ports.moduleStatements?.read(ports.project, path)) ?? [];
-  return { path, statements, specifiers: statements.flatMap((s) => STAR_STATEMENT.exec(s.content)?.[1] ?? []) };
+  return { path, specifiers: statements.flatMap((s) => STAR_STATEMENT.exec(s.content)?.[1] ?? []) };
 }
 
 /** Every wrapper file of the project, searched for once in an investigation. */
@@ -52,32 +50,33 @@ function reaches(specifier: string, fromFile: string, target: string, packages: 
   return stem(target) === resolved || stem(target) === index;
 }
 
-const DECLARED = '(?:declare\\s+)?(?:abstract\\s+)?(?:async\\s+)?(?:function\\*?|class|const|let|var|interface|type|enum|namespace)\\s+';
-
 /**
- * Whether a wrapper exports the name itself, which hides the one an `export *` would bring. The parsed
- * statements show a list written over several lines, and the matched lines show a declaration.
+ * Whether a wrapper exports something else under the name, which hides the one an `export *` would
+ * bring. Passing on the same name from a file on the way to the target is not something else.
  */
-export function exportsItself(match: RipgrepMatch | undefined, statements: readonly ModuleStatement[], name: string): boolean {
-  const declared = new RegExp(`^\\s*export\\s+${DECLARED}${nameEnd(name)}`);
-  const listed = new RegExp(`^\\s*export\\s+(?:type\\s+)?\\{[^}]*${wholeName(name)}\\s*[,}]`);
-  return [...statements, ...match?.excerpts ?? []].some((e) => someLine(e.content, (line) => declared.test(line) || listed.test(line)));
+export async function shadows(
+  ports: RepositoryAnalysisPorts, path: string, name: string,
+  targets: readonly string[], packages: readonly WorkspacePackageDto[] = []
+): Promise<boolean> {
+  const origin = await ports.moduleStatements?.ownExport(ports.project, path, name);
+  if (!origin) return false;
+  const from = origin.name === name ? origin.from : undefined;
+  return !(from && targets.some((target) => reaches(from, path, target, packages)));
 }
 
 /** The wrappers that pass the symbol on with `export *`. */
-export function starParents(
+export async function starParents(
   symbol: SymbolIdentity,
   barrels: readonly Barrel[],
-  named: readonly RipgrepMatch[],
-  rootPath: string,
+  ports: RepositoryAnalysisPorts,
   packages: readonly WorkspacePackageDto[] = []
-): readonly string[] {
+): Promise<readonly string[]> {
   if (symbol.name === 'default') return [];
-  const matches = new Map(named.map((m) => [toRepositoryRelativePosixPath(m.relativePath, rootPath), m]));
-  return barrels
-    .filter((b) => b.path !== symbol.file && b.specifiers.some((s) => reaches(s, b.path, symbol.file, packages)))
-    .filter((b) => !exportsItself(matches.get(b.path), b.statements, symbol.name))
-    .map((b) => b.path);
+  const passing = barrels.filter(
+    (b) => b.path !== symbol.file && b.specifiers.some((s) => reaches(s, b.path, symbol.file, packages)));
+  const targets = [symbol.file, ...barrels.map((b) => b.path)];
+  const hidden = await Promise.all(passing.map((b) => shadows(ports, b.path, symbol.name, targets, packages)));
+  return passing.filter((_, i) => !hidden[i]).map((b) => b.path);
 }
 
 /** Names the wrappers a reference came through, for the relations that carry one line of evidence. */

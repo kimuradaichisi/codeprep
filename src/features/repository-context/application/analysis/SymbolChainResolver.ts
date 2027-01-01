@@ -9,7 +9,7 @@ import { findReexportLine } from './reexportLines';
 import type { ResolvedTargetDto } from './analysisTypes';
 import { toRepositoryRelativePosixPath } from '../../../../shared/path/pathNormalization';
 import { entryPointsFor, type WorkspacePackageDto } from './WorkspacePackageResolver';
-import { exportsItself, findBarrels, starParents, type Barrel } from './starReexports';
+import { findBarrels, shadows, starParents, type Barrel } from './starReexports';
 import type { CanonicalEvidenceDto } from '../contract/CanonicalResultModel';
 
 export interface SymbolIdentity {
@@ -189,12 +189,15 @@ export class SymbolChainResolver {
     match: RipgrepMatch,
     symbol: SymbolIdentity,
     ports: RepositoryAnalysisPorts,
+    barrels: readonly Barrel[],
     workspacePackages?: readonly WorkspacePackageDto[]
   ): Promise<SymbolIdentity | null> {
     const excerpts = match.excerpts ?? [];
     const read = (await ports.moduleStatements?.read(ports.project, posix)) ?? [];
     // The wrapper's own export of the name hides the one its `export *` would bring.
-    const statements = exportsItself(match, read, symbol.name) ? read.filter((s) => !s.content.startsWith('export * ')) : read;
+    const targets = [symbol.file, ...barrels.map((b) => b.path)];
+    const hidden = await shadows(ports, posix, symbol.name, targets, workspacePackages);
+    const statements = hidden ? read.filter((s) => !s.content.startsWith('export * ')) : read;
     const reexport = findReexportLine([...statements, ...excerpts], symbol.name, (specifier) =>
       doesSpecifierTarget(specifier, posix, symbol.file, workspacePackages));
     if (reexport) {
@@ -225,11 +228,11 @@ export class SymbolChainResolver {
       for (const m of res.matches) {
         const posix = toRepositoryRelativePosixPath(m.relativePath, ports.project.rootPath);
         if (visited.has(posix)) continue;
-        const item = await this.inspectMatchItem(posix, m, symbol, ports, workspacePackages);
+        const item = await this.inspectMatchItem(posix, m, symbol, ports, barrels, workspacePackages);
         if (item) results.push(item);
       }
       const taken = new Set([...visited, ...results.map((r) => r.file)]);
-      for (const barrel of starParents(symbol, barrels, res.matches, ports.project.rootPath, workspacePackages)) {
+      for (const barrel of await starParents(symbol, barrels, ports, workspacePackages)) {
         if (taken.has(barrel)) continue;
         const child = this.createChildIdentity(barrel, symbol.name, 'reexport', symbol);
         results.push({ ...child, starPath: [barrel, ...(symbol.starPath ?? [])] });

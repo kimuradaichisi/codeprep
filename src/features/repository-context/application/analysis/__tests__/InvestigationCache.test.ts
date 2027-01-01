@@ -12,7 +12,7 @@ const warning = { kind: 'ripgrepFailed' as const, projectId: 'p', projectName: '
 const setUp = () => {
   const search = vi.fn().mockResolvedValue({ matches: [], warning });
   const read = vi.fn().mockResolvedValue([]);
-  const ports = { project, ripgrep: { search }, moduleStatements: { read } } as unknown as RepositoryAnalysisPorts;
+  const ports = { project, ripgrep: { search }, moduleStatements: { read, ownExport: vi.fn() } } as unknown as RepositoryAnalysisPorts;
   return { search, read, ports };
 };
 

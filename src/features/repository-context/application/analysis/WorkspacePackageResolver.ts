@@ -87,11 +87,11 @@ function resolveSubpaths(exportsField: unknown, dir: string, allFileSet: Set<str
 
 /** The entry files an import of `specifier` can reach, when it names one of the packages. */
 export function entryPointsFor(specifier: string, packages: readonly WorkspacePackageDto[]): readonly string[] {
-  const pkg = packages.find((p) => specifier === p.name || specifier.startsWith(`${p.name}/`));
-  if (!pkg) return [];
-  const sub = pkg.subpathEntryPoints?.[specifier.slice(pkg.name.length + 1)];
+  // Two folders may carry the same package name, so every one of them counts.
+  const named = packages.filter((p) => specifier === p.name || specifier.startsWith(`${p.name}/`));
+  const sub = named.flatMap((p) => p.subpathEntryPoints?.[specifier.slice(p.name.length + 1)] ?? []);
   // A subpath that cannot be told apart keeps the entry points of the package.
-  return sub && sub.length > 0 ? sub : pkg.entryPoints;
+  return sub.length > 0 ? sub : named.flatMap((p) => p.entryPoints);
 }
 
 function filterExistingEntryPoints(

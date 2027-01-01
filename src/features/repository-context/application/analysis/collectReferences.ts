@@ -4,7 +4,7 @@
 import { toRepositoryRelativePosixPath } from '../../../../shared/path/pathNormalization';
 import type { CanonicalArtifactRole } from '../contract/CanonicalResultModel';
 import type { RipgrepMatch } from '../ports';
-import { exportsItself } from './starReexports';
+import { shadows } from './starReexports';
 import type { RepositoryAnalysisPorts } from './analysisPorts';
 import type { ResolvedTargetDto } from './analysisTypes';
 import { isScriptPath, referenceExcerpt, searchName, wholeName } from './namePattern';
@@ -44,10 +44,13 @@ async function findFiles(ports: RepositoryAnalysisPorts, name: string, context: 
   return files;
 }
 
-async function statementsNaming(ports: RepositoryAnalysisPorts, found: Found, names: readonly string[]): Promise<readonly string[]> {
+async function statementsNaming(
+  ports: RepositoryAnalysisPorts, found: Found, names: readonly string[], context: TargetContext
+): Promise<readonly string[]> {
   const statements = (await ports.moduleStatements?.read(ports.project, found.path)) ?? [];
   // A file that exports the name itself does not pass on the one an `export *` would bring.
-  const star = exportsItself(found.match, statements, names[0]!) ? '' : '|^export \\*';
+  const way = context.symbolChain ? [context.symbolChain.root, ...context.symbolChain.chain].map((c) => c.file) : [];
+  const star = (await shadows(ports, found.path, names[0]!, way)) ? '' : '|^export \\*';
   const named = new RegExp(`${names.map((n) => wholeName(n)).join('|')}${star}`);
   return statements.map((s) => s.content).filter((content) => named.test(content));
 }
@@ -57,7 +60,7 @@ async function classify(
   found: Found, ports: RepositoryAnalysisPorts, name: string, context: TargetContext, role: CanonicalArtifactRole
 ): Promise<RelationClassification | undefined> {
   const names = [name, ...aliasesOf(name, context)];
-  const statements = await statementsNaming(ports, found, names);
+  const statements = await statementsNaming(ports, found, names, context);
   return [referenceExcerpt(found.match.excerpts ?? [], name, found.path), ...statements]
     .map((text) => classifyLineRelation(text, name, found.path, role, context))
     .filter((c): c is RelationClassification => c !== null)

@@ -16,7 +16,11 @@ function once<T>(): (key: string, ask: () => Promise<T>) => Promise<T> {
 
 function cachedStatements(source: ModuleStatementPort): ModuleStatementPort {
   const read = once<Awaited<ReturnType<ModuleStatementPort['read']>>>();
-  return { read: (project, path) => read(path, () => source.read(project, path)) };
+  const own = once<Awaited<ReturnType<ModuleStatementPort['ownExport']>>>();
+  return {
+    read: (project, path) => read(path, () => source.read(project, path)),
+    ownExport: (project, path, name) => own(JSON.stringify([path, name]), () => source.ownExport(project, path, name)),
+  };
 }
 
 function cachedSearch(source: RipgrepPort): RipgrepPort {

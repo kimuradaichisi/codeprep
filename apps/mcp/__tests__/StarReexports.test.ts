@@ -113,6 +113,37 @@ describe('references through export * wrappers (#96)', { timeout: 30000 }, () =>
     expect(paths).not.toContain('src/loop.ts');
   });
 
+  // Each exclusion has a case that must stay listed (QA, first rejection).
+  const KEPT: Record<string, Record<string, string>> = {
+    'a wrapper that also exports what it imported from the target': {
+      'src/index.ts': "import { order } from './a';\nexport * from './a';\nexport { order };\n",
+    },
+    'a wrapper that re-exports the name from the target itself': {
+      'src/index.ts': "export * from './a';\nexport {\n  order,\n} from './a';\n",
+    },
+    'an export * written over two lines': { 'src/index.ts': "export *\nfrom './a';\n" },
+    'two packages with the same name': {
+      'examples/lib/package.json': '{"name":"lib"}', 'examples/lib/src/index.ts': 'export const other = 1;\n',
+      'packages/lib/package.json': '{"name":"lib"}',
+      'packages/lib/src/index.ts': "export { order } from '../../../src/a';\n",
+      'src/use.ts': "import { order } from 'lib';\norder;\n",
+    },
+  };
+
+  it.each(Object.entries(KEPT))('keeps the importer behind %s', async (_label, files) => {
+    setUp(files);
+    expect(await impactPaths()).toContain('src/use.ts');
+  });
+
+  it.each([
+    ['a list over several lines', "const order = 2;\nexport {\n  order,\n};\n"],
+    ['a declaration over several lines', 'export const first = 1,\n  order = 2;\n'],
+    ['a destructuring declaration', 'export const { order } = { order: 2 };\n'],
+  ])('does not follow a wrapper that exports its own name in %s', async (_label, own) => {
+    setUp({ 'src/index.ts': `export * from './a';\n${own}` });
+    expect(await impactPaths()).not.toContain('src/use.ts');
+  });
+
   it('gives the same impact through CLI and MCP', async () => {
     setUp(FOLLOWED['two levels']!);
     const output = join(root, 'impact.out');
