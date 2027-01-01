@@ -47,9 +47,13 @@ const isPackage = (specifier: string, packages: readonly WorkspacePackageDto[]):
 
 // A path written from a base folder, such as `src/a` with `baseUrl`. It needs a `/`, so that a
 // dependency such as `zod` is not taken for a file of that name, and it matches whole folders only.
-function fromBaseFolder(specifier: string, target: string): boolean {
+// The base folder is one that holds the importing file, so that one package's `src` is not another's.
+function fromBaseFolder(specifier: string, fromFile: string, target: string): boolean {
   if (!specifier.includes('/')) return false;
-  return [specifier, `${specifier}/index`].some((path) => stem(target) === path || stem(target).endsWith(`/${path}`));
+  return [specifier, `${specifier}/index`].some((path) => {
+    if (stem(target) === path) return true;
+    return stem(target).endsWith(`/${path}`) && fromFile.startsWith(stem(target).slice(0, -path.length));
+  });
 }
 
 // Stricter than for a line that names the symbol: a folder is its index file, not every file in it.
@@ -58,7 +62,7 @@ function reaches(specifier: string, fromFile: string, target: string, packages: 
     // A package of the repository wins over a folder that happens to have its name.
     return isPackage(specifier, packages)
       ? entryPointsFor(specifier, packages).includes(target)
-      : fromBaseFolder(specifier, target);
+      : fromBaseFolder(specifier, fromFile, target);
   }
   const resolved = stem(resolveRelative(specifier, fromFile));
   const index = resolved ? `${resolved}/index` : 'index';
