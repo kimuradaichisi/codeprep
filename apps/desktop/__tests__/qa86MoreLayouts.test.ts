@@ -108,6 +108,15 @@ describe('#86 a folder opened through a link', () => {
     expect(await warned()).toEqual([false, false]);
   });
 
+  it('is not warned about when it leads out of a repository to a folder without Git', async () => {
+    const repo = makeRepo('r');
+    mkdirSync(join(base, 'plain'));
+    writeFileSync(join(base, 'plain', 'order.ts'), 'export const order = 1;\n');
+    opened = join(repo, 'out');
+    symlinkSync(join(base, 'plain'), opened, 'junction');
+    expect(await warned()).toEqual([false, false]);
+  });
+
   it('is warned about when the repository it points into is broken', async () => {
     const repo = makeRepo('r');
     writeFileSync(join(repo, '.git', 'HEAD'), 'garbage\n');
