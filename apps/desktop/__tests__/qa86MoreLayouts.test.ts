@@ -3,6 +3,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -29,7 +30,8 @@ const makeRepo = (name: string): string => {
 beforeEach(() => {
   base = mkdtempSync(join(tmpdir(), 'codeprep-qa86b-'));
 });
-afterEach(() => rmSync(base, { recursive: true, force: true }));
+// Git may still be closing in the folder. Only the asynchronous form waits and tries again.
+afterEach(() => rm(base, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }));
 
 const registry = () =>
   ({ getByIds: async () => [{ id: 'p', name: 'p', rootPath: opened, excludePatterns: ['.git'] }] }) as unknown as ProjectRegistryStore;

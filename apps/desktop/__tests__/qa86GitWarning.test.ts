@@ -2,7 +2,8 @@
  * Independent verification of Redmine #86 (claude-qa).
  */
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -23,7 +24,8 @@ beforeEach(() => {
   mkdirSync(join(root, 'src'));
   writeFileSync(join(root, 'src', 'order.ts'), 'export const order = 1;\n');
 });
-afterEach(() => rmSync(root, { recursive: true, force: true }));
+// Git may still be closing in the folder. Only the asynchronous form waits and tries again.
+afterEach(() => rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }));
 
 const registry = () =>
   ({ getByIds: async () => [{ id: 'p', name: 'p', rootPath: projectRoot, excludePatterns: ['.git'] }] }) as unknown as ProjectRegistryStore;
