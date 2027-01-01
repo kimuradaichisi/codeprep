@@ -1,4 +1,6 @@
 import { collectReferences } from './collectReferences';
+import { withStatementCache } from './statementCache';
+import { routeNote } from './starReexports';
 import type { EntryPointCandidate } from '../../domain/discovery/EntryPointCandidate';
 import type { CanonicalCandidateDto, CanonicalEvidenceDto } from '../contract/CanonicalResultModel';
 import type { RepositoryAnalysisPorts } from './analysisPorts';
@@ -40,7 +42,7 @@ function buildDirectCandidate(
     c.relationType,
     posix,
     effectiveRelatedPath,
-    `${c.relationType} in ${posix}`
+    `${c.relationType} in ${posix}${routeNote(c.matchedSymbolIdentity)}`
   );
   const chainEvidences = c.matchedSymbolIdentity?.evidenceChain ?? [];
   const allEvidences = [directEdge, ...chainEvidences];
@@ -212,7 +214,7 @@ export class AnalyzeImpactUseCase {
   constructor(private readonly ports: RepositoryAnalysisPorts) {}
 
   public async execute(input: ImpactAnalysisInput): Promise<ImpactAnalysisResult> {
-    const { target, candidates, warnings } = await analyzeImpact(input, this.ports);
+    const { target, candidates, warnings } = await analyzeImpact(input, withStatementCache(this.ports));
 
     return {
       schemaVersion: 1,

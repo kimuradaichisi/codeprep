@@ -9,6 +9,8 @@ export interface WorkspacePackageDto {
   readonly dir: string;
   readonly packageJsonPath: string;
   readonly entryPoints: readonly string[];
+  /** The entry files of `name/<key>`, for the subpaths that `exports` lists. */
+  readonly subpathEntryPoints?: Readonly<Record<string, readonly string[]>>;
 }
 
 interface PackageJsonStructure {
@@ -65,6 +67,33 @@ function resolveCandidateEntryPoints(pkgJson: PackageJsonStructure, dir: string)
   return Array.from(new Set(candidates));
 }
 
+function pathsIn(value: unknown): string[] {
+  if (typeof value === 'string') return [value];
+  return value && typeof value === 'object' ? Object.values(value).flatMap(pathsIn) : [];
+}
+
+// Besides what `exports` names, which may be build output, the source files that have the subpath's name.
+function subpathCandidates(sub: string, value: unknown, dir: string): string[] {
+  const conventions = [`src/${sub}.ts`, `src/${sub}/index.ts`, `${sub}.ts`, `${sub}/index.ts`];
+  return [...pathsIn(value), ...conventions].map((path) => normalizePosix(`${dir}/${normalizePosix(path)}`));
+}
+
+function resolveSubpaths(exportsField: unknown, dir: string, allFileSet: Set<string>): Record<string, readonly string[]> {
+  if (!exportsField || typeof exportsField !== 'object') return {};
+  const subpaths = Object.entries(exportsField).filter(([key]) => key.startsWith('./'));
+  return Object.fromEntries(subpaths.map(([key, value]) =>
+    [key.slice(2), filterExistingEntryPoints(subpathCandidates(key.slice(2), value, dir), allFileSet)]));
+}
+
+/** The entry files an import of `specifier` can reach, when it names one of the packages. */
+export function entryPointsFor(specifier: string, packages: readonly WorkspacePackageDto[]): readonly string[] {
+  const pkg = packages.find((p) => specifier === p.name || specifier.startsWith(`${p.name}/`));
+  if (!pkg) return [];
+  const sub = pkg.subpathEntryPoints?.[specifier.slice(pkg.name.length + 1)];
+  // A subpath that cannot be told apart keeps the entry points of the package.
+  return sub && sub.length > 0 ? sub : pkg.entryPoints;
+}
+
 function filterExistingEntryPoints(
   candidates: readonly string[],
   allFileSet: Set<string>
@@ -108,7 +137,8 @@ export class WorkspacePackageResolver {
         if (!parsed.name) continue;
         const candidates = resolveCandidateEntryPoints(parsed, dir);
         const entryPoints = filterExistingEntryPoints(candidates, allFileSet);
-        packages.push({ name: parsed.name, dir, packageJsonPath: posix, entryPoints });
+        const subpathEntryPoints = resolveSubpaths(parsed.exports, dir, allFileSet);
+        packages.push({ name: parsed.name, dir, packageJsonPath: posix, entryPoints, subpathEntryPoints });
       } catch {
         continue;
       }

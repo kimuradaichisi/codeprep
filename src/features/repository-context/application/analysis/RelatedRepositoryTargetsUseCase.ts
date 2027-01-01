@@ -1,4 +1,6 @@
 import { collectReferences } from './collectReferences';
+import { withStatementCache } from './statementCache';
+import { routeNote } from './starReexports';
 import type { EntryPointCandidate } from '../../domain/discovery/EntryPointCandidate';
 import type { CanonicalCandidateDto, CanonicalEvidenceDto } from '../contract/CanonicalResultModel';
 import type { RepositoryAnalysisPorts } from './analysisPorts';
@@ -64,7 +66,7 @@ async function collectIncomingRefs(
       sourcePath: path,
       targetPath: target.path,
       confidence: c.confidence,
-      evidence: [createEvidenceDto(c.relationType, path, target.path, `${c.relationType} in ${path}`)],
+      evidence: [createEvidenceDto(c.relationType, path, target.path, `${c.relationType} in ${path}${routeNote(c.matchedSymbolIdentity)}`)],
     }));
     return orderByPriority(rels, incomingPriority, target.path);
   } catch {
@@ -186,7 +188,7 @@ export class RelatedRepositoryTargetsUseCase {
   constructor(private readonly ports: RepositoryAnalysisPorts) {}
 
   public async execute(input: RelatedTargetsInput): Promise<RelatedTargetsResult> {
-    const search = createSearchWarningScope(this.ports);
+    const search = createSearchWarningScope(withStatementCache(this.ports));
     const target = await RepositoryTargetResolver.resolve(
       input.targetType,
       input.target,

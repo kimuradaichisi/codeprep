@@ -1,4 +1,6 @@
 import { collectReferences } from './collectReferences';
+import { withStatementCache } from './statementCache';
+import { routeNote } from './starReexports';
 import type { EntryPointCandidate } from '../../domain/discovery/EntryPointCandidate';
 import type { CanonicalCandidateDto, CanonicalEvidenceDto } from '../contract/CanonicalResultModel';
 import type { RepositoryAnalysisPorts } from './analysisPorts';
@@ -64,7 +66,7 @@ async function collectIncomingLiveRelations(
   if (!ports.ripgrep) return [];
   try {
     const rels = (await collectReferences(target, ports, targetCtx)).map(({ path, classification: c }) =>
-      buildRelationDto(c.relationType, 'incoming', path, target.path, `${c.relationType} in ${path}`, c.confidence));
+      buildRelationDto(c.relationType, 'incoming', path, target.path, `${c.relationType} in ${path}${routeNote(c.matchedSymbolIdentity)}`, c.confidence));
     return orderByPriority(rels, incomingPriority, target.path);
   } catch {
     return [];
@@ -165,7 +167,7 @@ export class InspectRepositoryTargetUseCase {
   constructor(private readonly ports: RepositoryAnalysisPorts) {}
 
   public async execute(input: InspectTargetInput): Promise<InspectTargetResult> {
-    const search = createSearchWarningScope(this.ports);
+    const search = createSearchWarningScope(withStatementCache(this.ports));
     const target = await RepositoryTargetResolver.resolve(
       input.targetType,
       input.target,
