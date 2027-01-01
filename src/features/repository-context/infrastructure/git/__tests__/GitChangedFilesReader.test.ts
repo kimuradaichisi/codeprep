@@ -90,7 +90,7 @@ describe.runIf(hasGit())('GitChangedFilesReader (real git)', { timeout: 30_000 }
       const branch = await reader.list(project, { mode: 'base' });
       expect(branch).toEqual({ paths: ['src/committed.ts', 'src/keep.ts', 'src/設計.md'], comparedTo: 'main' });
     } finally {
-      await rm(base, { recursive: true, force: true });
+      await rm(base, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     }
   });
 });

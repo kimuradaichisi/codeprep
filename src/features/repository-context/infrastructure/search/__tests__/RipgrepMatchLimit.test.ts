@@ -15,7 +15,7 @@ const lineCount = (excerpts: readonly { startLine: number; endLine: number }[] =
 beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), 'codeprep-limit-'));
 });
-afterEach(() => rm(root, { recursive: true, force: true }));
+afterEach(() => rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }));
 
 describe('the limit on matching lines of one file', () => {
   it.each([

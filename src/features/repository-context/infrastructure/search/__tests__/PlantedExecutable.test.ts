@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -36,9 +37,9 @@ describe.skipIf(process.platform !== 'win32')('executables planted in the analyz
       .forEach(name => copyFileSync(standIn, join(workspace, name)));
   });
 
-  afterAll(() => {
+  afterAll(async () => {
     if (inherited !== undefined) process.env[NO_CWD_SEARCH] = inherited;
-    rmSync(workspace, { recursive: true, force: true });
+    await rm(workspace, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   });
 
   it('would be started by a bare command name (the fixture is effective)', () => {

@@ -24,7 +24,7 @@ const found = async (task: string, heads = fileHead) =>
 beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), 'codeprep-fulltext-'));
 });
-afterEach(() => rm(root, { recursive: true, force: true }));
+afterEach(() => rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }));
 
 describe('full-text search for candidates', () => {
   it('puts the file that holds the rare word, and holds it often, first', async () => {
@@ -116,7 +116,7 @@ describe('full-text search for candidates', () => {
     await symlink(outside, join(root, 'link'), 'junction');
 
     expect(await readProjectFileHead(project(), 'link/secret.ts', 100)).toBeUndefined();
-    await rm(outside, { recursive: true, force: true });
+    await rm(outside, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   });
 
   it('adds what only the text holds, with its reason, and gives the same answer every time', async () => {

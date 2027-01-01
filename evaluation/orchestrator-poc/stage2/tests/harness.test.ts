@@ -127,7 +127,7 @@ describe('Stage 2 Harness Unit Tests', () => {
       expect(resB.codePrepBurden).toBeDefined();
       expect(resB.codePrepBurden?.projectionBytes).toBeGreaterThan(0);
     } finally {
-      fs.rmSync(workspace, { recursive: true, force: true });
+      await fs.promises.rm(workspace, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     }
   });
 });

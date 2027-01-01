@@ -29,7 +29,7 @@ describe('modified paths from a real repository', () => {
     git('mv', 'old name.ts', 'new name.ts');
     for (const file of ['with space.ts', '日本語/メモ.ts', 'pkg/logs/keep.log']) await write(file);
   });
-  afterEach(() => rm(root, { recursive: true, force: true }));
+  afterEach(() => rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }));
 
   it('names files as they are, lists the files of new folders and keeps renames and deletions', async () => {
     expect(await modified()).toEqual(

@@ -36,7 +36,7 @@ describe('indexes under .codeprep (#92)', { timeout: 30000 }, () => {
   });
 
   afterAll(async () => {
-    await rm(ws, { recursive: true, force: true });
+    await rm(ws, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   });
 
   const mcp = async () => {

@@ -11,7 +11,7 @@ describe('createExclusion', () => {
     root = await mkdtemp(join(tmpdir(), 'codeprep-exclusion-'));
     await writeFile(join(root, '.gitignore'), 'notes.txt\n');
   });
-  afterEach(() => rm(root, { recursive: true, force: true }));
+  afterEach(() => rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }));
 
   it('leaves out default excludes, .gitignore and extra patterns', async () => {
     const isExcluded = await createExclusion({ root, extraPatterns: ['extra/'] });

@@ -1,4 +1,5 @@
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -15,7 +16,7 @@ beforeAll(() => {
   writeFileSync(join(root, 'src', 'order.test.ts'), '// 返品のテスト\n'.repeat(400));
   writeFileSync(join(root, 'AGENTS.md'), '- ルールを守る\n'.repeat(20));
 });
-afterAll(() => rmSync(root, { recursive: true, force: true }));
+afterAll(() => rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }));
 
 const runBoth = async () => {
   const output = join(root, '.codeprep-out.json');

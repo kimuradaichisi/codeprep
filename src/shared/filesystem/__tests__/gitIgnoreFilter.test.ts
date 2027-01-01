@@ -22,7 +22,7 @@ describe('tryGitIgnoreFilter', () => {
       await writeFile(join(root, file), content);
     }
   });
-  afterEach(() => rm(root, { recursive: true, force: true }));
+  afterEach(() => rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }));
 
   it('ignores what git ignores, including ! lines, nested .gitignore files and tracked files', async () => {
     execFileSync('git', ['init', '-q'], { cwd: root });

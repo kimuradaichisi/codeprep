@@ -1,7 +1,8 @@
 /*
  * Additional verification of Redmine #92 (claude-qa): other index contents, pack and status.
  */
-import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -23,7 +24,7 @@ beforeEach(() => {
   writeFileSync(join(root, 'lib', 'tax.ts'), 'export const rate = 0.1;\n');
   writeFileSync(join(root, 'docs', 'billing.md'), '# Billing\n\nHow an invoice is printed.\n');
 });
-afterEach(() => rmSync(root, { recursive: true, force: true }));
+afterEach(() => rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }));
 
 // Each entry point reads the index of its own project name, so one is placed for each.
 const PROJECT_IDS = ['mcp-workspace', 'cli-workspace'];

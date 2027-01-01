@@ -33,7 +33,7 @@ describe('GitMetadataClient', () => {
   });
 
   afterAll(async () => {
-    await rm(managed.rootPath, { recursive: true, force: true });
+    await rm(managed.rootPath, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   });
 
   it('parses porcelain status paths', () => {

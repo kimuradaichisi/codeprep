@@ -2,7 +2,8 @@
  * Independent verification of Redmine #46 (claude-qa).
  */
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -43,7 +44,7 @@ beforeEach(() => {
   git('init', '-q');
   container = createRepositoryContextContainer(root) as unknown as McpContextContainer;
 });
-afterEach(() => rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }));
+afterEach(() => rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }));
 
 describe('#46 evidence limit', () => {
   it('leaves out the documents changed together least often', async () => {

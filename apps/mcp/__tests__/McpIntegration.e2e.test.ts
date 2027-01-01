@@ -30,7 +30,7 @@ describe('MCP Integration E2E Pipeline', () => {
 
   afterEach(async () => {
     try {
-      await rm(tempDir, { recursive: true, force: true });
+      await rm(tempDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     } catch {
       // Ignore cleanup error on Windows temp locking
     }

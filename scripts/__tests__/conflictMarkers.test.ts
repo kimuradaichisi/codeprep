@@ -13,7 +13,7 @@ const SEPARATOR = '='.repeat(7);
 describe('conflict markers', () => {
   let root = '';
   afterEach(async () => {
-    if (root) await rm(root, { recursive: true, force: true });
+    if (root) await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     root = '';
   });
 

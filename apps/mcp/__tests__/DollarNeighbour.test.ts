@@ -20,7 +20,7 @@ describe('reference after a dollar neighbour', { timeout: 30000 }, () => {
   });
 
   afterAll(async () => {
-    await rm(ws, { recursive: true, force: true });
+    await rm(ws, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   });
 
   const request = { targetType: 'symbol' as const, target: 'order', file: 'src/b.ts' };

@@ -15,7 +15,7 @@ describe('ProjectFileTree', () => {
   });
 
   afterEach(async () => {
-    await rm(tempDir, { recursive: true, force: true });
+    await rm(tempDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   });
 
   it('lists files and ignores default node_modules', async () => {

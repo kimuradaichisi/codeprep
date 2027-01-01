@@ -1,7 +1,8 @@
 /*
  * Independent verification of Redmine #42 (claude-qa).
  */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -37,7 +38,7 @@ beforeAll(() => {
   for (const dir of ['src/a', 'src/b']) mkdirSync(join(root, dir), { recursive: true });
   for (const [path, content] of Object.entries(FILES)) writeFileSync(join(root, path), content);
 });
-afterAll(() => rmSync(root, { recursive: true, force: true }));
+afterAll(() => rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }));
 
 const factory = () => createRepositoryContextContainer(root);
 const impact = (target: string, file?: string) =>

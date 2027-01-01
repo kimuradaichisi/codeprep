@@ -19,7 +19,7 @@ describe('ProjectScannerClient', () => {
   });
 
   afterEach(async () => {
-    await rm(tempDir, { recursive: true, force: true });
+    await rm(tempDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   });
 
   it('scans files while excluding default directories like .venv and node_modules', async () => {

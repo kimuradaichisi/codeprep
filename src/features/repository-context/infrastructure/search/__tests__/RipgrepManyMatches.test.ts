@@ -11,7 +11,7 @@ const project = () => ({ id: 'p', name: 'P', rootPath: root });
 beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), 'codeprep-matches-'));
 });
-afterEach(() => rm(root, { recursive: true, force: true }));
+afterEach(() => rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }));
 
 describe('a file with very many matching lines', () => {
   it('is read in time proportional to the number of lines', () => {
