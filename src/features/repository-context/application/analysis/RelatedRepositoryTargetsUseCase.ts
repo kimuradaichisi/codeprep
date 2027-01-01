@@ -1,4 +1,4 @@
-import { searchName } from './namePattern';
+import { searchName, referenceExcerpt } from './namePattern';
 import type { EntryPointCandidate } from '../../domain/discovery/EntryPointCandidate';
 import type { CanonicalCandidateDto, CanonicalEvidenceDto } from '../contract/CanonicalResultModel';
 import type { RepositoryAnalysisPorts } from './analysisPorts';
@@ -66,7 +66,7 @@ async function collectIncomingRefs(
       const posix = toRepositoryRelativePosixPath(match.relativePath, ports.project.rootPath);
       if (posix === target.path) continue;
       const role = classifyArtifactRole(posix);
-      const excerpt = match.excerpts?.[0]?.content ?? '';
+      const excerpt = referenceExcerpt(match.excerpts ?? [], target.name, posix);
       const c = classifyLineRelation(excerpt, target.name, posix, role, targetCtx);
       if (!c) continue;
       rels.push({
