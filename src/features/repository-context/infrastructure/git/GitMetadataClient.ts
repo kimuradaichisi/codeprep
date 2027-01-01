@@ -1,3 +1,5 @@
+import { existsSync, realpathSync } from 'node:fs';
+import * as path from 'node:path';
 import type {
   AnalysisWarning,
   GitMetadata,
@@ -19,9 +21,27 @@ export class GitMetadataClient implements GitMetadataPort {
       readIncluded(project, gitLog(project, this.runner)),
     ]);
     const metadata = { modifiedPaths: modified ?? [], recentPaths: recent ?? [] };
-    return modified && recent ? metadata : { ...metadata, warning: gitFailureWarning(project) };
+    // A folder that Git does not manage has nothing to read, which is not a failure.
+    const failed = !(modified && recent) && isUnderGit(actualFolder(project.rootPath));
+    return failed ? { ...metadata, warning: gitFailureWarning(project) } : metadata;
   }
 }
+
+// Git searches from where a link leads. A path that cannot be resolved is searched as it is written.
+const actualFolder = (folder: string): string => {
+  try {
+    return realpathSync(folder);
+  } catch {
+    return folder;
+  }
+};
+
+// Looks for the entry itself: a `.git` that is broken still marks a folder that should be readable.
+const isUnderGit = (folder: string): boolean => {
+  if (existsSync(path.join(folder, '.git'))) return true;
+  const parent = path.dirname(folder);
+  return parent !== folder && isUnderGit(parent);
+};
 
 const readIncluded = async (project: Project, read: Promise<readonly string[]>): Promise<readonly string[] | undefined> => {
   try {
