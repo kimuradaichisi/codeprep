@@ -4,8 +4,9 @@
 import { toRepositoryRelativePosixPath } from '../../../../shared/path/pathNormalization';
 import type { RepositoryAnalysisPorts } from './analysisPorts';
 import { isScriptPath } from './namePattern';
+import { reachesAny } from './specifierReach';
 import type { SymbolIdentity } from './SymbolChainResolver';
-import { entryPointsFor, type WorkspacePackageDto } from './WorkspacePackageResolver';
+import type { WorkspacePackageDto } from './WorkspacePackageResolver';
 
 /** A file with `export * from`, and what it re-exports that way. It need not have the name anywhere. */
 export type Barrel = Readonly<{ path: string; specifiers: readonly string[] }>;
@@ -31,44 +32,6 @@ export async function findBarrels(ports: RepositoryAnalysisPorts): Promise<reado
   }
 }
 
-function resolveRelative(specifier: string, fromFile: string): string {
-  const stack = fromFile.split('/').slice(0, -1);
-  for (const part of specifier.split('/')) {
-    if (part === '..') stack.pop();
-    else if (part !== '.' && part !== '') stack.push(part);
-  }
-  return stack.join('/');
-}
-
-const stem = (path: string): string => path.replace(/\.(d\.)?[cm]?[jt]sx?$/i, '');
-
-const isPackage = (specifier: string, packages: readonly WorkspacePackageDto[]): boolean =>
-  packages.some((p) => specifier === p.name || specifier.startsWith(`${p.name}/`));
-
-// A path written from a base folder, such as `src/a` with `baseUrl`. It needs a `/`, so that a
-// dependency such as `zod` is not taken for a file of that name, and it matches whole folders only.
-// The base folder is one that holds the importing file, so that one package's `src` is not another's.
-function fromBaseFolder(specifier: string, fromFile: string, target: string): boolean {
-  if (!specifier.includes('/')) return false;
-  return [specifier, `${specifier}/index`].some((path) => {
-    if (stem(target) === path) return true;
-    return stem(target).endsWith(`/${path}`) && fromFile.startsWith(stem(target).slice(0, -path.length));
-  });
-}
-
-// Stricter than for a line that names the symbol: a folder is its index file, not every file in it.
-function reaches(specifier: string, fromFile: string, target: string, packages: readonly WorkspacePackageDto[]): boolean {
-  if (!specifier.startsWith('.')) {
-    // A package of the repository wins over a folder that happens to have its name.
-    return isPackage(specifier, packages)
-      ? entryPointsFor(specifier, packages).includes(target)
-      : fromBaseFolder(specifier, fromFile, target);
-  }
-  const resolved = stem(resolveRelative(specifier, fromFile));
-  const index = resolved ? `${resolved}/index` : 'index';
-  return stem(target) === resolved || stem(target) === index;
-}
-
 /**
  * Whether a wrapper exports something else under the name, which hides the one an `export *` would
  * bring. Passing on the same name from a file on the way to the target is not something else.
@@ -80,7 +43,7 @@ export async function shadows(
   const origin = await ports.moduleStatements?.ownExport(ports.project, path, name);
   if (!origin) return false;
   const from = origin.name === name ? origin.from : undefined;
-  return !(from && targets.some((target) => reaches(from, path, target, packages)));
+  return !(from && (await reachesAny(ports, from, path, targets, packages)));
 }
 
 /** The wrappers that pass the symbol on with `export *`. */
@@ -91,8 +54,12 @@ export async function starParents(
   packages: readonly WorkspacePackageDto[] = []
 ): Promise<readonly string[]> {
   if (symbol.name === 'default') return [];
-  const passing = barrels.filter(
-    (b) => b.path !== symbol.file && b.specifiers.some((s) => reaches(s, b.path, symbol.file, packages)));
+  const reaching = await Promise.all(barrels.map(async (b) => {
+    if (b.path === symbol.file) return false;
+    const answers = await Promise.all(b.specifiers.map((s) => reachesAny(ports, s, b.path, [symbol.file], packages)));
+    return answers.includes(true);
+  }));
+  const passing = barrels.filter((_, i) => reaching[i]);
   const targets = [symbol.file, ...barrels.map((b) => b.path)];
   const hidden = await Promise.all(passing.map((b) => shadows(ports, b.path, symbol.name, targets, packages)));
   return passing.filter((_, i) => !hidden[i]).map((b) => b.path);

@@ -170,6 +170,24 @@ describe('references through export * wrappers (#96)', { timeout: 30000 }, () =>
     expect(await impactPaths('packages/web/src/a.ts')).toContain('packages/web/src/use.ts');
   });
 
+  it('takes the nearest base folder that has the file', async () => {
+    setUp({
+      'packages/web/src/a.ts': 'export const order = 2;\n',
+      'packages/web/src/index.ts': "export * from 'src/a';\n",
+      'src/use.ts': "import { order } from '../packages/web/src/index';\norder;\n",
+    });
+    expect(await impactPaths('src/a.ts')).not.toContain('src/use.ts');
+    expect(await impactPaths('packages/web/src/a.ts')).toContain('src/use.ts');
+  });
+
+  it('does not take a subpath of a dependency for a folder of the repository', async () => {
+    setUp({
+      'package.json': '{"name":"app","dependencies":{"kit":"1.0.0"}}', 'src/kit/fp.ts': 'export const order = 1;\n',
+      'src/index.ts': "export * from 'kit/fp';\n",
+    });
+    expect(await impactPaths('src/kit/fp.ts')).not.toContain('src/use.ts');
+  });
+
   it('gives the same impact through CLI and MCP', async () => {
     setUp(FOLLOWED['two levels']!);
     const output = join(root, 'impact.out');
