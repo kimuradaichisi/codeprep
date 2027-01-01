@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### 変更内容
+- fix(cli,mcp): 1 つの文で宣言した 2 つ目以降の変数（`const a = 1, total = 2;` の `total`）が、`impact`、`inspect`、`related` で `TARGET_NOT_FOUND` になる問題を直した（#101）。1 行に書いた `const`、`let`、`var` が対象。今見つかる宣言がある場合は、今までと同じものを選ぶ。
 - docs: CLI の導入手順から、実際と違う配布ファイルの大きさ（約 2.3MB）の記述をなくした（#94）。
 - fix(cli,mcp): 候補探索が、製品のどこからも作られない `<workspace>/.codeprep` の索引を読むのをやめた（#92）。古い索引が残った workspace でも、CLI、MCP、Desktop の結果が同じになる。`status` の索引の表示は変わらない。
 - fix(desktop): Git で管理していないフォルダーで、テキスト検索やファイルの探索のたびに「Git metadata could not be read.」と出る問題を直した（#86）。Git で管理しているフォルダーで読めない場合は、これまでどおり出る。
