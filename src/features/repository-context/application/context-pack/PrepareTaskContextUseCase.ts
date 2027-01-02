@@ -63,7 +63,7 @@ export class PrepareTaskContextUseCase {
       taskContext: { projectId: this.ports.project.id, task, entryPoints },
       tokenLimit: tokenLimit ?? 40000,
       strategy: 'fast',
-      renderHeader: (entries) => createCompletePackHeader(entries.map((e) => e.relativePath)),
+      renderHeader: (entries) => createFastPackHeader(entries.map((e) => e.relativePath)),
     });
     return Object.freeze({
       manifest: buildRes.manifest,
@@ -73,7 +73,7 @@ export class PrepareTaskContextUseCase {
   }
 }
 
-function createCompletePackHeader(paths: readonly string[]): string {
+function createFastPackHeader(paths: readonly string[]): string {
   const list = paths.map((p) => `- \`${p}\``).join('\n');
-  return `<!-- CODEPREP_FAST_PACK_START -->\n> [!IMPORTANT]\n> **Context Confidence: HIGH** (Auto Fast Pack Generated)\n> Included files:\n${list}\n> Directly start implementation. Additional manual Read/Grep on these files is not required.\n\n`;
+  return `<!-- CODEPREP_FAST_PACK_START -->\n> [!IMPORTANT]\n> **Context Confidence: HIGH** (Auto Fast Pack Generated)\n> Included files:\n${list}\n> These files are a starting point, not a guaranteed complete set: confidence rates the top candidates, not coverage. Read or search other files as needed.\n\n`;
 }
