@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### 変更内容
+- fix(cli,mcp): 読み込んだ名前を別の文で export しているファイル（`import { order } from './a';` と `export { order };`）を通すと、その先で使うファイルが `impact`、`inspect`、`related` に出ない問題を直した（#108）。名前を変えて出す場合（`export { order as total };`）も対象。
 - fix(cli,mcp): `export * from` のまとめ役を通して読み込むファイルが、`impact`、`inspect`、`related` に出ない問題を直した（#96）。3 段まで。まとめ役が同じ名前を自分で export している場合と、`zod/v3` のようなパッケージの別の入口は、参照元にしない。
 - fix(cli,mcp): 1 つの文で宣言した 2 つ目以降の変数（`const a = 1, total = 2;` の `total`）が、`impact`、`inspect`、`related` で `TARGET_NOT_FOUND` になる問題を直した（#101）。1 行に書いた `const`、`let`、`var` が対象。今見つかる宣言がある場合は、今までと同じものを選ぶ。
 - docs: CLI の導入手順から、実際と違う配布ファイルの大きさ（約 2.3MB）の記述をなくした（#94）。
