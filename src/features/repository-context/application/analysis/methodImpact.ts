@@ -98,7 +98,7 @@ export async function resolveImpactTarget(
   if (method) return resolveMethod(method, ports, input.file);
   try {
     const { project, filesPort, ripgrep } = ports;
-    const resolved = await RepositoryTargetResolver.resolve(input.targetType, input.target, project, filesPort, ripgrep, input.file);
+    const resolved = await RepositoryTargetResolver.resolve(input.targetType, input.target, project, filesPort, ripgrep, input.file, ports.moduleStatements);
     return { searched: resolved, reported: resolved };
   } catch (error) {
     throw input.targetType === 'symbol' ? withMethodHint(error) : error;

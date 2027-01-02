@@ -27,6 +27,9 @@ export interface RepositoryAnalysisPorts {
  */
 export type ModuleStatement = Readonly<{ startLine: number; content: string }>;
 
+/** A variable that follows another in its statement, on the line that names it. */
+export type LaterDeclaration = Readonly<{ line: number; exported: boolean }>;
+
 /** What a file's own export of a name hands on: `from` is the module it came from, if another. */
 export type ExportOrigin = Readonly<{ from?: string; name: string }>;
 
@@ -35,4 +38,6 @@ export interface ModuleStatementPort {
   read(project: Project, relativePath: string): Promise<readonly ModuleStatement[]>;
   /** How the file itself exports `name`, apart from `export *`. Nothing when it does not, or cannot be read. */
   ownExport(project: Project, relativePath: string, name: string): Promise<ExportOrigin | undefined>;
+  /** Where `name` is the second or a later variable of a statement. Nothing when the file cannot be read. */
+  laterDeclarations(project: Project, relativePath: string, name: string): Promise<readonly LaterDeclaration[]>;
 }
