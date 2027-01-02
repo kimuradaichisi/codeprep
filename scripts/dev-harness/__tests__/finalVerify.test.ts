@@ -40,7 +40,21 @@ describe('final verification output', () => {
 
     expect(lines).toHaveLength(3);
     const saved = JSON.parse(readFileSync(join(folder, '.codeprep/dev-harness/p/final-verify.json'), 'utf-8'));
-    expect(Object.keys(saved)).toEqual(['status', 'gates', 'totalDurationMs']);
+    expect(Object.keys(saved)).toEqual(['status', 'gates', 'testCounts', 'totalDurationMs']);
     expect(saved.status).toBe(result.status);
+    expect(saved.testCounts).toBeNull();
+  });
+
+  it('saves the test counts of the check gate, not of a later gate', () => {
+    const summary = (files: number, tests: string) => ` Test Files  ${files} passed (${files})\n      Tests  ${tests}\n`;
+    const counted = (_cmd: string, args: readonly string[]): CommandExecResult => ({
+      success: true, exitCode: 0, stderr: '', durationMs: 0,
+      stdout: args[1] === 'check' ? summary(12, '\u001b[32m30 passed\u001b[39m | 2 skipped (32)') : summary(1, '1 passed (1)'),
+    });
+
+    executeFinalVerify('p', 'text', counted);
+
+    const saved = JSON.parse(readFileSync(join(folder, '.codeprep/dev-harness/p/final-verify.json'), 'utf-8'));
+    expect(saved.testCounts).toEqual({ files: 12, passed: 30, failed: 0, skipped: 2 });
   });
 });

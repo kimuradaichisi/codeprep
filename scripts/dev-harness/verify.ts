@@ -1,6 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { runShellCommand, outputHarnessResult } from './commandRunner';
+import { readTestCounts } from './testCounts';
 import { detectChangedFiles } from './changedFiles';
 import { executeScopeVerify, runSingleGate } from './scopeVerify';
 import type { FastVerifyResult, FinalVerifyResult, QualityGateItem } from './types';
@@ -92,14 +93,21 @@ export function executeFinalVerify(phase = 'current', format: 'text' | 'json' = 
   // check already encompasses build, check-types, lint, lint:standards, and test:unit (all tests).
   // cli:verify-install tests packaging and distribution.
   // Duplicated sub-suite tests (desktop:test, cli:test, mcp:test, standards:changed) are removed to prevent double execution.
+  let checkOutput = '';
+  const runCheck: typeof runShellCommand = (command, args) => {
+    const done = run(command, args);
+    checkOutput = done.stdout;
+    return done;
+  };
   const gates: QualityGateItem[] = [
-    runSingleGate({ name: 'check', cmd: 'npm', args: ['run', 'check'] }, run),
+    runSingleGate({ name: 'check', cmd: 'npm', args: ['run', 'check'] }, runCheck),
     runSingleGate({ name: 'cli:verify-install', cmd: 'npm', args: ['run', 'cli:verify-install'] }, run),
   ];
 
   const result: FinalVerifyResult = {
     status: gates.every(g => g.status === 'PASS') ? 'PASS' : 'FAIL',
     gates: Object.freeze(gates),
+    testCounts: readTestCounts(checkOutput),
     totalDurationMs: Date.now() - t0,
   };
   saveFinalResult(result, phase);
