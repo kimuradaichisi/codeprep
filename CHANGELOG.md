@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### 変更内容
+- fix(harness): `verify:scope` に範囲名が渡らない場合（`npm run verify:scope -- --scope cli` を含む）は、docs の検査を代わりに実行せず、使える範囲名と書き方を表示して失敗するようにした（#131）。
 - docs: Redmine の設定と運用の一式を、ほかのプロジェクトに移すための `REDMINE_SETUP_TEMPLATE.md` を加えた。製品の動作は変わらない。
 - fix(cli,mcp): 自動で作る Context Pack の先頭の文が、足りないファイルがあっても「そのまま実装を始めてよい、追加の読み取りは不要」と案内していたのを直した（#126）。そろっている保証がないことを伝える文にした。候補、順位、確信度、JSON の項目は変わらない。
 - fix(cli,mcp): 依頼文に `{` などの正規表現の記号を含むコードがあると、その語の文字列検索が失敗して候補探索から抜ける問題を直した（#125）。依頼文の語は、書かれた文字のとおりに検索する。`.` などを含む語は、任意の 1 文字には一致しなくなる。
