@@ -1,7 +1,7 @@
 {
   "name": "codeprep",
   "description": "Repository analysis and AI context preparation through CLI, MCP and a desktop app.",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "bin": {
     "codeprep": "./dist-cli/index.js"
   },
