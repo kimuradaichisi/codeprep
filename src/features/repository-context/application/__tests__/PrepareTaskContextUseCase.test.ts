@@ -55,7 +55,10 @@ describe('PrepareTaskContextUseCase', () => {
 
     expect(build.execute).toHaveBeenCalledWith(expect.objectContaining({ tokenLimit: 1234 }));
     const [{ renderHeader }] = vi.mocked(build.execute).mock.calls[0];
-    expect(renderHeader?.([{ relativePath: 'src/kept.ts' } as never])).toContain('- `src/kept.ts`');
+    const header = renderHeader?.([{ relativePath: 'src/kept.ts' } as never]);
+    expect(header).toContain('- `src/kept.ts`');
+    expect(header).toContain('not a guaranteed complete set');
+    expect(header).not.toMatch(/start implementation|not required/i);
     expect(result.decision.decision).toBe('AUTO_FAST_PACK');
     expect(result.decision.requiresSelection).toBe(false);
     expect(result.contextPack).toBeDefined();
