@@ -6,7 +6,7 @@ import type { ExportOrigin, ModuleStatement, ModuleStatementPort } from '../../a
 import type { Project } from '../../domain/Project';
 import { isScriptPath } from '../../application/analysis/namePattern';
 import { getProjectFileSize, readProjectFile } from '../filesystem/ProjectFileContentReader';
-import { exportOrigin } from './exportOrigin';
+import { exportOrigin, importOf } from './exportOrigin';
 
 /** A larger source file is not parsed: it is generated or bundled, and parsing it costs too much. */
 export const MAX_PARSED_BYTES = 1_000_000;
@@ -30,24 +30,35 @@ function exportText(node: ts.ExportDeclaration, from: string): string {
   return `export ${what} from '${from}';`;
 }
 
-function statementText(node: ts.Statement): string | undefined {
+/** `export { a as b }` of a name imported by name, as the `export ... from` it amounts to. */
+function passedOnText(node: ts.ExportDeclaration, file: ts.SourceFile): readonly string[] {
+  const clause = node.exportClause;
+  if (!clause || !ts.isNamedExports(clause)) return [];
+  return clause.elements.flatMap((element) => {
+    const origin = importOf(file, (element.propertyName ?? element.name).text);
+    if (!origin?.from || origin.name === '*' || origin.name === 'default') return [];
+    const exported = element.name.text;
+    const written = origin.name === exported ? exported : `${origin.name} as ${exported}`;
+    return [`export { ${written} } from '${origin.from}';`];
+  });
+}
+
+function statementText(node: ts.Statement, file: ts.SourceFile): readonly string[] {
   if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
-    return importText(node, node.moduleSpecifier.text);
+    const text = importText(node, node.moduleSpecifier.text);
+    return text ? [text] : [];
   }
-  if (ts.isExportDeclaration(node) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) {
-    return exportText(node, node.moduleSpecifier.text);
-  }
-  return undefined;
+  if (!ts.isExportDeclaration(node)) return [];
+  if (!node.moduleSpecifier) return passedOnText(node, file);
+  return ts.isStringLiteral(node.moduleSpecifier) ? [exportText(node, node.moduleSpecifier.text)] : [];
 }
 
 export function parseModuleStatements(path: string, content: string): readonly ModuleStatement[] {
   const kind = /x$/i.test(path) ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
   const file = ts.createSourceFile(path, content, ts.ScriptTarget.Latest, false, kind);
   return file.statements.flatMap((node) => {
-    const text = statementText(node);
-    if (!text) return [];
-    const start = node.getStart(file);
-    return [{ startLine: file.getLineAndCharacterOfPosition(start).line + 1, content: text }];
+    const startLine = () => file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
+    return statementText(node, file).map((content) => ({ startLine: startLine(), content }));
   });
 }
 

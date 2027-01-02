@@ -21,7 +21,10 @@ export interface RepositoryAnalysisPorts {
   readonly moduleStatements?: ModuleStatementPort;
 }
 
-/** One `import` or `export ... from` statement, written on one line whatever its layout in the file. */
+/**
+ * One `import` or `export ... from` statement, written on one line whatever its layout in the file.
+ * `export { a }` of an imported name is written as the `export ... from` it amounts to.
+ */
 export type ModuleStatement = Readonly<{ startLine: number; content: string }>;
 
 /** What a file's own export of a name hands on: `from` is the module it came from, if another. */
