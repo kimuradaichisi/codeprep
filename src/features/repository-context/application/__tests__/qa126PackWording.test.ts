@@ -31,7 +31,7 @@ describe('#126 the header of an automatic pack', () => {
   });
 
   it('says that the needed files may not all be there', async () => {
-    expect(await header()).toMatch(/not guaranteed|no guarantee|does not guarantee|may (be )?(missing|incomplete)|may not|might (not|be missing)|保証|不足|足りない/i);
+    expect(await header()).toMatch(/not (a )?guaranteed|no guarantee|does not guarantee|may (be )?(missing|incomplete)|may not|might (not|be missing)|保証|不足|足りない/i);
   });
 
   it('still lists the included files', async () => {
