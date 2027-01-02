@@ -115,10 +115,17 @@ export function executeFinalVerify(phase = 'current', format: 'text' | 'json' = 
   return result;
 }
 
+/** The scope the command line names. Empty when it names none, so that nothing is run in its place. */
+export function readScope(args: readonly string[]): string {
+  const named = args.find((_, i) => args[i - 1] === '--scope');
+  const positional = args.find(a => !a.startsWith('--') && a !== 'scope' && a !== 'final' && a !== 'fast');
+  return named ?? positional ?? '';
+}
+
 if (require.main === module) {
   const args = process.argv.slice(2);
   const mode = args.find((_, i) => args[i - 1] === '--mode') ?? (args.includes('final') ? 'final' : args.includes('scope') ? 'scope' : 'fast');
-  const scope = args.find((_, i) => args[i - 1] === '--scope') ?? args.find(a => !a.startsWith('--') && a !== 'scope' && a !== 'final' && a !== 'fast') ?? 'docs';
+  const scope = readScope(args);
   const phase = args.find((_, i) => args[i - 1] === '--phase') ?? 'current';
   const format = args.includes('--format') && args[args.indexOf('--format') + 1] === 'json' ? 'json' : 'text';
 

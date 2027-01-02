@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### 変更内容
+- fix(harness): `verify:scope` に範囲名が渡らない場合（`npm run verify:scope -- --scope cli` を含む）は、docs の検査を代わりに実行せず、使える範囲名と書き方を表示して失敗するようにした（#131）。
 - chore(harness): `verify:final` の結果ファイル（`final-verify.json`）に、テストのファイル数、成功、失敗、スキップの件数を `testCounts` として残すようにした（#115）。件数が取れない場合は `null`。合否の判定と実行するテストは変わらない。
 - fix(cli,mcp): `export * from` のまとめ役を通して読み込むファイルが、`impact`、`inspect`、`related` に出ない問題を直した（#96）。3 段まで。まとめ役が同じ名前を自分で export している場合と、`zod/v3` のようなパッケージの別の入口は、参照元にしない。
 - fix(cli,mcp): 1 つの文で宣言した 2 つ目以降の変数（`const a = 1, total = 2;` の `total`）が、`impact`、`inspect`、`related` で `TARGET_NOT_FOUND` になる問題を直した（#101）。1 行に書いた `const`、`let`、`var` が対象。今見つかる宣言がある場合は、今までと同じものを選ぶ。

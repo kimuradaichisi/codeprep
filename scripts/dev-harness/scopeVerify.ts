@@ -66,7 +66,8 @@ function printScope(result: ScopeVerifyResult, gates: readonly QualityGateItem[]
 export function executeScopeVerify(scope: string, format: 'text' | 'json' = 'text', run = runShellCommand): ScopeVerifyResult {
   if (!Object.prototype.hasOwnProperty.call(SCOPE_COMMANDS, scope)) {
     const valid = Object.keys(SCOPE_COMMANDS).join(', ');
-    console.error(`[Scope Verify: FAIL] Unknown scope: "${scope}". Valid scopes: ${valid}`);
+    const problem = scope ? `Unknown scope: "${scope}"` : 'No scope was given';
+    console.error(`[Scope Verify: FAIL] ${problem}. Valid scopes: ${valid}\nUsage: npm run verify:scope -- <scope> (without --scope)`);
     return { status: 'FAIL', scope, durationMs: 0 };
   }
 
