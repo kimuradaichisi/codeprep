@@ -23,7 +23,7 @@ const isExported = (node: ts.Statement): boolean => {
 };
 
 /** Where the binding `local` of this file comes from, when an import brought it. */
-function importOf(file: ts.SourceFile, local: string): ExportOrigin | undefined {
+export function importOf(file: ts.SourceFile, local: string): ExportOrigin | undefined {
   for (const node of file.statements.filter(ts.isImportDeclaration)) {
     const from = moduleOf(node)!;
     const { name, namedBindings } = node.importClause ?? {};

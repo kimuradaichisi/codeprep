@@ -174,7 +174,7 @@ export class InspectRepositoryTargetUseCase {
       search.ports.project,
       search.ports.filesPort,
       search.ports.ripgrep,
-      input.file
+      input.file, search.ports.moduleStatements
     );
 
     const { relations, evidence, related, warnings } = await collectLiveRelations(target, search.ports);

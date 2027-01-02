@@ -195,7 +195,7 @@ export class RelatedRepositoryTargetsUseCase {
       search.ports.project,
       search.ports.filesPort,
       search.ports.ripgrep,
-      input.file
+      input.file, search.ports.moduleStatements
     );
     const dir = input.direction ?? 'both';
     const limit = input.limit ?? 20;

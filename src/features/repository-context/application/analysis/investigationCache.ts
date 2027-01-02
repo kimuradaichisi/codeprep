@@ -20,6 +20,8 @@ function cachedStatements(source: ModuleStatementPort): ModuleStatementPort {
   return {
     read: (project, path) => read(path, () => source.read(project, path)),
     ownExport: (project, path, name) => own(JSON.stringify([path, name]), () => source.ownExport(project, path, name)),
+    // Asked once, when a target is looked up.
+    laterDeclarations: (project, path, name) => source.laterDeclarations(project, path, name),
   };
 }
 

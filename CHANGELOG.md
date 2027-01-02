@@ -5,7 +5,12 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### 変更内容
-- fix(harness): `verify:scope` に範囲名が渡らない場合（`npm run verify:scope -- --scope cli` を含む）は、docs の検査を代わりに実行せず、使える範囲名と書き方を表示して失敗するようにした（#131）。
+- fix(harness): `verify:scope` に範囲名が渡らない場合（`npm run verify:scope -- --scope cli` を含む）は、docs の検査を代わりに実行せず、使える範囲名と書き方を表示して失敗するようにした（#131）。- docs: Redmine の設定と運用の一式を、ほかのプロジェクトに移すための `REDMINE_SETUP_TEMPLATE.md` を加えた。製品の動作は変わらない。
+- fix(cli,mcp): 自動で作る Context Pack の先頭の文が、足りないファイルがあっても「そのまま実装を始めてよい、追加の読み取りは不要」と案内していたのを直した（#126）。そろっている保証がないことを伝える文にした。候補、順位、確信度、JSON の項目は変わらない。
+- fix(cli,mcp): 依頼文に `{` などの正規表現の記号を含むコードがあると、その語の文字列検索が失敗して候補探索から抜ける問題を直した（#125）。依頼文の語は、書かれた文字のとおりに検索する。`.` などを含む語は、任意の 1 文字には一致しなくなる。
+- fix(cli,mcp): git で管理している `build` フォルダーのファイルを「存在しない」と答える問題を直した（#123）。追跡しているファイルは `impact`、`inspect`、`related`、候補探索、ファイル一覧の対象になる。追跡していないファイルと、git で管理していないフォルダーは、これまでどおり対象にしない。登録ファイル（`excludePatterns`）に手で `build/` と書いた場合も、既定の除外と区別できないため、追跡しているファイルは対象になる（`pkg/build/` のような指定は効く）。
+- fix(cli,mcp): 読み込んだ名前を別の文で export しているファイル（`import { order } from './a';` と `export { order };`）を通すと、その先で使うファイルが `impact`、`inspect`、`related` に出ない問題を直した（#108）。名前を変えて出す場合（`export { order as total };`）も対象。
+- fix(cli,mcp): 複数の行に分けた宣言の 2 つ目以降の変数（`export const other = 2,` の次の行の `total = 1;`）が、`impact`、`inspect`、`related` で `TARGET_NOT_FOUND` になる問題を直した（#102）。ほかに宣言が見つからない場合にだけ、TypeScript と JavaScript のファイルを構文として読む。
 - chore(harness): `verify:final` の結果ファイル（`final-verify.json`）に、テストのファイル数、成功、失敗、スキップの件数を `testCounts` として残すようにした（#115）。件数が取れない場合は `null`。合否の判定と実行するテストは変わらない。
 - fix(cli,mcp): `export * from` のまとめ役を通して読み込むファイルが、`impact`、`inspect`、`related` に出ない問題を直した（#96）。3 段まで。まとめ役が同じ名前を自分で export している場合と、`zod/v3` のようなパッケージの別の入口は、参照元にしない。
 - fix(cli,mcp): 1 つの文で宣言した 2 つ目以降の変数（`const a = 1, total = 2;` の `total`）が、`impact`、`inspect`、`related` で `TARGET_NOT_FOUND` になる問題を直した（#101）。1 行に書いた `const`、`let`、`var` が対象。今見つかる宣言がある場合は、今までと同じものを選ぶ。
