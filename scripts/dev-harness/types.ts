@@ -52,9 +52,18 @@ export interface QualityGateItem {
   readonly details?: string;
 }
 
+export interface TestCounts {
+  readonly files: number;
+  readonly passed: number;
+  readonly failed: number;
+  readonly skipped: number;
+}
+
 export interface FinalVerifyResult {
   readonly status: 'PASS' | 'FAIL';
   readonly gates: readonly QualityGateItem[];
+  /** The tests that the `check` gate ran. Null when its output has no summary. */
+  readonly testCounts: TestCounts | null;
   readonly totalDurationMs: number;
 }
 
