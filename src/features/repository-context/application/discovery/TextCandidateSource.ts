@@ -1,5 +1,6 @@
 // src/features/repository-context/application/TextCandidateSource.ts
 import type { Project } from '../../domain/Project';
+import { escapeRegExp } from '../analysis/namePattern';
 import type { EntryPointCandidateEvidence } from '../../domain/discovery/EntryPointCandidate';
 import type { EntryPointCandidateSource } from './entryPointCandidatePorts';
 import type { RipgrepPort } from '../ports';
@@ -27,7 +28,8 @@ export class TextCandidateSource implements EntryPointCandidateSource {
     out: EntryPointCandidateEvidence[]
   ): Promise<void> {
     try {
-      const result = await this.ripgrep!.search(project, term, 0, 'files');
+      // A term is words taken from the request, never a pattern: code such as `{id}` is searched as written.
+      const result = await this.ripgrep!.search(project, escapeRegExp(term), 0, 'files');
       this.collectMatches(project.id, term, result.matches, out);
     } catch {
       // Partial failure tolerance
