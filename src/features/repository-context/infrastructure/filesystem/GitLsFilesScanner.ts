@@ -2,6 +2,7 @@ import { access } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ListProjectFilesOptions } from './ProjectFileTree';
 import { patternExclusion } from '../../../../shared/filesystem/projectExclusion';
+import { trackedBuildPaths, type TrackedBuildPaths } from '../../../../shared/filesystem/gitTrackedBuildFiles';
 import { toPosixPath, isTemporaryOrEditorFile } from '../../../../shared/path/pathNormalization';
 import { runGit } from '../../../../shared/infrastructure/git/safeGit';
 
@@ -27,7 +28,7 @@ export const tryListGitFiles = async (
   try {
     const result = await runner.run('git', GIT_ARGS, rootPath, options?.signal);
     if (result.exitCode !== 0 || options?.signal?.aborted) return undefined;
-    return parseGitFiles(result.stdout, options);
+    return parseGitFiles(result.stdout, await trackedBuildPaths(rootPath), options);
   } catch {
     return undefined;
   }
@@ -42,8 +43,8 @@ async function hasGitDir(rootPath: string): Promise<boolean> {
   }
 }
 
-function parseGitFiles(stdout: string, options?: ListProjectFilesOptions): readonly string[] {
-  const isExcluded = patternExclusion();
+function parseGitFiles(stdout: string, tracked: TrackedBuildPaths, options?: ListProjectFilesOptions): readonly string[] {
+  const isExcluded = patternExclusion([], tracked);
   const lines = stdout.split(/\r?\n/);
   const files: string[] = [];
   for (const line of lines) {
