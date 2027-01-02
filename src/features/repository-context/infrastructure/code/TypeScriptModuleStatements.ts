@@ -2,10 +2,11 @@
  * Copyright 2026 CodePrep Contributors
  */
 import ts from 'typescript';
-import type { ExportOrigin, ModuleStatement, ModuleStatementPort } from '../../application/analysis/analysisPorts';
+import type { ExportOrigin, LaterDeclaration, ModuleStatement, ModuleStatementPort } from '../../application/analysis/analysisPorts';
 import type { Project } from '../../domain/Project';
 import { isScriptPath } from '../../application/analysis/namePattern';
 import { getProjectFileSize, readProjectFile } from '../filesystem/ProjectFileContentReader';
+import { laterDeclarations } from './laterDeclarations';
 import { exportOrigin } from './exportOrigin';
 
 /** A larger source file is not parsed: it is generated or bundled, and parsing it costs too much. */
@@ -66,5 +67,10 @@ export class TypeScriptModuleStatements implements ModuleStatementPort {
   public async ownExport(project: Project, relativePath: string, name: string): Promise<ExportOrigin | undefined> {
     const content = await parsable(project, relativePath);
     return content ? exportOrigin(relativePath, content, name) : undefined;
+  }
+
+  public async laterDeclarations(project: Project, relativePath: string, name: string): Promise<readonly LaterDeclaration[]> {
+    const content = await parsable(project, relativePath);
+    return content ? laterDeclarations(relativePath, content, name) : [];
   }
 }

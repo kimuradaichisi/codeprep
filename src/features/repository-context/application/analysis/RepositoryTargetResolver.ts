@@ -7,8 +7,9 @@ import { toPublicWarning } from '../contract/searchWarnings';
 import { toRepositoryRelativePosixPath } from '../../../../shared/path/pathNormalization';
 import type { CanonicalArtifactRole } from '../contract/CanonicalResultModel';
 import type { ResolvedTargetDto, AnalysisTargetType } from './analysisTypes';
-import { findDeclarationLines } from './declarationLines';
-import { searchName } from './namePattern';
+import { findDeclarationLines, laterStanding } from './declarationLines';
+import { escapeRegExp, isScriptPath, searchName } from './namePattern';
+import type { ModuleStatementPort } from './analysisPorts';
 import { excludedFileMessage, isSensitivePath } from '../../../../shared/filesystem/sensitivePath';
 
 export interface SymbolCandidateRef {
@@ -98,6 +99,34 @@ function extractDeclarationsFromMatch(match: RipgrepMatch, target: string, rootP
   return findDeclarationLines(match.excerpts ?? [], target, isTest).map((found) => ({ path: posixPath, ...found }));
 }
 
+// A line that may continue a statement: the name opens it or follows a comma.
+const continuedLine = (target: string): RegExp =>
+  new RegExp(`(?:^|,)\\s*${escapeRegExp(target)}\\s*(?:!?\\s*[:=]|[,;]|$)`, 'm');
+
+async function laterInFile(
+  match: RipgrepMatch, target: string, project: Project, statements: ModuleStatementPort
+): Promise<ScoredDeclaration[]> {
+  const path = toRepositoryRelativePosixPath(match.relativePath, project.rootPath);
+  const continued = continuedLine(target);
+  if (!isScriptPath(path) || !match.excerpts?.some((e) => continued.test(e.content))) return [];
+  const isTest = classifyArtifactRole(path) === 'TEST';
+  const found = await statements.laterDeclarations(project, path, target);
+  return found.map(({ line, exported }) => ({ path, line, score: laterStanding(exported, isTest) }));
+}
+
+// A statement written over several lines says what it declares only when its file is parsed. That is
+// done when no line declared the name, so a declaration that was found before is still the one chosen.
+async function declarationsOf(
+  matches: readonly RipgrepMatch[], target: string, project: Project,
+  targetPath?: string, statements?: ModuleStatementPort
+): Promise<readonly ScoredDeclaration[]> {
+  const byLine = matches.flatMap((m) => extractDeclarationsFromMatch(m, target, project.rootPath));
+  if (!statements || byLine.some((c) => !targetPath || c.path === targetPath)) return byLine;
+  const inScope = matches.filter((m) =>
+    !targetPath || toRepositoryRelativePosixPath(m.relativePath, project.rootPath) === targetPath);
+  return (await Promise.all(inScope.map((m) => laterInFile(m, target, project, statements)))).flat();
+}
+
 function selectDeclarationInFile(
   candidates: readonly ScoredDeclaration[],
   target: string,
@@ -184,7 +213,8 @@ async function resolveSymbolTarget(
   project: Project,
   filesPort?: ProjectFilePort,
   ripgrep?: RipgrepPort,
-  declaringFile?: string
+  declaringFile?: string,
+  statements?: ModuleStatementPort
 ): Promise<ResolvedTargetDto> {
   if (!ripgrep) {
     throw new TargetResolutionError('TARGET_NOT_FOUND', `Symbol search unavailable: ${target}`);
@@ -192,7 +222,7 @@ async function resolveSymbolTarget(
   const targetPath = await validateDeclaringFile(declaringFile, project, filesPort);
   const result = await ripgrep.search(project, searchName(target), 0);
   if (result.warning && result.matches.length === 0) throw searchUnavailableError(target, result.warning);
-  const allScored = result.matches.flatMap((m) => extractDeclarationsFromMatch(m, target, project.rootPath));
+  const allScored = await declarationsOf(result.matches, target, project, targetPath, statements);
   const best = targetPath
     ? selectDeclarationInFile(allScored, target, targetPath)
     : selectBestDeclaration(allScored, target);
@@ -214,7 +244,8 @@ export class RepositoryTargetResolver {
     project: Project,
     filesPort: ProjectFilePort,
     ripgrep?: RipgrepPort,
-    declaringFile?: string
+    declaringFile?: string,
+    statements?: ModuleStatementPort
   ): Promise<ResolvedTargetDto> {
     if (!target || target.trim().length === 0) {
       throw new TargetResolutionError('UNSUPPORTED_TARGET_TYPE', 'Target identifier cannot be empty.');
@@ -225,7 +256,7 @@ export class RepositoryTargetResolver {
       return resolveFileTarget(target, allFiles, project);
     }
     if (targetType === 'symbol') {
-      return resolveSymbolTarget(target, project, filesPort, ripgrep, declaringFile);
+      return resolveSymbolTarget(target, project, filesPort, ripgrep, declaringFile, statements);
     }
     throw new TargetResolutionError('UNSUPPORTED_TARGET_TYPE', `Unsupported target type: ${String(targetType)}`);
   }

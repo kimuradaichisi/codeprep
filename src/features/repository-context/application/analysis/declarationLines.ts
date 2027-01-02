@@ -22,7 +22,7 @@ function scorer(target: string, isTest: boolean): (line: string) => number {
   const later = laterDeclaratorMatcher(target);
   const laterScore = (line: string): number => {
     if (!later(line)) return 0;
-    return (line.startsWith('export') ? LATER_EXPORTED : LATER_LOCAL) / (isTest ? 2 : 1);
+    return laterStanding(line.startsWith('export'), isTest);
   };
   return (line) => {
     // A comment inside the line, such as `export /*@__NO_SIDE_EFFECTS__*/ function`, is not part of it.
@@ -36,6 +36,10 @@ function scorer(target: string, isTest: boolean): (line: string) => number {
 // Between declarations of equal standing, the one that opens its excerpt is chosen: it is the one
 // that was found when only that line was read, and a later line must not make the name ambiguous.
 const OPENING_BONUS = 1;
+
+/** The standing of a variable that follows another in its statement. */
+export const laterStanding = (exported: boolean, isTest: boolean): number =>
+  (exported ? LATER_EXPORTED : LATER_LOCAL) / (isTest ? 2 : 1);
 
 /** The lines that declare `target`. Consecutive matching lines come as one excerpt, so each is read. */
 export function findDeclarationLines(
