@@ -7,6 +7,7 @@ import { DEFAULT_EXCLUDED_PATTERNS } from './defaultExcludes';
 import { isSensitivePath } from './sensitivePath';
 import { GitignoreMatcher } from './GitignoreMatcher';
 import { tryGitIgnoreFilter, type IgnoreFilter } from './gitIgnoredFiles';
+import { NO_TRACKED_BUILD_PATHS, trackedBuildPaths, type TrackedBuildPaths } from './gitTrackedBuildFiles';
 
 export type IsExcluded = (relativePath: string, isDirectory?: boolean) => boolean;
 
@@ -18,10 +19,20 @@ export type ExclusionOptions = Readonly<{
   readGitignore?: () => Promise<readonly string[]>;
 }>;
 
-/** The default excludes and the given patterns: the rules that need no file system. */
-export function patternExclusion(extraPatterns: readonly string[] = []): IsExcluded {
-  const matcher = new GitignoreMatcher([...DEFAULT_EXCLUDED_PATTERNS, ...extraPatterns]);
-  return (path, isDirectory = false) => isSensitivePath(path) || matcher.isIgnored(path, isDirectory);
+/** The patterns without the `build` folder rule, when git tracks files there: rules for tools that prune by name. */
+export const keepingTrackedBuild = (patterns: readonly string[], tracked: TrackedBuildPaths): readonly string[] =>
+  tracked.size === 0 ? patterns : patterns.filter((pattern) => pattern !== 'build/');
+
+/** The default excludes and the given patterns. The `build` rule does not apply to the `tracked` paths. */
+export function patternExclusion(
+  extraPatterns: readonly string[] = [],
+  tracked: TrackedBuildPaths = NO_TRACKED_BUILD_PATHS,
+): IsExcluded {
+  const patterns = [...DEFAULT_EXCLUDED_PATTERNS, ...extraPatterns];
+  const byName = new GitignoreMatcher(patterns);
+  const inTracked = new GitignoreMatcher(keepingTrackedBuild(patterns, tracked));
+  return (path, isDirectory = false) =>
+    isSensitivePath(path) || (tracked.has(path) ? inTracked : byName).isIgnored(path, isDirectory);
 }
 
 /** .gitignore alone: git's answer, or our own matching of the root .gitignore when git cannot. */
@@ -36,7 +47,7 @@ export async function gitignoreExclusion(options: ExclusionOptions): Promise<IsE
 
 /** The one answer to "is this file left out?". Build it once per operation. */
 export async function createExclusion(options: ExclusionOptions): Promise<IsExcluded> {
-  const byPattern = patternExclusion(options.extraPatterns);
+  const byPattern = patternExclusion(options.extraPatterns, await trackedBuildPaths(options.root));
   const byGitignore = await gitignoreExclusion(options);
   return (path, isDirectory) => byPattern(path, isDirectory) || byGitignore(path, isDirectory);
 }

@@ -7,7 +7,8 @@ import type {
 } from '../../application/ports';
 import type { Project } from '../../domain/Project';
 import { runGit } from '../../../../shared/infrastructure/git/safeGit';
-import { createExclusion } from '../../../../shared/filesystem/projectExclusion';
+import { createExclusion, keepingTrackedBuild } from '../../../../shared/filesystem/projectExclusion';
+import { trackedBuildPaths } from '../../../../shared/filesystem/gitTrackedBuildFiles';
 import { resolveExecutable } from '../../../../shared/infrastructure/process/resolveExecutable';
 import { spawnProcess, type ProcessOutput } from '../../../../shared/infrastructure/process/spawnProcess';
 import { MAX_MATCHES_PER_FILE, parseRipgrepFiles, parseRipgrepJson } from './RipgrepJsonParser';
@@ -33,7 +34,9 @@ export class RipgrepClient implements RipgrepPort {
     report: RipgrepOutput = 'lines',
   ): Promise<RipgrepResult> {
     try {
-      const excludes = [...this.excludes, ...(project.excludePatterns ?? [])];
+      const named = [...this.excludes, ...(project.excludePatterns ?? [])];
+      // rg prunes by name: a tracked build folder has to be searched, and leaveOutExcluded drops the untracked files.
+      const excludes = keepingTrackedBuild(named, await trackedBuildPaths(project.rootPath));
       const args = rgArgs(query, reportArgs(report, contextLines), excludes);
       const output = await this.runner.run('rg', args, project.rootPath);
       return reportTruncation(project, await leaveOutExcluded(project, toRipgrepResult(project, output, report)));
